@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import LocalAuthentication
 import Security
+import SSHAgent
 import VaultwardenAPI
 
 /// What we keep on disk to unlock an account without the network. Nothing here decrypts the vault on its
@@ -55,9 +56,32 @@ enum AccountStore {
 
     private static var root: URL {
         let fm = FileManager.default
+        if let shared = SharedFolder.url { return sharedRoot(in: shared) }
         let base = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
             ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let d = base.appending(path: namespace, directoryHint: .isDirectory)
+        try? fm.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    /// This namespace in the `SharedFolder` of a self-signed build, which can read the App Group container but not
+    /// write to it. The first time, it starts as a copy of the namespace from the App Group container, so saved
+    /// accounts and their vault cache carry over. The originals stay where they are. If the copy fails (macOS may
+    /// refuse to let this build read the App Group container), nothing is created: the App Group folder is used as
+    /// before and the copy is tried again next time, so saved accounts never seem to disappear.
+    private static func sharedRoot(in shared: URL) -> URL {
+        let fm = FileManager.default
+        let d = shared.appending(path: namespace, directoryHint: .isDirectory)
+        guard !fm.fileExists(atPath: d.path) else { return d }
+        if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appending(path: namespace, directoryHint: .isDirectory),
+           fm.fileExists(atPath: group.path) {
+            do { try fm.copyItem(at: group, to: d) } catch {
+                try? fm.removeItem(at: d)
+                return group
+            }
+            return d
+        }
         try? fm.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }

@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import SSHAgent
 
 public struct SecretsFailure: Error, LocalizedError, Sendable {
     public let message: String
@@ -131,7 +132,7 @@ public struct SecretsProfileStore: Sendable {
 
     public static var shared: Self {
         let group = "FX3VR69P5K.io.github.sinhong2011.triwarden"
-        let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        let root = SharedFolder.url ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Group Containers/" + group)
         return Self(directory: root.appendingPathComponent("Secrets", isDirectory: true))
     }
