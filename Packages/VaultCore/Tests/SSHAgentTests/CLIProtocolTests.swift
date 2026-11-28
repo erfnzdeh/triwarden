@@ -175,6 +175,19 @@ struct CLIProtocolTests {
         #expect(reply.error?.contains("Settings") == true)
     }
 
+    @Test func socketFolderIsOffWithoutTheInfoKey() {
+        #expect(SharedFolder.url(infoValue: nil, home: "/Users/me") == nil)
+        #expect(SharedFolder.url(infoValue: "", home: "/Users/me") == nil)
+        #expect(SharedFolder.url(infoValue: "/", home: "/Users/me") == nil)
+    }
+
+    @Test func socketFolderStaysInsideHome() {
+        let folder = SharedFolder.url(infoValue: "Library/Application Support/Triwarden Local", home: "/Users/me")
+        #expect(folder?.path == "/Users/me/Library/Application Support/Triwarden Local")
+        #expect(SharedFolder.url(infoValue: "/Library/X/", home: "/Users/me")?.path == "/Users/me/Library/X")
+        #expect(SharedFolder.url(infoValue: "Library/../../etc", home: "/Users/me") == nil)
+    }
+
     @Test func unavailableWithoutFlagPrefersOpenApp() {
         let reply = BridgeClient.unavailableResponse(errno: ENOENT, bridgeWanted: nil)
         #expect(reply.code == "app_not_running")

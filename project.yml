@@ -277,6 +277,8 @@ targets:
         product: TriCrypto
       - package: VaultCore
         product: VaultwardenAPI
+      - package: VaultCore
+        product: SSHAgent # SharedFolder, used by Shared/
     entitlements:
       path: AutoFill/TriwardenAutoFill.entitlements
       properties:

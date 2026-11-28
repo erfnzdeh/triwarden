@@ -11,7 +11,7 @@ enum AutoType {
     static var helperURL: URL { Bundle.main.bundleURL.appending(path: "Contents/Library/Helpers/Triwarden Auto-Type.app") }
 
     private static var socketPath: String? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)?
+        (SharedFolder.url ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup))?
             .appending(path: AutoTypeProtocol.socketName).path
     }
 

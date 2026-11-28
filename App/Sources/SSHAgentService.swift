@@ -11,9 +11,11 @@ import SSHAgent
 /// unlock (the vault window comes forward and says who is waiting), and continues to the usual approval.
 @MainActor @Observable
 final class SSHAgentService {
-    /// `~/Library/Group Containers/<group>/agent.sock`. Kept short: a socket path must fit in 104 bytes.
+    /// `~/Library/Group Containers/<group>/agent.sock`, or the `SharedFolder` a self-signed build names. Kept short:
+    /// a socket path must fit in 104 bytes.
     static var defaultSocket: URL {
-        (FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)
+        if let folder = SharedFolder.url { return folder.appending(path: "agent.sock") }
+        return (FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)
             ?? FileManager.default.temporaryDirectory).appending(path: "agent.sock")
     }
 

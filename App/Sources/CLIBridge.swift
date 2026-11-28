@@ -12,7 +12,8 @@ import VaultwardenAPI
 @MainActor @Observable
 final class CLIBridge {
     static var defaultSocket: URL {
-        (FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)
+        if let folder = SharedFolder.url { return folder.appending(path: CLISocket.name) }
+        return (FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)
             ?? FileManager.default.temporaryDirectory).appending(path: CLISocket.name)
     }
 
@@ -63,7 +64,7 @@ final class CLIBridge {
         let wanted = UserDefaults.standard.bool(forKey: Pref.cli) || UserDefaults.standard.bool(forKey: Pref.browser)
         // Mirror into the App Group so Safari/`tw` can tell "open the app" from "turn the setting on"
         // even after quit unlinks cli.sock.
-        UserDefaults(suiteName: AccountStore.appGroup)?.set(wanted, forKey: BridgeStatus.wantedKey)
+        BridgeStatus.wanted = wanted
         if wanted { start() } else { stop() }
     }
 

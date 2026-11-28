@@ -182,7 +182,7 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
-guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
+guard let container = SharedFolder.url ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
     fail("no App Group container")
 }
 let server = FramedSocketServer(socketURL: container.appending(path: AutoTypeProtocol.socketName)) { data, peer in

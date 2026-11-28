@@ -1,10 +1,24 @@
 import Foundation
+import SSHAgent
 import VaultwardenAPI
 
 /// How to reach servers — trusted CAs, extra headers, device id — shared by the app and the AutoFill
 /// extension through the App Group, so a passkey saved from Safari goes through the same proxy/CA setup.
 enum Connection {
-    nonisolated(unsafe) static let defaults = UserDefaults(suiteName: AccountStore.appGroup) ?? .standard
+    nonisolated(unsafe) static let defaults: UserDefaults = {
+        let group = UserDefaults(suiteName: AccountStore.appGroup) ?? .standard
+        guard SharedFolder.url != nil else { return group }
+        // A self-signed build can't write App Group defaults, so it keeps these in its own, starting from the values
+        // saved there before. The device id must stay the same: the server knows this Mac by it.
+        let own = UserDefaults.standard
+        if !own.bool(forKey: "connectionImportedFromGroup") {
+            for key in ["deviceIdentifier", "trustedCAs"] {
+                if let value = group.object(forKey: key) { own.set(value, forKey: key) }
+            }
+            own.set(true, forKey: "connectionImportedFromGroup")
+        }
+        return own
+    }()
 
     /// PEM/DER certificates (public). Falls back to the app's own defaults from before they were shared.
     static var trustedCAs: [Data] {

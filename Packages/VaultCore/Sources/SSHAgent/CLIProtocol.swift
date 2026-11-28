@@ -173,11 +173,76 @@ public enum CLISocket {
     public static let name = "cli.sock"
 }
 
+/// The folder a self-signed build uses in place of the App Group container.
+///
+/// macOS only lets a build signed by the group's Apple team write to `~/Library/Group Containers/<group>`. A build
+/// signed with a self-signed certificate (see `local/install-fork.sh` in forks) can read it but can't create files or
+/// sockets there: the bridge never starts, the vault cache and saved tools never save. Such a build names a folder
+/// relative to the home directory in its Info.plist under `infoKey` and grants itself that folder in its sandbox. The
+/// app, `tw` and the Auto-Type helper then keep their files and sockets there. Without the key nothing changes.
+public enum SharedFolder {
+    public static let infoKey = "TriwardenSharedFolder"
+
+    /// The folder for this process, or nil to keep using the App Group container. Created on first use.
+    public static var url: URL? {
+        guard let folder = url(infoValue: infoValue(), home: realHome) else { return nil }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        return folder
+    }
+
+    /// `home/<relative>` for a plain relative path, nil for anything that could point elsewhere.
+    public static func url(infoValue: String?, home: String) -> URL? {
+        guard let relative = infoValue?.trimmingCharacters(in: CharacterSet(charactersIn: "/")),
+              !relative.isEmpty, !relative.split(separator: "/").contains("..") else { return nil }
+        return URL(fileURLWithPath: home, isDirectory: true).appending(path: relative, directoryHint: .isDirectory)
+    }
+
+    /// The key from this bundle, or from the app around `Contents/MacOS/tw` when `tw` runs on its own (Chrome
+    /// starts it as a native messaging host, often through a symlink).
+    private static func infoValue() -> String? {
+        if let value = Bundle.main.object(forInfoDictionaryKey: infoKey) as? String { return value }
+        guard let exe = Bundle.main.executableURL?.resolvingSymlinksInPath(),
+              exe.deletingLastPathComponent().lastPathComponent == "MacOS" else { return nil }
+        let plist = exe.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Info.plist")
+        return NSDictionary(contentsOf: plist)?[infoKey] as? String
+    }
+
+    /// The user's real home directory. Inside the sandbox `NSHomeDirectory()` is the app's container.
+    private static var realHome: String {
+        if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir { return String(cString: dir) }
+        return NSHomeDirectory()
+    }
+}
+
 /// Shared App Group flags the app writes so sandboxed clients can tell why the bridge is unreachable.
 public enum BridgeStatus {
     /// `true` while Settings › Browser or Developer has the bridge on. Kept across quit so a missing
     /// socket means "open Triwarden", not "turn the setting on".
     public static let wantedKey = "cliBridgeWanted"
+
+    /// The flag, or nil when the app has never written it. A `SharedFolder` build keeps it in a file there, since
+    /// it can't write App Group defaults.
+    public static var wanted: Bool? {
+        get {
+            if let folder = SharedFolder.url {
+                guard let data = try? Data(contentsOf: folder.appending(path: wantedKey)) else { return nil }
+                return data.first == UInt8(ascii: "1")
+            }
+            let defaults = BridgeClient.sharedDefaults
+            guard defaults.object(forKey: wantedKey) != nil else { return nil }
+            return defaults.bool(forKey: wantedKey)
+        }
+        set {
+            if let folder = SharedFolder.url {
+                let file = folder.appending(path: wantedKey)
+                if let newValue { try? Data((newValue ? "1" : "0").utf8).write(to: file, options: .atomic) }
+                else { try? FileManager.default.removeItem(at: file) }
+                return
+            }
+            BridgeClient.sharedDefaults.set(newValue, forKey: wantedKey)
+        }
+    }
 }
 
 /// One request/response to the running app (used by `tw`, the Chrome host and the Safari extension).
@@ -187,6 +252,7 @@ public enum BridgeClient {
 
     /// `~/Library/Group Containers/<group>/cli.sock`, resolved for sandboxed and unsandboxed callers alike.
     public static var defaultSocketPath: String {
+        if let folder = SharedFolder.url { return folder.appending(path: CLISocket.name).path }
         if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
             return container.appending(path: CLISocket.name).path
         }
@@ -233,11 +299,7 @@ public enum BridgeClient {
     /// Maps a connect errno (+ optional App Group "wanted" flag) to an actionable failure.
     public static func unavailableResponse(errno err: Int32, socket: String? = nil,
                                            bridgeWanted: Bool? = nil) -> CLIResponse {
-        let wanted = bridgeWanted ?? {
-            let defaults = sharedDefaults
-            guard defaults.object(forKey: BridgeStatus.wantedKey) != nil else { return nil }
-            return defaults.bool(forKey: BridgeStatus.wantedKey)
-        }()
+        let wanted = bridgeWanted ?? BridgeStatus.wanted
         let response: CLIResponse
         if err == ECONNREFUSED || wanted == true {
             response = .failure(
