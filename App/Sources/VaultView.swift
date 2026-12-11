@@ -2418,6 +2418,9 @@ private struct ItemColumn: View {
     @Environment(AppModel.self) private var model
     @FocusState private var filterFocused: Bool
     @FocusState private var listFocused: Bool
+    /// What a row's click and VoiceOver action do, handed to the rows by reference (updated on every redraw), so a
+    /// row stays equal to its last self and SwiftUI can skip it.
+    @State private var rowActions = ItemListRowActions()
 
     private func picked(_ item: VaultItem) -> Bool {
         model.multiSelection.isEmpty ? item.id == selection : model.multiSelection.contains(item.id)
@@ -2450,7 +2453,9 @@ private struct ItemColumn: View {
 
     var body: some View {
         let order = ItemSort(rawValue: sort) ?? .title
-        VStack(spacing: 10) {
+        rowActions.click = { item in click(item, ordered: items) } // the sections run in the list's own order
+        rowActions.select = { id in selection = id }
+        return VStack(spacing: 10) {
             // Narrow the list by typing, and choose its order.
             HStack(spacing: 6) {
                 VaultSearchField(query: $query, focused: $filterFocused) {
@@ -2503,14 +2508,8 @@ private struct ItemColumn: View {
                         case .header(let title):
                             SectionHeader(title: title)
                         case .item(let item):
-                            ItemRow(item: item, isSelected: picked(item), highlight: query)
-                                .modifier(ArrivalPop(arrived: model.arrivedID == item.id))
-                                .onTapGesture { click(item, ordered: items) } // the sections run in the list's own order
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(item.id == selection ? [.isButton, .isSelected] : .isButton)
-                                .accessibilityAction { selection = item.id }
-                                .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
-                                .appContextMenu(model.itemContextActions(item))
+                            ItemListRow(item: item, isPicked: picked(item), isSelected: item.id == selection, highlight: query,
+                                        arrived: model.arrivedID == item.id, actions: rowActions)
                                 // Trashed, archived or deleted: the row slips out; restored ones fade back in.
                                 .transition(.asymmetric(insertion: .opacity,
                                                         removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .move(edge: .leading))))
@@ -4813,5 +4812,40 @@ private struct APIKeyNavigation: ViewModifier {
         let value = count()
         values[selection] = value
         return value
+    }
+}
+
+/// What the item list's rows do when clicked or chosen with VoiceOver. The list sets these on every redraw.
+@MainActor private final class ItemListRowActions {
+    var click: (VaultItem) -> Void = { _ in }
+    var select: (VaultItem.ID) -> Void = { _ in }
+}
+
+/// One row of the item list, with its click, drag and right-click menu. Equal while what it shows is the same, so a
+/// redraw of the list (a keystroke, a click on another row) doesn't rebuild every row and its menu. Changes it reads
+/// from the model (folders, permissions) still redraw it.
+private struct ItemListRow: View, Equatable {
+    @Environment(AppModel.self) private var model
+    let item: VaultItem
+    let isPicked: Bool
+    let isSelected: Bool
+    let highlight: String
+    let arrived: Bool
+    let actions: ItemListRowActions
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.item == b.item && a.isPicked == b.isPicked && a.isSelected == b.isSelected && a.highlight == b.highlight
+            && a.arrived == b.arrived && a.actions === b.actions
+    }
+
+    var body: some View {
+        ItemRow(item: item, isSelected: isPicked, highlight: highlight)
+            .modifier(ArrivalPop(arrived: arrived))
+            .onTapGesture { actions.click(item) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { actions.select(item.id) }
+            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+            .appContextMenu(model.itemContextActions(item))
     }
 }

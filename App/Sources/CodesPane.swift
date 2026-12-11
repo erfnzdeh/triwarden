@@ -21,7 +21,8 @@ struct CodesPane: View {
         case vault(String) // "personal" or an organization id
     }
 
-    /// Every live code, narrowed by the typed filter (the tags count from this).
+    /// Every live code, narrowed by the typed filter (the tags count from this). In name order, as the vault's list
+    /// is. Worked out once per redraw and handed to the parts that need it.
     private var base: [VaultItem] {
         let source = model.sidebarSearchScope.flatMap { scope in
             scope.destination == .codes ? model.items.filter(scope.contains) : nil
@@ -33,7 +34,7 @@ struct CodesPane: View {
     private static func vaultKey(_ item: VaultItem) -> String { item.organizationId ?? AppModel.VaultFilter.personalKey }
 
     /// Recent ids that still have a live code (for the tag's count and the filtered list).
-    private var recentCodeIDs: [String] {
+    private func recentCodeIDs(in base: [VaultItem]) -> [String] {
         let live = Set(base.map(\.id))
         return PaletteRecents.ids.filter(live.contains)
     }
@@ -47,34 +48,36 @@ struct CodesPane: View {
         return (best.key, clock)
     }
 
-    /// The codes the tag shows: by name, or most recently used first under Recently Used.
-    private var items: [VaultItem] {
+    /// The codes the tag shows: by name (`base` already is), or most recently used first under Recently Used.
+    private func items(from base: [VaultItem], recents: [String]) -> [VaultItem] {
         switch filter {
         case .all:
-            return base.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            return base
         case .recent:
-            let order = Dictionary(recentCodeIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+            let order = Dictionary(recents.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
             return base.filter { order[$0.id] != nil }
                 .sorted { (order[$0.id] ?? .max) < (order[$1.id] ?? .max) }
         case .vault(let key):
             return base.filter { Self.vaultKey($0) == key }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }
     }
 
     var body: some View {
-        let list = items
+        let base = self.base
+        let recents = recentCodeIDs(in: base)
+        let shared = sharedPeriod
+        let list = items(from: base, recents: recents)
         let pinned = list.filter(\.favorite)
         let rest = list.filter { !$0.favorite }
         // The header stays put above the scrolling codes: its countdown ring redraws 15 times a second, and out here
         // that never touches the grid.
         VStack(alignment: .leading, spacing: 0) {
             // Where the vault page's search row is: at the top, 32 pt high, 10 pt above what follows.
-            header
+            header(base: base, recents: recents, shared: shared)
                 .frame(height: 32)
                 .padding(.leading, VaultView.pageInset)
                 .padding(.bottom, 10)
-            codes(list: list, pinned: pinned, rest: rest)
+            codes(list: list, pinned: pinned, rest: rest, sharedPeriod: shared?.period)
         }
         .onChange(of: model.wantsCodesSearchFocus, initial: true) { _, wants in
             guard wants else { return }
@@ -85,7 +88,7 @@ struct CodesPane: View {
         }
     }
 
-    private func codes(list: [VaultItem], pinned: [VaultItem], rest: [VaultItem]) -> some View {
+    private func codes(list: [VaultItem], pinned: [VaultItem], rest: [VaultItem], sharedPeriod: Int?) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if list.isEmpty {
@@ -102,10 +105,10 @@ struct CodesPane: View {
                 } else {
                     if !pinned.isEmpty {
                         sectionTitle("Favorites", symbol: "star.fill", count: pinned.count)
-                        grid(pinned)
+                        grid(pinned, sharedPeriod: sharedPeriod)
                         if !rest.isEmpty { sectionTitle("All Codes", symbol: nil, count: rest.count).padding(.top, 6) }
                     }
-                    grid(rest)
+                    grid(rest, sharedPeriod: sharedPeriod)
                 }
             }
             .padding(.leading, VaultView.pageInset)
@@ -116,9 +119,9 @@ struct CodesPane: View {
         .thinScroller()
     }
 
-    private func grid(_ items: [VaultItem]) -> some View {
+    private func grid(_ items: [VaultItem], sharedPeriod: Int?) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 12)], spacing: 12) {
-            ForEach(items) { card($0) }
+            ForEach(items) { card($0, sharedPeriod: sharedPeriod) }
         }
     }
 
@@ -145,18 +148,17 @@ struct CodesPane: View {
 
     /// The tags (All, Recently Used, My vault, each shared vault) and the filter pill. The page's name is the
     /// sidebar's; this row is for narrowing.
-    private var header: some View {
-        let list = base
-        return HStack(spacing: 8) {
+    private func header(base list: [VaultItem], recents: [String], shared: (period: Int, clock: TOTP)?) -> some View {
+        HStack(spacing: 8) {
             // One countdown for the page: every code with this period renews when it runs out.
-            if let shared = sharedPeriod {
+            if let shared {
                 SharedCountdown(clock: shared.clock)
             }
             // The tags in a plain row (a scroll view up here picks up the toolbar's inset and shifts its contents);
             // with more vaults than fit, the row fades out at its end.
             HStack(spacing: 6) {
                 tag(.all, String(localized: "All"), "clock.badge.checkmark", list.count, iconOnly: true)
-                tag(.recent, String(localized: "Recently Used"), "clock.arrow.circlepath", recentCodeIDs.count, iconOnly: true)
+                tag(.recent, String(localized: "Recently Used"), "clock.arrow.circlepath", recents.count, iconOnly: true)
                 if !model.visibleOrganizations.isEmpty {
                     tag(.vault(AppModel.VaultFilter.personalKey), String(localized: "My vault"), "person",
                         list.filter { $0.organizationId == nil }.count, iconOnly: true)
@@ -210,10 +212,10 @@ struct CodesPane: View {
         }
     }
 
-    private func card(_ item: VaultItem) -> some View {
+    private func card(_ item: VaultItem, sharedPeriod: Int?) -> some View {
         Group {
             if let totp = item.totp {
-                CodeCard(item: item, totp: totp, ownRing: totp.period != sharedPeriod?.period, copied: copiedID == item.id) {
+                CodeCard(item: item, totp: totp, ownRing: totp.period != sharedPeriod, copied: copiedID == item.id) {
                     model.guarded(item) { model.copy(totp.code(at: .now), label: String(localized: "Code")) }
                     PaletteRecents.note(item.id) // feeds the Recently Used tag
                     withAnimation(.snappy) { copiedID = item.id }

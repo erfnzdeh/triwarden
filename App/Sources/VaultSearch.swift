@@ -140,9 +140,10 @@ extension AppModel {
         query.split(separator: " ").map { fold(String($0)) }
     }
 
-    /// Case and accent folded, as `localizedStandardContains` compares.
+    /// Case and accent folded, as `localizedStandardContains` compares, then in one Unicode form (NFC), so a plain
+    /// code-unit search over two folded strings finds what a Unicode-aware one would.
     private static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).precomposedStringWithCanonicalMapping
     }
 
     /// An item's name, username and websites, folded once per change to the vault.
@@ -156,8 +157,9 @@ extension AppModel {
     /// The same match as `searchMatches`, without folding every item's text again on each keystroke.
     func matchesSearch(_ item: VaultItem, words: [String]) -> Bool {
         guard !words.isEmpty else { return true }
-        let text = searchText(item)
-        return words.allSatisfy { text.contains($0) }
+        // Both sides are folded and normalized: a literal search (several times faster than `contains`) is enough.
+        let text = searchText(item) as NSString
+        return words.allSatisfy { text.range(of: $0, options: .literal).location != NSNotFound }
     }
 
     /// Whether an item matches the typed text: every word in its name, username, website or folder.
