@@ -57,7 +57,7 @@ final class AccountSession {
         self.client = client
         self.makeClient = makeClient
         self.makeSession = makeSession
-        if let cache = AccountStore.loadCache(account.id) { try? load(cache) }
+        if let cache = AccountStore.loadCache(account.id) { try? loadNow(cache) }
     }
 
     var environment: ServerEnvironment? { account.environment }
@@ -83,7 +83,7 @@ final class AccountSession {
             // Asked first: a change landing during the sync then shows up as a newer revision next time.
             let revision = try? await client.revisionDate()
             let data = try await client.syncData()
-            try load(data)
+            guard try await load(data) else { return } // a newer sync or a lock came first
             AccountStore.saveCache(data, account.id)
             knownRevision = revision
             lastSynced = .now
@@ -107,8 +107,9 @@ final class AccountSession {
             var changes: [String: Data?] = [:]
             for id in removed { changes.updateValue(nil, forKey: id) }
             for id in ids where !removed.contains(id) { changes[id] = try await client.cipherData(id: id) }
+            await settleLoads()
             guard let data = SyncPayload.replacingCiphers(in: payload, with: changes) else { throw WriteError.offline }
-            try load(data, changed: ids.union(removed))
+            guard try await load(data, changed: ids.union(removed)) else { return }
             AccountStore.saveCache(data, account.id)
             knownRevision = revision
             lastSynced = .now
@@ -184,12 +185,71 @@ final class AccountSession {
         }
     }
 
-    /// - Parameter changed: after a one-item update, the items that changed; the rest are kept as decrypted already.
-    private func load(_ data: Data, changed: Set<String>? = nil) throws {
-        let unchanged = changed.map { ids in
+    /// Bumped for each decode, so an older one that finishes late can't replace a newer result.
+    private var loadGeneration = 0
+    /// Set by `close`: a decode still running then leaves this account empty.
+    private var closed = false
+    /// The latest decode, until it has finished and been shown (or dropped).
+    private var loading: Task<Bool, any Error>?
+
+    /// What decoding a payload gives, worked out together off the main thread.
+    private struct Decoded: Sendable {
+        let vault: DecodedVault
+        let equivalents: EquivalentDomains
+        let rules: DomainRules?
+    }
+
+    private nonisolated static func decode(_ data: Data, userKey: SymmetricKeyPair, accountId: String,
+                                           unchanged: [String: VaultItem]) throws -> Decoded {
+        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: accountId, unchanged: unchanged)
+        return Decoded(vault: vault, equivalents: EquivalentDomains(syncData: data), rules: DomainRules(syncData: data))
+    }
+
+    /// The decrypted items `changed` doesn't name, to keep instead of decrypting again.
+    private func unchangedItems(_ changed: Set<String>?) -> [String: VaultItem] {
+        changed.map { ids in
             Dictionary(items.lazy.filter { !ids.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         } ?? [:]
-        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: account.id, unchanged: unchanged)
+    }
+
+    /// The saved vault at unlock, decoded right away so the vault opens with its items.
+    private func loadNow(_ data: Data) throws {
+        loadGeneration &+= 1
+        apply(data, try Self.decode(data, userKey: userKey, accountId: account.id, unchanged: [:]))
+    }
+
+    /// Decodes and decrypts a payload off the main thread, so a sync doesn't freeze the window, then shows it.
+    /// - Parameter changed: after a one-item update, the items that changed; the rest are kept as decrypted already.
+    /// - Returns: false when a newer payload or a lock came first and this one was dropped (nothing to save).
+    @discardableResult
+    private func load(_ data: Data, changed: Set<String>? = nil) async throws -> Bool {
+        loadGeneration &+= 1
+        let generation = loadGeneration
+        let unchanged = unchangedItems(changed)
+        let key = userKey, accountId = account.id
+        let task = Task { () throws -> Bool in
+            let decoded = try await Task.detached(priority: .userInitiated) {
+                try Self.decode(data, userKey: key, accountId: accountId, unchanged: unchanged)
+            }.value
+            guard generation == self.loadGeneration, !self.closed else { return false }
+            self.apply(data, decoded)
+            return true
+        }
+        loading = task
+        defer { if loading == task { loading = nil } }
+        return try await task.value
+    }
+
+    /// Waits until every decode has been shown, so `payload` is the latest before a one-item update patches it.
+    private func settleLoads() async {
+        while let current = loading {
+            _ = try? await current.value
+            if loading == current { loading = nil }
+        }
+    }
+
+    private func apply(_ data: Data, _ decoded: Decoded) {
+        let vault = decoded.vault
         payload = data
         cipherIndex = Dictionary(vault.sync.ciphers.map {
             ($0.id, CipherMetadata(type: $0.type, organizationId: $0.organizationId, itemKey: $0.key))
@@ -202,8 +262,8 @@ final class AccountSession {
         hiddenCount = vault.hiddenCount
         keyring = vault.keyring
         rawCiphers = vault.rawCiphers
-        equivalents = EquivalentDomains(syncData: data)
-        syncedDomainRules = DomainRules(syncData: data)
+        equivalents = decoded.equivalents
+        syncedDomainRules = decoded.rules
         onChange()
     }
 
@@ -223,6 +283,7 @@ final class AccountSession {
 
     /// Stops background work; the session object is then discarded.
     func close() {
+        closed = true
         debounce?.cancel()
         periodic?.invalidate()
         let live = self.live

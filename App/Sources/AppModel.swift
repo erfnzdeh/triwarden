@@ -964,7 +964,7 @@ final class AppModel {
     /// Re-sync when the app comes to the front if the last sync is stale.
     func appDidBecomeActive() {
         // AutoFill may have just been switched on in System Settings.
-        if isUnlocked { AutoFillIdentities.publish(items, equivalents: equivalentDomains) }
+        if isUnlocked { AutoFillIdentities.publish(items, equivalents: equivalentDomains, force: true) }
         for session in sessions where session.lastSynced.map({ Date.now.timeIntervalSince($0) > 60 }) ?? true {
             session.scheduleSync()
         }

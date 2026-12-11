@@ -160,6 +160,8 @@ struct CommandPalette: View {
     @State private var unlockFocusRequest = 0
     /// The item whose actions are listed (→ / Tab), or nil for the results.
     @State private var actionsFor: VaultItem?
+    /// The ranked items for the text typed, kept while the view draws the results, the hints and the keys.
+    @State private var ranked = PaletteRankCache()
     /// The generator row's current value, remade when the request changes or on ⌘R.
     @State private var generated = ""
     /// Shown for a moment after a copy, before the palette goes.
@@ -243,7 +245,8 @@ struct CommandPalette: View {
             var site: [VaultItem] = []
             if let context {
                 let candidates = context.items(in: model).filter(pq.admits)
-                site = pq.text.isEmpty ? candidates : PaletteRank.rank(candidates, pq.text, recents: recents)
+                site = pq.text.isEmpty ? candidates : ranked.rank(candidates, pq.text, recents: recents,
+                                                                  key: rankKey("site", recents: recents))
             }
             if !site.isEmpty {
                 out.append(Section(title: context?.host != nil ? String(localized: "On \(context!.label)") : String(localized: "For \(context!.label)"),
@@ -262,8 +265,9 @@ struct CommandPalette: View {
                 totalItems = picked.count
                 title = recent.isEmpty ? String(localized: "Suggestions") : String(localized: "Recent")
             } else {
-                let ranked = pq.text.isEmpty ? rest.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                    : PaletteRank.rank(rest, pq.text, recents: recents)
+                // `rest` comes from the vault's list, already in name order.
+                let ranked = pq.text.isEmpty ? rest
+                    : self.ranked.rank(rest, pq.text, recents: recents, key: rankKey("rest", recents: recents))
                 totalItems = ranked.count
                 picked = Array(ranked.prefix(max(3, 7 - site.count)))
                 title = String(localized: "Items")
@@ -335,6 +339,12 @@ struct CommandPalette: View {
     }
 
     private var entries: [Entry] { sections.flatMap(\.entries) }
+
+    /// Everything a ranking depends on besides the items' own text, which `itemsRevision` stands for.
+    private func rankKey(_ list: String, recents: [String]) -> PaletteRankCache.Key {
+        PaletteRankCache.Key(list: list, revision: model.itemsRevision, query: scopeTokens + [query], context: model.foreground,
+                             recents: recents)
+    }
 
     /// The palette itself: field, results, hints.
     private var card: some View {
@@ -1369,5 +1379,29 @@ private struct ContextChip: View {
         .background(Color.primary.opacity(0.06), in: .capsule)
         .animation(.snappy(duration: 0.2), value: context.host)
         .help(Text(verbatim: context.host.map { "\(context.app) · \($0)" } ?? context.app))
+    }
+}
+
+/// Rankings of vault items for the palette, kept until the text, the vault or the page in front changes: one
+/// redraw asks for the results several times (the list, the hints under it, the keys).
+@MainActor final class PaletteRankCache {
+    struct Key: Equatable {
+        let list: String
+        let revision: Int
+        let query: [String]
+        let context: ForegroundContext?
+        let recents: [String]
+    }
+    /// Ids only: nothing from the vault stays here once it's locked.
+    private var kept: [String: (key: Key, ids: [String])] = [:]
+
+    func rank(_ items: [VaultItem], _ text: String, recents: [String], key: Key) -> [VaultItem] {
+        if let entry = kept[key.list], entry.key == key {
+            let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            return entry.ids.compactMap { byID[$0] }
+        }
+        let ranked = PaletteRank.rank(items, text, recents: recents)
+        kept[key.list] = (key, ranked.map(\.id))
+        return ranked
     }
 }

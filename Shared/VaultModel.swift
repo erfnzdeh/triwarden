@@ -123,7 +123,7 @@ struct VaultItem: Identifiable, Hashable {
 }
 
 /// A folder, organization or collection shown in the sidebar.
-struct Grouping: Identifiable, Hashable {
+struct Grouping: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     var children: [Grouping] = []
