@@ -63,7 +63,7 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 - Gérez identifiants, notes sécurisées, cartes, identités, clés SSH, comptes bancaires, permis de conduire et passeports, avec dossiers, favoris, champs personnalisés, pièces jointes, archives et corbeille.
 - Utilisez plusieurs comptes Vaultwarden ou Bitwarden à la fois, y compris les coffres partagés et collections, avec synchronisation WebSocket en direct. Connexion par mot de passe, double authentification et authentification unique (SSO).
-- Recherchez dans tous les coffres et filtrez par type, dossier, favori, code à usage unique, clé d’accès ou problème Watchtower.
+- Recherchez dans tous les coffres et filtrez par type, dossier, favori, code à usage unique ou clé d’accès.
 - Ajoutez, téléchargez et supprimez des pièces jointes depuis l’éditeur. La création d’un identifiant depuis l’onglet actif préremplit les informations du site.
 
 **Un accès rapide**
@@ -77,7 +77,6 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 - Le remplissage automatique du système prend en charge les mots de passe, clés d’accès et codes à usage unique. Déverrouillez avec Touch ID ou un code PIN.
 - Les secrets copiés sont automatiquement effacés du presse-papiers. L’agent SSH peut signer des commits Git avec les clés SSH du coffre.
 - Triwarden peut être masqué des captures, enregistrements et partages d’écran. Les serveurs auto-hébergés peuvent utiliser une autorité de certification privée et des en-têtes supplémentaires tels que Cloudflare Access.
-- Watchtower détecte les mots de passe faibles, réutilisés, compromis ou non sécurisés, ainsi que les sites où la double authentification n’est pas activée. Les mots de passe réutilisés font l’objet d’un nettoyage guidé : choisissez l’identifiant à conserver, puis modifiez ou supprimez les autres.
 - Double authentification, gestion des appareils, accès d’urgence, Send, générateurs de mots de passe et de noms d’utilisateur, et nombreux formats d’importation et d’exportation, dont une base KeePass (.kdbx) protégée par mot de passe, qui s’ouvre dans KeePassXC, KeePassium et Strongbox.
 
 Consultez le [README anglais](README.md) et la [feuille de route](docs/ROADMAP.md) pour la liste exhaustive et les limitations.

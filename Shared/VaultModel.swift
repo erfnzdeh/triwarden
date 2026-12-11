@@ -46,8 +46,6 @@ struct VaultItem: Identifiable, Hashable {
     var created: Date?
     /// When the password was last changed, as the server recorded it.
     var passwordRevised: Date?
-    /// Filled in after sync: how many other items share this password.
-    var reuseCount = 0
     /// Ask for the master password before showing or using its secrets.
     var reprompt = false
     /// Earlier passwords, newest first.
@@ -118,14 +116,14 @@ struct VaultItem: Identifiable, Hashable {
             && a.notes == b.notes && a.totpSecret == b.totpSecret && a.uri == b.uri && a.uris == b.uris && a.folderId == b.folderId
             && a.folderName == b.folderName && a.organizationId == b.organizationId && a.collectionIds == b.collectionIds
             && a.reprompt == b.reprompt && a.properties == b.properties && a.customFields == b.customFields
-            && a.attachments == b.attachments && a.passwordHistory == b.passwordHistory && a.passwordRevised == b.passwordRevised && a.deleted == b.deleted && a.reuseCount == b.reuseCount
+            && a.attachments == b.attachments && a.passwordHistory == b.passwordHistory && a.passwordRevised == b.passwordRevised && a.deleted == b.deleted
             && a.passkeys.map(\.credentialId) == b.passkeys.map(\.credentialId) && a.accountId == b.accountId
     }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
 /// A folder, organization or collection shown in the sidebar.
-struct Grouping: Identifiable, Hashable {
+struct Grouping: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     var children: [Grouping] = []

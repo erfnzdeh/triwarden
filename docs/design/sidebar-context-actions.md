@@ -18,7 +18,6 @@ Status: implemented on `codex/audit-improvements` (2026-10-11). Every selectable
 | Send | New Text Send; New File Send; Show Expired Sends |
 | One-Time Codes | New Login with TOTP; Search Codes |
 | Generator | Generate Password; Generate Passphrase; Generator Settings |
-| Watchtower | Run Checks; View Weak Passwords; View Reused Passwords; View Breached Passwords |
 | My Folders | New Folder; Search Folders |
 | Individual folder | New Item Here; New Subfolder; Search Here; Rename; Delete Folder with explicit explanation of item handling |
 | Archive | Search Archive; Restore Scoped Items… |
@@ -39,7 +38,7 @@ Status: implemented on `codex/audit-improvements` (2026-10-11). Every selectable
 ## Suggested rollout
 
 1. Type-specific creation and scoped search on Items, Vaults and collections; Send and Generator creation shortcuts. These reuse existing flows.
-2. Tool-specific settings and Watchtower filters; folder parity.
+2. Tool-specific settings; folder parity.
 3. Scoped bulk Restore and Empty Trash, after preview/count/permissions and partial-failure handling are implemented.
 
 ## Verification scenarios

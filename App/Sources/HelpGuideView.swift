@@ -147,8 +147,6 @@ struct HelpTopic: Identifiable {
                   body: "An SSH key in the vault can sign git commits and SSH sessions. Triwarden asks which app wants the signature. An app you trust is allowed next time without asking, and every answer is kept in a log on this Mac."),
         HelpTopic(id: "local-api-keys", symbol: "key.horizontal", title: "Secrets",
                   body: "Save a provider key or import an .env file. Set up an app or project, install the terminal helper, then approve your first launch. The setup guide opens the real forms and includes a dummy-key exercise. Open Access to review or revoke temporary approvals. Lock and revoke cannot recover keys that a program already received."),
-        HelpTopic(id: "watchtower", symbol: "shield", title: "Watchtower",
-                  body: "Watchtower marks weak, reused and breached passwords, and logins that still use http. The item list shows each issue. Change on Site opens that site’s own page for changing the password."),
         HelpTopic(id: "lock", symbol: "lock", title: "Lock and unlock",
                   body: "Touch ID or a PIN unlocks the accounts on this Mac. Each account can lock after its own wait, or log out instead of locking. ⇧⌘L locks the vault.",
                   keys: ["⇧⌘L"]),

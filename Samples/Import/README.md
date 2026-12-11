@@ -26,9 +26,9 @@ python3 Samples/Import/generate.py
 ## What `bitwarden.json` shows
 
 - **Folders:** Work, Work/Servers (nested), Personal, Finance, 家族.
-- **Watchtower and the list's issue marks:** a weak password (pizza shop), two logins sharing a password
-  (Netflix, Spotify), an `http://` site (old forum), two copies of one Amazon login, a bank password unchanged
-  for four years, and a Visa that expires within 60 days. The NAS on `http://192.168.…` is not flagged.
+- **Everyday mess:** a weak password (pizza shop), two logins sharing a password (Netflix, Spotify), an `http://`
+  site (old forum), two copies of one Amazon login, a bank password unchanged for four years, and a Visa that
+  expires within 60 days (its detail shows a dot by the date).
 - **Item history:** GitHub has two earlier passwords and a recent password change.
 - **Custom fields:** GitHub has a text, a hidden and a boolean field.
 - **One-time codes:** GitHub, Google and Cloudflare (all the same test secret).

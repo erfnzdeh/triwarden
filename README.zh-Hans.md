@@ -63,7 +63,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - 管理登录信息、安全笔记、银行卡、身份信息、SSH 密钥、银行账户、驾照和护照，并支持文件夹、收藏、自定义字段、附件、归档和回收站。
 - 同时使用多个 Vaultwarden 或 Bitwarden 账户，包括共享密码库和集合；通过 WebSocket 实时同步。支持密码、双重验证和单点登录（SSO）。
-- 搜索所有密码库，并按类型、文件夹、收藏、一次性密码、通行密钥及 Watchtower 问题筛选结果。
+- 搜索所有密码库，并按类型、文件夹、收藏、一次性密码及通行密钥筛选结果。
 - 在项目编辑器中添加、下载或移除附件；从当前浏览器标签页新建登录信息时，自动预填网站信息。
 
 **快速访问**
@@ -77,7 +77,6 @@ brew install --cask sinhong2011/tap/triwarden
 - 系统自动填充支持密码、通行密钥和一次性密码；可使用 Touch ID 或 PIN 解锁。
 - 已复制的机密信息会自动从剪贴板清除；SSH agent 可使用密码库中的 SSH 密钥签署 Git 提交。
 - 可在屏幕共享、录制和截图时隐藏 Triwarden；自托管服务器可使用私有 CA 和 Cloudflare Access 等额外请求标头。
-- Watchtower 会找出弱密码、重复使用、泄露和不安全的密码，并提示尚未启用双重验证的网站。重复使用的密码可按引导清理：选出要保留的登录信息，再更改或删除其余项目。
 - 支持双重验证、设备管理、紧急访问、Send、密码与用户名生成器，以及多种导入／导出格式；还可导出为受密码保护的 KeePass（.kdbx）数据库，在 KeePassXC、KeePassium 和 Strongbox 中打开。
 
 完整功能与限制请参阅[英文 README](README.md)和[产品路线图](docs/ROADMAP.md)。

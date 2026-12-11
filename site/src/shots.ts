@@ -4,7 +4,6 @@ export const SHOTS = {
   vault: { w: 1800, h: 1388 },
   search: { w: 1800, h: 1388 },
   codes: { w: 1800, h: 1388 },
-  watchtower: { w: 1800, h: 1388 },
   palette: { w: 1800, h: 1388 },
   // The palette capture with the window behind it blurred (promo/scripts/focus-palette.py).
   "palette-focus": { w: 1800, h: 1388 },

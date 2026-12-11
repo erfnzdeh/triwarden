@@ -280,7 +280,7 @@ public enum BridgeClient {
             // ENOENT; BridgeStatus.wanted still maps that to app_not_running. start() also unlinks
             // before bind. App Group clients (Safari appex, tw) can unlink this path.
             if err == ECONNREFUSED { unlink(socket) }
-            return unavailableResponse(errno: err, socket: socket)
+            return unavailableResponse(errno: err, socket: socket, bridgeWanted: BridgeStatus.wanted)
         }
     }
 
@@ -296,10 +296,9 @@ public enum BridgeClient {
         }
     }
 
-    /// Maps a connect errno (+ optional App Group "wanted" flag) to an actionable failure.
-    public static func unavailableResponse(errno err: Int32, socket: String? = nil,
-                                           bridgeWanted: Bool? = nil) -> CLIResponse {
-        let wanted = bridgeWanted ?? BridgeStatus.wanted
+    /// Maps a connect errno and the "wanted" flag (`BridgeStatus.wanted`; nil when it was never written) to an
+    /// actionable failure. The flag is passed in, so tests don't depend on this Mac's own setting.
+    public static func unavailableResponse(errno err: Int32, socket: String? = nil, bridgeWanted wanted: Bool?) -> CLIResponse {
         let response: CLIResponse
         if err == ECONNREFUSED || wanted == true {
             response = .failure(

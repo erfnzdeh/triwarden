@@ -43,10 +43,55 @@ enum AutoFillIdentities {
     }
 
     /// `equivalents`: a login is also suggested on the domains that share its sign-in (google.com → youtube.com).
-    static func publish(_ items: [VaultItem], equivalents: EquivalentDomains = .none) {
+    /// Off the main thread, and only when AutoFill is on in System Settings and something AutoFill shows changed
+    /// since the last time: the list pairs every login with every domain that shares its sign-in, which is slow for
+    /// a big vault. Publishes run one after another, so an older list never replaces a newer one.
+    /// `force`: publish even if nothing changed (the AutoFill extension may have replaced the list in the meantime).
+    @MainActor static func publish(_ items: [VaultItem], equivalents: EquivalentDomains = .none, force: Bool = false) {
         guard isEnabled else { return }
-        let identities = identities(for: items, equivalents: equivalents)
-        Task { await replaceSystemIdentities(with: identities) }
+        if force { published = nil }
+        let previous = publishing
+        publishing = Task.detached(priority: .utility) {
+            await previous?.value
+            guard await ASCredentialIdentityStore.shared.state().isEnabled else {
+                // Off: nothing to tell the system. Turning it on publishes again (the app checks when it comes back).
+                await MainActor.run { published = nil }
+                return
+            }
+            let signature = signature(items, equivalents: equivalents)
+            guard await MainActor.run(body: { published != signature }) else { return }
+            let identities = identities(for: items, equivalents: equivalents)
+            await replaceSystemIdentities(with: identities)
+            await MainActor.run { published = signature }
+        }
+    }
+
+    /// What was last handed to the system, as `signature` gives it; nil before that, after a lock, or while AutoFill
+    /// is off.
+    @MainActor private static var published: Int?
+    @MainActor private static var publishing: Task<Void, Never>?
+
+    /// Everything about the vault that the AutoFill list is made from (no secrets: only whether a login has a
+    /// password or a code), hashed, to tell whether it changed.
+    private static func signature(_ items: [VaultItem], equivalents: EquivalentDomains) -> Int {
+        var hasher = Hasher()
+        hasher.combine(equivalents.groups)
+        for item in items where !item.isDeleted && !item.isArchived && item.kind == .login {
+            hasher.combine(item.id)
+            hasher.combine(item.accountId)
+            hasher.combine(item.name)
+            hasher.combine(item.username)
+            hasher.combine(item.hosts)
+            hasher.combine(item.password != nil)
+            hasher.combine(item.totp != nil)
+            for passkey in item.passkeys {
+                hasher.combine(passkey.rawId)
+                hasher.combine(passkey.rpId)
+                hasher.combine(passkey.userName)
+                hasher.combine(passkey.rawUserHandle)
+            }
+        }
+        return hasher.finalize()
     }
 
     /// Extensions can be terminated as soon as they complete their request. Await the identity-store update there so
@@ -99,9 +144,15 @@ enum AutoFillIdentities {
         try? await store.replaceCredentialIdentities(identities)
     }
 
-    static func clear() {
+    /// After any publish already under way, so it can't put the list back after a lock.
+    @MainActor static func clear() {
         guard isEnabled else { return }
-        try? FileManager.default.removeItem(at: passkeyIndexURL)
-        Task { try? await ASCredentialIdentityStore.shared.removeAllCredentialIdentities() }
+        published = nil
+        let previous = publishing
+        publishing = Task.detached(priority: .utility) {
+            await previous?.value
+            try? FileManager.default.removeItem(at: passkeyIndexURL)
+            try? await ASCredentialIdentityStore.shared.removeAllCredentialIdentities()
+        }
     }
 }

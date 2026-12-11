@@ -21,7 +21,6 @@ while a filter is on) lists them all, with how to type each one.
 | Favorites | `is:favorite` | `is:fav`, `is:starred` |
 | Has a one-time code | `has:otp` | `has:code`, `has:2fa` |
 | Has a passkey | `has:passkey` | |
-| Watchtower issue (weak, reused or exposed password) | `is:weak` | `is:reused`, `is:exposed`, `has:issue` |
 | One vault | `vault:personal` or `vault:Northwind` | `in:Northwind`; `vault:all` for every vault |
 
 A filter turns into a chip when you type a space after it, or press Return. While you type one, suggestions appear

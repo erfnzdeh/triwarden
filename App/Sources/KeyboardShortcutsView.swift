@@ -88,7 +88,6 @@ struct KeyboardShortcutsView: View {
         Entry(keys: "is:favorite", title: "Favorites", kind: .typed),
         Entry(keys: "has:otp", title: "Has a one-time code", kind: .typed),
         Entry(keys: "has:passkey", title: "Has a passkey", kind: .typed),
-        Entry(keys: "is:weak", title: "Watchtower issues", kind: .typed),
         Entry(keys: "vault:personal", title: "One vault", kind: .typed),
         Entry(keys: "Tab  ↵", title: "Take a suggestion"),
         Entry(keys: "⌫", title: "Take off the last filter"),

@@ -15,8 +15,6 @@ Summary (aligned with the app and site code):
   Komori or another license server.
 - Sparkle may check GitHub for updates when enabled. See
   [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
-- Watchtower queries Pwned Passwords with five characters of a SHA-1 password hash, never the password or
-  complete hash. It can download 2FA Directory data and query saved sites for change-password pages.
 - Enabled website icons send domain names to the account’s configured Vaultwarden or Bitwarden icon service.
 - The marketing site is static; it may fetch public GitHub release/star metadata, loads Google Fonts
   ([Google Privacy Policy](https://policies.google.com/privacy)), and stores light/dark theme in `localStorage` only.

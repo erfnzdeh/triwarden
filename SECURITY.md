@@ -85,8 +85,6 @@ with `completeUntilFirstUserAuthentication` file protection, and both the app an
 - **Updates** are off by default. A manual check, or daily checks after you enable them, reads the signed Sparkle
   appcast attached to the latest GitHub release. Triwarden verifies the EdDSA signature and Apple's notarization
   before installation. Automatic download and installation is a separate opt-in setting.
-- **Leaked-password check** (Watchtower) uses the Have I Been Pwned k-anonymity range API with padding.
-  Only the first 5 hex characters of each SHA-1 are sent.
 - **Self-hosted servers**: public `http://` servers are refused, while local-network `http://` is allowed for
   home labs. You can trust a private CA inside Triwarden only, without adding it to the system keychain.
 - **Edits** patch the server's own JSON and send `lastKnownRevisionDate`, so fields this app doesn't

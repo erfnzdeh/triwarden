@@ -63,7 +63,7 @@ El botón superior descarga directamente el DMG más reciente, firmado y notariz
 
 - Gestiona inicios de sesión, notas seguras, tarjetas, identidades, claves SSH, cuentas bancarias, licencias de conducir y pasaportes, además de carpetas, favoritos, campos personalizados, archivos adjuntos, archivo y papelera.
 - Usa varias cuentas de Vaultwarden o Bitwarden a la vez, incluidas bóvedas compartidas y colecciones, con sincronización en directo mediante WebSocket. Admite inicio de sesión con contraseña, verificación en dos pasos y SSO.
-- Busca en todas las bóvedas y filtra por tipo, carpeta, favorito, código de un solo uso, llave de acceso o problema de Watchtower.
+- Busca en todas las bóvedas y filtra por tipo, carpeta, favorito, código de un solo uso o llave de acceso.
 - Añade, descarga o elimina archivos adjuntos desde el editor. Al crear un inicio de sesión desde la pestaña activa, los datos del sitio se rellenan automáticamente.
 
 **Acceso rápido**
@@ -77,7 +77,6 @@ El botón superior descarga directamente el DMG más reciente, firmado y notariz
 - El autorrelleno del sistema admite contraseñas, llaves de acceso y códigos de un solo uso. Desbloquea con Touch ID o PIN.
 - Los secretos copiados se borran automáticamente del portapapeles. El agente SSH puede firmar commits de Git con las claves SSH de la bóveda.
 - Triwarden puede ocultarse de capturas, grabaciones y pantalla compartida. Los servidores autohospedados pueden usar una CA privada y encabezados adicionales como los de Cloudflare Access.
-- Watchtower detecta contraseñas débiles, reutilizadas, filtradas o inseguras, y sitios donde aún no has activado la verificación en dos pasos. Las contraseñas reutilizadas se resuelven con una limpieza guiada: eliges el inicio de sesión que conservas y cambias o eliminas los demás.
 - Verificación en dos pasos, gestión de dispositivos, acceso de emergencia, Send, generadores de contraseñas y nombres de usuario, y numerosos formatos de importación y exportación, incluida una base de datos KeePass (.kdbx) protegida con contraseña que se abre en KeePassXC, KeePassium y Strongbox.
 
 Consulta el [README en inglés](README.md) y la [hoja de ruta](docs/ROADMAP.md) para ver todas las funciones y limitaciones.

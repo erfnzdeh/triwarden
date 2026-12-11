@@ -346,7 +346,7 @@ final class ButtonTests: XCTestCase {
     // MARK: Sidebar pages
 
     func testSidebarSections() {
-        for (row, proof) in [("Generator", "Regenerate"), ("One-Time Codes", "One-Time Codes"), ("Watchtower", "Watchtower"),
+        for (row, proof) in [("Generator", "Regenerate"), ("One-Time Codes", "One-Time Codes"),
                              ("Send", "Send"), ("Favorites", "GitHub"), ("All Items", "Cloudflare")] {
             sidebar(row)
             XCTAssertTrue(window.descendants(matching: .any)[proof].firstMatch.waitForExistence(timeout: 3), "\(row) did not open")

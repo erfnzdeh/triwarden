@@ -182,14 +182,12 @@ enum DemoVault {
         ("Locker combo", "f-personal", "24 · 08 · 16"),
     ]
 
-    /// A few of the usual sins, so Watchtower has something to show.
+    /// Old, simple passwords shared between a few logins, as in a real vault.
     private static let weakPasswords: [String: String] = [
         "Router": "admin123", "Pi-hole": "admin123", "Wi-Fi Printer": "password1",
         "Meetup": "Summer2019!", "Goodreads": "Summer2019!", "Pinterest": "Summer2019!", "Hertz": "qwerty12",
     ]
     private static let stale: Set<String> = ["Comcast Xfinity", "PG&E", "Experian", "Lyft", "Evernote", "Kindle"]
-    /// Seen in breaches (for the demo's Watchtower).
-    static let breached: [String: Int] = ["Pinterest": 3_412, "Evernote": 58, "Goodreads": 211]
 
     private static var generated: [VaultItem] {
         var rng = SeededRandom(seed: 0x7472_6977)
@@ -212,7 +210,6 @@ enum DemoVault {
                 item = VaultItem(id: item.id, name: name, username: item.username, host: host, password: weak, totp: item.totp,
                                  notes: nil, favorite: false, folderId: folder, folderName: folderName[folder],
                                  created: item.created)
-                item.reuseCount = weakPasswords.values.filter { $0 == weak }.count - 1
             }
             if stale.contains(name) { item.passwordRevised = Date(timeIntervalSince1970: 1_561_000_000) }
             items.append(item)
@@ -419,18 +416,12 @@ enum DemoShots {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
 
-            // One-time codes, then Watchtower with its findings.
+            // One-time codes.
             model.requestedSection = .codes
             // Just after the codes change, so their rings are full.
             let into = Date.now.timeIntervalSince1970.truncatingRemainder(dividingBy: 30)
             try? await Task.sleep(for: .seconds(30 - into + 1.5))
             await capture([window], dir.appending(path: "codes-\(scheme).png"))
-            model.breachCounts = Dictionary(uniqueKeysWithValues: model.items.compactMap { item in
-                DemoVault.breached[item.name].map { (item.id, $0) }
-            })
-            model.requestedSection = .watchtower
-            try? await Task.sleep(for: .seconds(2))
-            await capture([window], dir.appending(path: "watchtower-\(scheme).png"))
             model.requestedSection = .section(.all)
             model.selectedID = "2"
             try? await Task.sleep(for: .seconds(1.5))

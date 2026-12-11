@@ -84,7 +84,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
 
 **Fast to reach**
 - One search over every vault (⌘F), with filters that stay on between launches: type, folder, vault, favorites,
-  one-time code, passkey and Watchtower issue. Pick them from the filter menu or type them — `type:card`, `has:otp`,
+  one-time code and passkey. Pick them from the filter menu or type them — `type:card`, `has:otp`,
   `#Work` — with suggestions as you type; ⌫ takes the last one off. See [Search](docs/search.md).
 - Every shortcut on one page: Help › Keyboard Shortcuts (⌃⇧/).
 - A command palette from anywhere (⇧⌘Space in any app, Triwarden included, or a shortcut you choose) to find any item or run any
@@ -112,10 +112,6 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
 - App Intents and Shortcuts; a `tw` command-line tool; and an option to hide Triwarden from screenshots, recordings and screen sharing.
 
 **Security tools**
-- Watchtower: weak, reused, breached and unsecured (http://) passwords, and sites that offer two-step login you
-  haven't set up (k-anonymity for breaches; nothing leaves in the clear). The list marks each item's issue, and
-  "Change on Site" opens the site's own change-password page. Reused passwords become a guided cleanup: pick the
-  login to keep, then change or remove the rest.
 - Account security: fingerprint phrase, two-step login (authenticator app, email, recovery code), change the master
   password or KDF, devices, sign out everywhere, and approve sign-ins from your other devices.
 - Emergency access: trusted contacts who can view or take over your vault after a wait you choose.
@@ -149,12 +145,10 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
     <td align="center"><sub>Generator</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/watchtower.jpg" alt="Watchtower with its score, breached and reused passwords"></td>
-    <td><img src="docs/images/appearance.jpg" alt="The same vault in light and dark mode, split on a diagonal"></td>
+    <td colspan="2"><img src="docs/images/appearance.jpg" alt="The same vault in light and dark mode, split on a diagonal"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Watchtower</sub></td>
-    <td align="center"><sub>Light and dark mode</sub></td>
+    <td colspan="2" align="center"><sub>Light and dark mode</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/menubar.jpg" width="240" alt="The menu bar panel: the page's login first, favorites with live codes, quick actions and the generator"></td>

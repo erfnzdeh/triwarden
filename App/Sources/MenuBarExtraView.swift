@@ -3,7 +3,7 @@ import TriCrypto
 import SwiftUI
 
 /// The menu bar panel: search right here, your favorites, codes and recent items one click from the clipboard,
-/// quick actions into the app, a fresh password, the SSH agent, and sync / Watchtower at a glance. Same cards, capsules and type as the main window.
+/// quick actions into the app, a fresh password, the SSH agent, and sync at a glance. Same cards, capsules and type as the main window.
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
     @State private var query = ""
@@ -582,7 +582,7 @@ private struct SearchResults: View {
     }
 }
 
-/// Into the app, straight to the thing: new login, new Send, the generator, Watchtower.
+/// Into the app, straight to the thing: new login, new Send, one-time codes.
 private struct QuickActions: View {
     @Environment(AppModel.self) private var model
 
@@ -600,30 +600,16 @@ private struct QuickActions: View {
                 model.bringToFront()
                 model.requestedSection = .codes
             }
-            tile("checkmark.shield", "Watchtower", badge: model.watchtowerIssueCount) {
-                model.bringToFront()
-                model.requestedSection = .watchtower
-            }
         }
     }
 
-    private func tile(_ symbol: String, _ title: LocalizedStringKey, badge: Int = 0, action: @escaping () -> Void) -> some View {
+    private func tile(_ symbol: String, _ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(.primary)
                     .frame(height: 18)
                     // The label says it all; and a "checkmark…" symbol made VoiceOver call the tile "selected".
                     .accessibilityHidden(true)
-                    .overlay(alignment: .topTrailing) {
-                        if badge > 0 {
-                            Text(verbatim: "\(badge)").font(.system(size: 10, weight: .bold)).foregroundStyle(.black) // black on orange reads at about 10:1; white was 2:1
-                                .padding(.horizontal, 4).frame(minWidth: 15, minHeight: 15)
-                                // sRGB, not .orange: the system colour picks up the panel's vibrancy and reads translucent.
-                                .background(Color(.sRGB, red: 1, green: 0.584, blue: 0, opacity: 1), in: .capsule)
-                                .fixedSize() // its own width: laid out in the icon's, "56" came out as "5…"
-                                .offset(x: 12, y: -7)
-                        }
-                    }
                 Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity).frame(height: 58)
@@ -632,8 +618,7 @@ private struct QuickActions: View {
             .shadow(color: .menuShadow, radius: 5, y: 1)
         }
         .buttonStyle(.hover(cornerRadius: 14))
-        // "Watchtower, 1 issue": the count in the label, since VoiceOver on macOS reads a value before the name.
-        .accessibilityLabel(badge > 0 ? Text(title) + Text(verbatim: ", ") + Text("^[\(badge) issue](inflect: true)") : Text(title))
+        .accessibilityLabel(Text(title))
     }
 }
 

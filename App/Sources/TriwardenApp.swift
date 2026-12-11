@@ -485,7 +485,7 @@ enum AppearanceSetting: String {
     }
 }
 
-/// `--demo` extras for screenshots: `--demo-section codes|generator|watchtower|sends` opens that page,
+/// `--demo` extras for screenshots: `--demo-section codes|generator|sends` opens that page,
 /// `--demo-item <id>` selects a demo item. Nil in release builds and normal runs.
 enum DemoLaunch {
     static var section: SidebarSelection? {
@@ -493,7 +493,6 @@ enum DemoLaunch {
         switch value(after: "--demo-section") {
         case "codes": return .codes
         case "generator": return .generator
-        case "watchtower": return .watchtower
         case "sends": return .sends
         default: return nil
         }

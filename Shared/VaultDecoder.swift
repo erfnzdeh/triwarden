@@ -3,7 +3,7 @@ import Foundation
 import VaultwardenAPI
 
 /// The decrypted, display-ready vault. Shared by the app and the AutoFill extension.
-struct DecodedVault {
+struct DecodedVault: Sendable {
     var items: [VaultItem]
     var folders: [Grouping]
     var organizations: [Grouping]
@@ -27,7 +27,7 @@ enum VaultDecoder {
     }
 
     /// - Parameter unchanged: items known to be the same as in `data` (after a one-item update); they're kept as they
-    ///   are instead of being decrypted again. Reuse counts and folder names are worked out afresh either way.
+    ///   are instead of being decrypted again. Folder names are worked out afresh either way.
     static func decode(_ data: Data, userKey: SymmetricKeyPair, accountId: String = "",
                        unchanged: [String: VaultItem] = [:]) throws -> DecodedVault {
         let sync = try SyncResponse.decode(data)
@@ -168,10 +168,6 @@ enum VaultDecoder {
             return item
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        let counts = Dictionary(items.filter { !$0.isDeleted }.compactMap(\.password).map { ($0, 1) }, uniquingKeysWith: +)
-        for i in items.indices {
-            if let pw = items[i].password { items[i].reuseCount = (counts[pw] ?? 1) - 1 }
-        }
         let folders = (sync.folders ?? []).compactMap { f in
             (try? EncString(f.name).decryptString(with: userKey)).map { Grouping(id: f.id, name: $0, accountId: accountId, canWrite: true) }
         }

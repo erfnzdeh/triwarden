@@ -4,7 +4,7 @@ import Shot from "./Shot.astro";
 import type { ShotName } from "../shots";
 import { m } from "../paraglide/messages.js";
 
-const ids: [ShotName, string][] = [["vault", "vault"], ["search", "search"], ["codes", "codes"], ["watchtower", "watchtower"], ["palette-focus", "palette"], ["generator", "generator"], ["menubar", "menubar"], ["signin", "signin"], ["locked", "lock"]];
+const ids: [ShotName, string][] = [["vault", "vault"], ["search", "search"], ["codes", "codes"], ["palette-focus", "palette"], ["generator", "generator"], ["menubar", "menubar"], ["signin", "signin"], ["locked", "lock"]];
 const t = m as unknown as Record<string, () => string>;
 const shots = ids.map(([id, key]) => ({ id, tab: t[`tab_${key}`](), alt: t[`alt_${key}`](), caption: t[`cap_${key}`]() }));
 ---

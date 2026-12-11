@@ -3,7 +3,7 @@ import SwiftUI
 import VaultwardenAPI
 
 /// Captured when the menu opens. Later navigation cannot widen a pending action.
-struct SidebarScope {
+struct SidebarScope: Hashable {
     let accountIDs: [String]
     let vaultFilter: AppModel.VaultFilter
     let destination: SidebarSelection
@@ -173,12 +173,6 @@ extension AppModel {
             return [generate(.password, String(localized: "Generate Password")), generate(.passphrase, String(localized: "Generate Passphrase")),
                     generate(.pin, String(localized: "Generate PIN")), generate(.ssh, String(localized: "Generate SSH Key")),
                     action(String(localized: "Generator Settings…"), "slider.horizontal.3") { self.requestedSection = .generator }]
-        case .watchtower:
-            func issue(_ value: WatchtowerReport.Issue, _ title: String) -> SidebarContextAction {
-                action(title, value.symbol) { self.watchtowerIssueFilter = value; self.requestedSection = .watchtower }
-            }
-            return [action(String(localized: "Run Checks"), "arrow.clockwise") { self.watchtowerIssueFilter = nil; self.requestedSection = .watchtower; Task { await self.checkBreaches() } },
-                issue(.weak, String(localized: "View Weak Passwords")), issue(.reused, String(localized: "View Reused Passwords")), issue(.breached, String(localized: "View Breached Passwords"))]
         case .folders:
             return [action(String(localized: "New Folder…"), "folder.badge.plus", enabled: !ids.isEmpty) { self.promptNewFolder(accountIDs: ids) }, search()]
         case .folder(let path):

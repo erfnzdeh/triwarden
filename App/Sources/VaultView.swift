@@ -49,6 +49,7 @@ struct VaultView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var query = ""
+    @State private var filteredList = FilteredList()
     @State private var section: SidebarSelection = .section(.all)
     @AppStorage("itemSort") private var sortRaw = ItemSort.title.rawValue
     @AppStorage("itemSortAscending") private var ascending = true
@@ -81,7 +82,7 @@ struct VaultView: View {
     /// The window's controls (Sync, Lock) floating over `content`'s bottom-right corner, under the header's right end
     /// (an item's actions, or a page's edge). No row of their own: the panels run to the window's bottom, and scrolling
     /// content keeps room at its end so its last line can scroll clear of them.
-    /// `toBottomEdge`: a full-page tool (Codes, Watchtower…) scrolls right to the window's bottom edge, through the
+    /// `toBottomEdge`: a full-page tool (Codes, Generator…) scrolls right to the window's bottom edge, through the
     /// column's 8 pt margin; the list and detail panels keep it.
     private func withFooter(_ content: some View, toBottomEdge: Bool = false) -> some View {
         ZStack(alignment: .bottomTrailing) {
@@ -101,7 +102,7 @@ struct VaultView: View {
 
     /// An item's detail is showing, with its actions in the header.
     private var detailHasActions: Bool { isItemSection && model.selectedItem != nil && (!compact || depth == 2) }
-    private var isItemSection: Bool { ![.codes, .generator, .sends, .watchtower, .toolLaunches, .access].contains(section) }
+    private var isItemSection: Bool { ![.codes, .generator, .sends, .toolLaunches, .access].contains(section) }
     private var maxDepth: Int { isItemSection ? (model.selectedItem == nil && model.newItemForm == nil ? 1 : 2) : 1 }
 
     /// The sidebar's choice; leaving a new item with input in it asks first.
@@ -111,12 +112,26 @@ struct VaultView: View {
 
     private var sort: ItemSort { ItemSort(rawValue: sortRaw) ?? .title }
 
+    /// The list, filtered and sorted. Kept until something it depends on changes, so a click, a hover or a redraw
+    /// for any other reason doesn't filter and sort the whole vault again.
     private var filtered: [VaultItem] {
+        let key = FilteredList.Key(revision: model.itemsRevision, section: section, query: query, filters: model.searchFilters,
+                                   scope: model.sidebarSearchScope, vault: model.vaultFilter, focus: model.focusedAccountID,
+                                   sort: sort, ascending: ascending)
+        if filteredList.key == key { return filteredList.items }
+        let words = AppModel.searchWords(query)
         let matching = (model.sidebarSearchScope.map { scope in model.items.filter(scope.contains) } ?? model.vaultItems)
-            .filter(section.includes)
-            .filter(model.passesSearchFilters)
-            .filter { AppModel.searchMatches($0, query) }
-        return ItemSort.sorted(matching, by: sort, ascending: ascending)
+            .filter { section.includes($0) && model.passesSearchFilters($0) && model.matchesSearch($0, words: words) }
+        let sorted = ItemSort.sorted(matching, by: sort, ascending: ascending)
+        filteredList.key = key
+        filteredList.items = sorted
+        filteredList.ids = sorted.map(\.id)
+        return sorted
+    }
+    /// The ids of `filtered`, in order (worked out with it).
+    private var filteredIDs: [String] {
+        _ = filtered
+        return filteredList.ids
     }
 
     var body: some View {
@@ -209,13 +224,7 @@ struct VaultView: View {
         case .generator: GeneratorPane()
         case .sends: SendsPane()
         case .toolLaunches: ToolLaunchesPane()
-        case .access: AccessPane()
-        default:
-            WatchtowerView { item in
-                section = .section(item.isDeleted ? .trash : .all)
-                model.selectedID = item.id
-                if compact { depth = 2 }
-            }
+        default: AccessPane()
         }
     }
 
@@ -302,7 +311,7 @@ struct VaultView: View {
                     }
                     .transition(pageTransition)
                 } else {
-                    // A tool (Send, Generator, Codes, Watchtower): each one its own page.
+                    // A tool (Send, Generator, Codes, Access): each one its own page.
                     withFooter(sectionPane.id(section), toBottomEdge: true)
                         .transition(pageTransition)
                 }
@@ -353,7 +362,7 @@ struct VaultView: View {
         }
         // When the selected item leaves the list (trashed, restored, deleted, filtered out), select its neighbour
         // so the list and the detail never disagree.
-        .onChange(of: list.map(\.id)) { old, new in
+        .onChange(of: filteredIDs) { old, new in
             guard let selected = model.selectedID, !new.contains(selected) else { return }
             let at = old.firstIndex(of: selected) ?? 0
             model.selectedID = new.isEmpty ? nil : new[min(at, new.count - 1)]
@@ -465,7 +474,6 @@ enum SidebarSelection: Hashable {
     case organization(String)
     case collection(String)
     case account(String)
-    case watchtower
     case sends
     case generator
     case codes
@@ -485,7 +493,7 @@ enum SidebarSelection: Hashable {
         switch self {
         case .folders: !item.isDeleted && !item.isArchived && item.folderName != nil
         case .codes: !item.isDeleted && !item.isArchived && item.hasTOTP
-        case .watchtower, .sends, .generator, .toolLaunches, .access: false
+        case .sends, .generator, .toolLaunches, .access: false
         case .account(let id): !item.isDeleted && !item.isArchived && item.accountId == id
         case .section(let s): s.includes(item)
         case .folder(let path): !item.isDeleted && !item.isArchived && (item.folderName == path || item.folderName?.hasPrefix(path + "/") == true)
@@ -559,9 +567,16 @@ private struct Sidebar: View {
     @State private var closed: Set<String> = []
     @FocusState private var focused: Bool
 
-    /// How many of `items` (the vault shown) a row stands for: counted in place, not copied out.
-    private static func count(_ selection: SidebarSelection, in items: [VaultItem]) -> Int {
-        items.count(where: selection.includes)
+    /// Each row's count, kept until the vault or the vault filter changes.
+    @State private var counts = SidebarCounts()
+
+    /// How many items in the vault shown a row stands for: counted in place, not copied out, and only once per
+    /// change to the vault, however often the sidebar redraws.
+    private func count(_ selection: SidebarSelection) -> Int {
+        let key = SidebarCounts.Key(revision: model.itemsRevision, vault: model.vaultFilter, focus: model.focusedAccountID)
+        return counts.value(selection, key: key) {
+            model.items.count { model.inVault($0) && selection.includes($0) }
+        }
     }
 
     /// Whether a nested group is open.
@@ -569,9 +584,9 @@ private struct Sidebar: View {
         Binding(get: { !closed.contains(key) }, set: { if $0 { closed.remove(key) } else { closed.insert(key) } })
     }
 
-    private func row(_ s: VaultSection, in items: [VaultItem], depth: Int = 0, expanded: Binding<Bool>? = nil) -> some View {
+    private func row(_ s: VaultSection, depth: Int = 0, expanded: Binding<Bool>? = nil) -> some View {
         SidebarRow(depth: depth, expanded: expanded, selected: section == .section(s), action: { pick(.section(s)) }) {
-            SidebarLabel(s.title, symbol: s.symbol, tag: .section(s), count: Self.count(.section(s), in: items))
+            SidebarLabel(s.title, symbol: s.symbol, tag: .section(s), count: count(.section(s)))
         }
         .sidebarContextMenu(model.sidebarActions(for: .section(s)), selection: .section(s))
         .id(SidebarSelection.section(s))
@@ -597,7 +612,6 @@ private struct Sidebar: View {
             if !model.vaultShown(key) { withAnimation(.snappy(duration: 0.25)) { model.toggleVault(key) } }
         }
         model.sidebarSearchScope = nil
-        model.watchtowerIssueFilter = nil
         model.expiredSendsOnly = false
         section = new
     }
@@ -618,7 +632,7 @@ private struct Sidebar: View {
                 if !tree.isEmpty, !closed.contains(key) { shared(tree, org: org, parent: .organization(org.id), into: &list) }
             }
         }
-        list += [SidebarSelection.sends, .codes, .generator, .toolLaunches, .access, .watchtower].filter { model.showsNavigation($0) }.map { SidebarEntry(destination: $0) }
+        list += [SidebarSelection.sends, .codes, .generator, .toolLaunches, .access].filter { model.showsNavigation($0) }.map { SidebarEntry(destination: $0) }
         let folders = FolderNode.tree(model.folders)
         list.append(SidebarEntry(destination: .folders, expanded: folders.isEmpty ? nil : $foldersExpanded))
         if !folders.isEmpty, foldersExpanded { own(folders, parent: .folders, into: &list) }
@@ -686,9 +700,7 @@ private struct Sidebar: View {
 
     var body: some View {
         let folders = FolderNode.tree(model.folders)
-        // The vault shown, worked out once for every row's count (with a vault filter on, it's a filtered copy).
-        let items = model.vaultItems
-        let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
+        let count = { (selection: SidebarSelection) in self.count(selection) }
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: SidebarRow<EmptyView>.gap) {
@@ -697,9 +709,9 @@ private struct Sidebar: View {
                     // A row and its fold sit together: the fold brings its own gap, so the stack's spacing would
                     // double it (and leave one under a closed group).
                     VStack(spacing: 0) {
-                        row(.all, in: items, expanded: $typesExpanded)
+                        row(.all, expanded: $typesExpanded)
                         SidebarFold(expanded: typesExpanded) {
-                            ForEach(VaultSection.underAll.filter { model.showsNavigation(.section($0)) }, id: \.self) { row($0, in: items, depth: 1) }
+                            ForEach(VaultSection.underAll.filter { model.showsNavigation(.section($0)) }, id: \.self) { row($0, depth: 1) }
                         }
                     }
                     // Where items live: your own vault, then each shared vault (opening onto its shared folders). A
@@ -717,12 +729,10 @@ private struct Sidebar: View {
                     // Things to do with the vault, rather than kinds of items in it.
                     SidebarHeading(title: "Utilities")
                     tool("Send", symbol: "paperplane", .sends, count: model.sends.count)
-                    tool("One-Time Codes", symbol: "clock.badge.checkmark", .codes,
-                         count: items.count(where: { !$0.isDeleted && !$0.isArchived && $0.totp != nil }))
+                    tool("One-Time Codes", symbol: "clock.badge.checkmark", .codes, count: count(.codes))
                     tool("Generator", symbol: "dice", .generator)
                     if model.showsAPIKeyTools { tool("Secrets", symbol: "terminal", .toolLaunches) }
                     tool("Access", symbol: "checkmark.shield", .access)
-                    tool("Watchtower", symbol: "checkmark.shield", .watchtower, count: model.watchtowerIssueCount)
                     // Your own ways of sorting items, and items set aside: kept (Archive) or on their way out (Trash).
                     SidebarHeading(title: "Manage")
                     VStack(spacing: 0) {
@@ -740,8 +750,8 @@ private struct Sidebar: View {
                             }
                         }
                     }
-                    row(.archive, in: items)
-                    row(.trash, in: items)
+                    row(.archive)
+                    row(.trash)
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
@@ -1765,9 +1775,9 @@ private struct InboxNote: Identifiable {
     var secondaryTitle: String?
     var secondary: () -> Void = {}
     /// What the bell counts. Rows of one kind count once, and a kind whose rows were all swiped away stops counting.
-    var kind: Kind = .watchtower
+    var kind: Kind
 
-    enum Kind: Hashable { case loginSave, sync, update, emergency, watchtower, sends }
+    enum Kind: Hashable { case loginSave, sync, update, emergency, sends }
 }
 
 /// Press and hover for a row in the bell. The fill lives here so a click is visible.
@@ -2105,7 +2115,6 @@ private enum Inbox {
         if kinds.contains(.sync) { count += 1 }
         if kinds.contains(.update) { count += 1 }
         if kinds.contains(.sends) { count += 1 }
-        if kinds.contains(.watchtower) { count += 1 }
         if kinds.contains(.emergency) { count += 1 }
         return count
     }
@@ -2207,35 +2216,6 @@ private enum Inbox {
                     kind: .emergency
                 ))
             }
-        }
-        let report = WatchtowerReport(items: model.items, breaches: model.breachCounts)
-        for item in (report.issues[.breached] ?? []).prefix(3) {
-            notes.append(InboxNote(
-                id: "watch-" + item.id,
-                symbol: "exclamationmark.shield",
-                tint: Color(red: 0.95, green: 0.45, blue: 0.42),
-                title: item.name,
-                subtitle: String(localized: "Password found in a data breach"),
-                primaryTitle: String(localized: "Open"),
-                primary: {
-                    model.showInWatchtower(item)
-                    dismiss()
-                }
-            ))
-        }
-        for item in (report.issues[.cardExpiring] ?? []).prefix(2) {
-            notes.append(InboxNote(
-                id: "card-" + item.id,
-                symbol: "creditcard",
-                tint: Color(red: 0.95, green: 0.72, blue: 0.38),
-                title: item.name,
-                subtitle: String(localized: "Card expiring soon"),
-                primaryTitle: String(localized: "Open"),
-                primary: {
-                    model.showInWatchtower(item)
-                    dismiss()
-                }
-            ))
         }
         for send in expiringOrOpened(model.sends).prefix(4) {
             let expiring = isExpiringSoon(send)
@@ -2357,14 +2337,15 @@ enum ItemSort: String, CaseIterable, Identifiable {
     @MainActor static func sorted(_ items: [VaultItem], by sort: ItemSort, ascending: Bool) -> [VaultItem] {
         switch sort {
         case .title:
-            // Letters A–Z, then # (numbers and symbols), then by name within a letter.
-            let keyed = items.map { (item: $0, letter: letter($0.name)) }
+            // Letters A–Z, then # (numbers and symbols), then by name within a letter. The vault's list is already in
+            // name order, so items keep their order within a letter: no name comparisons, which are slow (ICU).
+            let keyed = items.enumerated().map { (item: $1, letter: letter($1.name), position: $0) }
             let ordered = keyed.sorted { a, b in
                 if a.letter != b.letter {
                     if a.letter == "#" || b.letter == "#" { return b.letter == "#" }
                     return a.letter < b.letter
                 }
-                return a.item.name.localizedStandardCompare(b.item.name) == .orderedAscending
+                return a.position < b.position
             }.map(\.item)
             return ascending ? ordered : ordered.reversed()
         case .edited, .created:
@@ -2437,6 +2418,9 @@ private struct ItemColumn: View {
     @Environment(AppModel.self) private var model
     @FocusState private var filterFocused: Bool
     @FocusState private var listFocused: Bool
+    /// What a row's click and VoiceOver action do, handed to the rows by reference (updated on every redraw), so a
+    /// row stays equal to its last self and SwiftUI can skip it.
+    @State private var rowActions = ItemListRowActions()
 
     private func picked(_ item: VaultItem) -> Bool {
         model.multiSelection.isEmpty ? item.id == selection : model.multiSelection.contains(item.id)
@@ -2469,7 +2453,9 @@ private struct ItemColumn: View {
 
     var body: some View {
         let order = ItemSort(rawValue: sort) ?? .title
-        VStack(spacing: 10) {
+        rowActions.click = { item in click(item, ordered: items) } // the sections run in the list's own order
+        rowActions.select = { id in selection = id }
+        return VStack(spacing: 10) {
             // Narrow the list by typing, and choose its order.
             HStack(spacing: 6) {
                 VaultSearchField(query: $query, focused: $filterFocused) {
@@ -2522,14 +2508,8 @@ private struct ItemColumn: View {
                         case .header(let title):
                             SectionHeader(title: title)
                         case .item(let item):
-                            ItemRow(item: item, isSelected: picked(item), highlight: query)
-                                .modifier(ArrivalPop(arrived: model.arrivedID == item.id))
-                                .onTapGesture { click(item, ordered: items) } // the sections run in the list's own order
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(item.id == selection ? [.isButton, .isSelected] : .isButton)
-                                .accessibilityAction { selection = item.id }
-                                .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
-                                .appContextMenu(model.itemContextActions(item))
+                            ItemListRow(item: item, isPicked: picked(item), isSelected: item.id == selection, highlight: query,
+                                        arrived: model.arrivedID == item.id, actions: rowActions)
                                 // Trashed, archived or deleted: the row slips out; restored ones fade back in.
                                 .transition(.asymmetric(insertion: .opacity,
                                                         removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .move(edge: .leading))))
@@ -2623,23 +2603,10 @@ struct ItemRow: View {
                     Text(Highlight.marked(username, highlight)).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 // Marks in one row under the name, so the name keeps the full width.
-                let issue = item.passwordIssue(breaches: model.breachCounts)
                 let purge = model.purgeDate(item)
-                if issue != nil || item.favorite || item.hasTOTP || purge != nil {
+                if item.favorite || item.hasTOTP || purge != nil {
                     HStack(spacing: 6) {
                         if let purge { PurgeChip(date: purge) }
-                        if let issue {
-                            HStack(spacing: 3) {
-                                Image(systemName: issue.rowSymbol).font(.system(size: 9, weight: .bold))
-                                Text(issue.shortLabel).font(.system(size: 10, weight: .semibold))
-                            }
-                            .foregroundStyle(issue.tint)
-                            .padding(.horizontal, 6).frame(height: 17)
-                            .background(issue.tint.opacity(0.14), in: .capsule)
-                            .help(Text(issue.rowLabel))
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(issue.rowLabel))
-                        }
                         if item.favorite {
                             Image(systemName: "star.fill")
                                 .font(.system(size: 10, weight: .semibold))
@@ -3157,34 +3124,13 @@ struct ItemDetail: View {
                             }
                         }
                     }
-                    if let expiry = item.cardExpiry, expiry < WatchtowerReport.expiryHorizon, let text = item.cardExpiryText {
+                    if item.isCardExpiringSoon, let text = item.cardExpiryText {
                         DetailRow(symbol: "creditcard", title: "Card") {
                             HStack(spacing: 7) {
                                 Circle().fill(item.isCardExpired ? Color.red : Color.orange).frame(width: 7, height: 7)
                                 Text(verbatim: text)
                             }
                         }
-                    }
-                    if item.password != nil {
-                        let issue = item.passwordIssue(breaches: model.breachCounts)
-                        DetailRow(symbol: "checkmark.shield", title: "Watchtower") {
-                            HStack(spacing: 10) {
-                                HStack(spacing: 7) {
-                                    Circle().fill(health.tint).frame(width: 7, height: 7)
-                                    Text(health.text)
-                                }
-                                if let issue, issue != .insecure, let host = item.host, !host.isEmpty, !item.isDeleted {
-                                    ChangeOnSiteButton(host: host)
-                                }
-                                if issue != nil, !item.isDeleted {
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
-                                }
-                            }
-                        }
-                        // With an issue, the row opens Watchtower at it (the item's other reuses, what to do).
-                        .modifier(TappableRow(enabled: issue != nil && !item.isDeleted) { model.showInWatchtower(item) })
-                        .help(issue != nil ? Text("Show in Watchtower") : Text(verbatim: ""))
                     }
                     if let notes = item.notes, !notes.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -3257,18 +3203,6 @@ struct ItemDetail: View {
         }
         .onChange(of: model.optionHeld, initial: true) { _, held in setOptionPeek(held) }
         .onDisappear { peekWait?.cancel() }
-    }
-
-    /// What Watchtower says about this password: the same checks as the list's mark.
-    private var health: (text: LocalizedStringKey, tint: Color) {
-        guard item.password != nil else { return ("", .secondary) }
-        switch item.passwordIssue(breaches: model.breachCounts) {
-        case .breached?: return ("Seen in \(model.breachCounts?[item.id] ?? 0) data breaches", .red)
-        case .reused?: return ("Reused in \(item.reuseCount + 1) items", .orange)
-        case .weak?: return ("Weak password", .orange)
-        case .insecure?: return ("Sent unencrypted (http://)", .yellow)
-        default: return ("Strong · unique", .green)
-        }
     }
 
     private var actions: some View {
@@ -4838,3 +4772,80 @@ private struct APIKeyNavigation: ViewModifier {
     }
 }
 
+
+/// What `VaultView` last filtered and sorted, and what it was worked out from. A plain class: updating it while the
+/// view draws changes nothing on screen by itself.
+@MainActor private final class FilteredList {
+    struct Key: Equatable {
+        let revision: Int
+        let section: SidebarSelection
+        let query: String
+        let filters: SearchFilters
+        let scope: SidebarScope?
+        let vault: AppModel.VaultFilter
+        let focus: String?
+        let sort: ItemSort
+        let ascending: Bool
+    }
+    var key: Key?
+    var items: [VaultItem] = []
+    var ids: [String] = []
+}
+
+/// The sidebar's row counts for one state of the vault. A plain class: filling it in while the sidebar draws changes
+/// nothing on screen by itself.
+@MainActor private final class SidebarCounts {
+    struct Key: Equatable {
+        let revision: Int
+        let vault: AppModel.VaultFilter
+        let focus: String?
+    }
+    private var key: Key?
+    private var values: [SidebarSelection: Int] = [:]
+
+    func value(_ selection: SidebarSelection, key: Key, count: () -> Int) -> Int {
+        if key != self.key {
+            self.key = key
+            values = [:]
+        }
+        if let value = values[selection] { return value }
+        let value = count()
+        values[selection] = value
+        return value
+    }
+}
+
+/// What the item list's rows do when clicked or chosen with VoiceOver. The list sets these on every redraw.
+@MainActor private final class ItemListRowActions {
+    var click: (VaultItem) -> Void = { _ in }
+    var select: (VaultItem.ID) -> Void = { _ in }
+}
+
+/// One row of the item list, with its click, drag and right-click menu. Equal while what it shows is the same, so a
+/// redraw of the list (a keystroke, a click on another row) doesn't rebuild every row and its menu. Changes it reads
+/// from the model (folders, permissions) still redraw it.
+private struct ItemListRow: View, Equatable {
+    @Environment(AppModel.self) private var model
+    let item: VaultItem
+    let isPicked: Bool
+    let isSelected: Bool
+    let highlight: String
+    let arrived: Bool
+    let actions: ItemListRowActions
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.item == b.item && a.isPicked == b.isPicked && a.isSelected == b.isSelected && a.highlight == b.highlight
+            && a.arrived == b.arrived && a.actions === b.actions
+    }
+
+    var body: some View {
+        ItemRow(item: item, isSelected: isPicked, highlight: highlight)
+            .modifier(ArrivalPop(arrived: arrived))
+            .onTapGesture { actions.click(item) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { actions.select(item.id) }
+            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+            .appContextMenu(model.itemContextActions(item))
+    }
+}
