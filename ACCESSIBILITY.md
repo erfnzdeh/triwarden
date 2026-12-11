@@ -17,8 +17,8 @@ with the `accessibility` label.
   are its actions. The status dot in the footer always reads the sync state and server.
 - Segmented controls (Favorites / Codes / Recent, Password / Passphrase, …) read as a named group of buttons, the
   chosen one “selected”.
-- Watchtower and password strength never rely on colour alone. Each colour dot has a text label
-  (“Weak”, “Reused in 2 items”, “Strong · unique”).
+- Password strength never relies on colour alone. Each level has a text label (“Weak”, “Fair”, “Strong”,
+  “Very strong”).
 - Secrets are hidden by default and announced as secure text until you choose Reveal.
 
 ## Keyboard
@@ -54,7 +54,6 @@ backgrounds (WCAG 2.2 AA, relative-luminance formula):
 | Blue text / links / icons | #0F74B3 on #F2F2F7: **4.51:1** (5.04:1 on white) | #80C5EF on #1E1E1E: **8.85:1** |
 
 All other text uses system semantic colours (`.primary`, `.secondary`), which follow macOS Increase Contrast.
-Count badges (Watchtower) use black on orange: about **10:1**.
 
 ## Motion
 

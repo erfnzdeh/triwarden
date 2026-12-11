@@ -3,7 +3,7 @@ import TipKit
 import VaultwardenAPI
 
 // The vault window's search: one field over every vault, plus filters that stay on between launches.
-// Filters are typed as tokens (`type:card`, `is:favorite`, `has:otp`, `has:passkey`, `is:weak`, `folder:Work` or `#Work`,
+// Filters are typed as tokens (`type:card`, `is:favorite`, `has:otp`, `has:passkey`, `folder:Work` or `#Work`,
 // `vault:personal`) or picked from the filter menu; each shows as a chip under the field, and ⌫ in an empty field
 // takes the last one off.
 
@@ -42,7 +42,6 @@ enum SearchChip: Identifiable, Equatable {
         case .filter(.favorites): String(localized: "Favorites")
         case .filter(.hasCode): String(localized: "One-time code")
         case .filter(.hasPasskey): String(localized: "Passkey")
-        case .filter(.hasIssue): String(localized: "Watchtower issue")
         case .vault: model.vaultFilterTitle
         }
     }
@@ -56,7 +55,6 @@ enum SearchChip: Identifiable, Equatable {
         case .filter(.favorites): "star"
         case .filter(.hasCode): "clock.badge.checkmark"
         case .filter(.hasPasskey): "person.badge.key"
-        case .filter(.hasIssue): "exclamationmark.shield"
         case .vault(.all): "square.stack.3d.up"
         case .vault(.personal): "person"
         }
@@ -118,7 +116,7 @@ extension AppModel {
         typed = (aliases[key] ?? key) + typed[colon...]
 
         var candidates: [SearchToken] = SearchFilters.ItemType.allCases.map(SearchToken.type)
-            + [.favorites, .hasCode, .hasPasskey, .hasIssue]
+            + [.favorites, .hasCode, .hasPasskey]
             + folders.map(\.name).sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map(SearchToken.folder)
         if !visibleOrganizations.isEmpty {
             candidates += [.vault("personal")] + visibleOrganizations.map { .vault($0.name) }
@@ -277,7 +275,7 @@ struct VaultSearchField: View {
         }
         .animation(.snappy(duration: 0.18), value: suggestions.isEmpty)
         .onChange(of: focused.wrappedValue) { _, now in if now { SearchFiltersTip.searched.sendDonation() } }
-        .help(Text("Search by name, username or website. Filter with type:card, is:favorite, has:otp, has:passkey, is:weak, folder:Work or vault:personal."))
+        .help(Text("Search by name, username or website. Filter with type:card, is:favorite, has:otp, has:passkey, folder:Work or vault:personal."))
     }
 
     /// Typed tokens become filters (with a space after them, or on Return).
@@ -346,8 +344,7 @@ struct SearchFilterMenu: View {
             .heading(String(localized: "Show only")),
             ActionMenuEntry(title: String(localized: "Favorites"), symbol: "star", checked: model.searchFilters.favorites) { model.searchFilters.favorites.toggle() },
             ActionMenuEntry(title: String(localized: "Has a one-time code"), symbol: "clock.badge.checkmark", checked: model.searchFilters.hasCode) { model.searchFilters.hasCode.toggle() },
-            ActionMenuEntry(title: String(localized: "Has a passkey"), symbol: "person.badge.key", checked: model.searchFilters.hasPasskey) { model.searchFilters.hasPasskey.toggle() },
-            ActionMenuEntry(title: String(localized: "Watchtower issues"), symbol: "exclamationmark.shield", checked: model.searchFilters.hasIssue) { model.searchFilters.hasIssue.toggle() }
+            ActionMenuEntry(title: String(localized: "Has a passkey"), symbol: "person.badge.key", checked: model.searchFilters.hasPasskey) { model.searchFilters.hasPasskey.toggle() }
         ]
         if !model.folders.isEmpty {
             let folders = [ActionMenuEntry(title: String(localized: "Any folder"), symbol: "folder", checked: model.searchFilters.folder == nil) { model.searchFilters.folder = nil }] +

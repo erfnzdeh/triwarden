@@ -168,10 +168,6 @@ enum VaultDecoder {
             return item
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        let counts = Dictionary(items.filter { !$0.isDeleted }.compactMap(\.password).map { ($0, 1) }, uniquingKeysWith: +)
-        for i in items.indices {
-            if let pw = items[i].password { items[i].reuseCount = (counts[pw] ?? 1) - 1 }
-        }
         let folders = (sync.folders ?? []).compactMap { f in
             (try? EncString(f.name).decryptString(with: userKey)).map { Grouping(id: f.id, name: $0, accountId: accountId, canWrite: true) }
         }

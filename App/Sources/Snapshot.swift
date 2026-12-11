@@ -466,7 +466,7 @@ enum Snapshot {
                          appearance: appearance, to: dir.appending(path: "window-new-ssh-from-generator-\(name).png"))
             vault.closeNewItemForm()
             vault.selectedID = selected
-            for (page, slug) in [(SidebarSelection.codes, "codes"), (.generator, "generator"), (.watchtower, "watchtower")] {
+            for (page, slug) in [(SidebarSelection.codes, "codes"), (.generator, "generator")] {
                 renderWindow(VaultView(initialSection: page).environment(vault).tint(.brand), size: CGSize(width: 1180, height: 760),
                              appearance: appearance, to: dir.appending(path: "window-page-\(slug)-\(name).png"))
             }
@@ -636,12 +636,6 @@ enum Snapshot {
                          appearance: appearance, to: dir.appending(path: "vault-empty-\(name).png"))
         }
         vault.items = full
-
-        // An item with a Watchtower issue: its row leads to Watchtower (chevron).
-        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            renderWindow(VaultView(initialSelection: "4").environment(vault).tint(.brand), size: CGSize(width: 1180, height: 760),
-                         appearance: appearance, to: dir.appending(path: "vault-watchtower-row-\(name).png"))
-        }
 
         // The list's search with filters on: chips under the field, the filter menu filled; and filters that leave nothing.
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -882,32 +876,6 @@ enum Snapshot {
             render(AutoFillView(state: register).background(Color.windowBase), size: CGSize(width: 440, height: 520),
                    appearance: appearance, to: dir.appending(path: "autofill-passkey-\(name).png"))
         }
-        vault.breachCounts = ["4": 1203]
-        // The reminders too: a card about to expire, a login saved twice, a password from years ago.
-        let demoVault = vault.items
-        var expiring = demoItems.first { $0.kind == .card }!
-        let soon = Calendar.current.dateComponents([.month, .year], from: .now.addingTimeInterval(30 * 86_400))
-        expiring.properties = ["expMonth": "\(soon.month!)", "expYear": "\(soon.year!)"]
-        var twice = demoItems[2]
-        twice = VaultItem(id: "dup", accountId: twice.accountId, name: twice.name, username: twice.username, host: twice.host,
-                          password: twice.password, totp: nil, notes: nil, favorite: false)
-        var old = demoItems[0]
-        old.created = Calendar.current.date(byAdding: .year, value: -4, to: .now)
-        // Reused: the NAS shares its password with a router, kept on the NAS, so the group shows its next step.
-        let nas = demoItems.first { $0.id == "4" }!
-        var router = VaultItem(id: "reuse-router", accountId: nas.accountId, name: "Home Router", username: "admin",
-                               host: "router.example.net", password: nas.password, totp: nil, notes: nil, favorite: false)
-        router.reuseCount = 1
-        vault.items = vault.items.map { $0.id == expiring.id ? expiring : $0.id == old.id ? old : $0 } + [twice, router]
-        vault.reuseKeepers = [nas.id]
-        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            render(desktop(WatchtowerView(onOpen: { _ in }).environment(vault).tint(.brand), dark: name == "dark"),
-                   size: CGSize(width: 820, height: 1400), appearance: appearance,
-                   to: dir.appending(path: "watchtower-\(name).png"))
-        }
-        vault.items = demoVault
-        vault.reuseKeepers = []
-        vault.breachCounts = nil
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             render(LargeTypeView(text: "m7Kq#vR2!tLp 0O1lI|"), size: CGSize(width: 1000, height: 420), appearance: appearance,
                    to: dir.appending(path: "largetype-\(name).png"))
@@ -1097,7 +1065,7 @@ enum Snapshot {
         VaultItem(id: "3", name: "Proton Mail", username: "alex.chen@proton.me", host: "account.proton.me",
                   password: "pm-4Rt$w8Nq!zK", totp: nil, notes: nil, favorite: false, hasPasskey: true),
         VaultItem(id: "4", name: "Synology NAS", username: "admin", host: "nas.home.arpa", password: "reused-password",
-                  totp: nil, notes: nil, favorite: false, reuseCount: 1),
+                  totp: nil, notes: nil, favorite: false),
         VaultItem(id: "6", kind: .sshKey, name: "homelab-ed25519", username: nil, host: nil, password: nil,
                   totp: nil, notes: nil, favorite: false),
         {
@@ -1370,7 +1338,7 @@ enum SelfTest {
 
             // Every selectable sidebar destination has purpose-specific actions, scoped to its owner.
             let sidebarDestinations: [SidebarSelection] = VaultSection.allCases.map { .section($0) }
-                + [.myVault, .folders, .folder("Selftest"), .sends, .codes, .generator, .watchtower]
+                + [.myVault, .folders, .folder("Selftest"), .sends, .codes, .generator]
             check(sidebarDestinations.allSatisfy { !model.sidebarActions(for: $0).isEmpty }, "context actions cover every sidebar destination")
             if let org, let collection {
                 var readOnly = collection
@@ -1385,16 +1353,6 @@ enum SelfTest {
                       "create directly in writable collection using organization key")
                 if let shared { await model.deleteForever(shared) }
             }
-
-            // Watchtower on the seeded vault.
-            let report = WatchtowerReport(items: model.items, breaches: nil)
-            let names = { (issue: WatchtowerReport.Issue) in Set(report.issues[issue, default: []].map(\.name)) }
-            check(names(.weak).contains("Weak example") && names(.reused).isSuperset(of: ["Synology NAS", "Router"])
-                  && !names(.insecure).contains("Router"),
-                  "watchtower: weak, reused, private-IP http not flagged")
-            await model.checkBreaches()
-            let breached = Set(WatchtowerReport(items: model.items, breaches: model.breachCounts).issues[.breached, default: []].map(\.name))
-            check(breached.contains("Weak example") && !breached.contains("GitHub"), "breach check (k-anonymity) flags 123456 only among known")
 
             // Folders: nested names, moving items, parent selection includes children, highlighting.
             let parentID = await model.createFolder(name: "Selftest")
@@ -1443,20 +1401,6 @@ enum SelfTest {
                 if let item = model.items.first(where: { $0.id == new.id }) { await model.deleteForever(item) }
                 check(!model.items.contains { $0.id == new.id }, "delete forever")
             }
-
-            // Watchtower's two-step login list (2fa.directory).
-            let directory = await TwoFactorDirectory.load()
-            check(directory.count > 500 && WatchtowerReport.guide(for: "gist.github.com", in: directory) != nil
-                  && WatchtowerReport.guide(for: "example.invalid", in: directory) == nil,
-                  "two-step login directory (\(directory.count) sites)")
-
-                // Change password links: a site with /.well-known/change-password gets it, one without falls back to itself.
-                let github = await ChangePasswordLink.url(for: "github.com")
-                let example = await ChangePasswordLink.url(for: "example.com")
-                let netflix = await ChangePasswordLink.url(for: "www.netflix.com")
-                check(github?.path() == "/.well-known/change-password" && example?.absoluteString == "https://example.com"
-                      && netflix?.path() == "/.well-known/change-password",
-                      "change password links: github.com and netflix (HEAD refused) have one, example.com falls back to the site [\(github?.absoluteString ?? "nil") | \(netflix?.absoluteString ?? "nil") | \(example?.absoluteString ?? "nil")]")
 
             // Item extras: password history, the master-password re-prompt flag, clone.
             _ = await model.createItem(.login, edit: CipherEdit(name: "Selftest extras", username: "u", password: "first-pass"))

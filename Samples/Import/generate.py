@@ -4,8 +4,8 @@
     python3 Samples/Import/generate.py
 
 Every credential here is made up (usernames on example.com / .test); the sites are real so icons and
-equivalent-domain matching show. The Bitwarden JSON file is the richest: it's built to light up Watchtower and
-the list's issue marks, the item history card, custom fields, folders, cards, an identity and an SSH key.
+equivalent-domain matching show. The Bitwarden JSON file is the richest: it's built to show
+the item history card, custom fields, folders, cards, an identity and an SSH key.
 """
 import csv
 import io
@@ -76,7 +76,7 @@ def bitwarden_json() -> None:
         return item
 
     private, public, fingerprint = ssh_key()
-    expiry = NOW + timedelta(days=40)  # inside Watchtower's 60-day "expiring" window
+    expiry = NOW + timedelta(days=40)  # inside the 60-day window where the card detail marks the date
 
     items = [
         # Healthy, rich logins.
@@ -95,7 +95,7 @@ def bitwarden_json() -> None:
         login("Synology NAS (LAN, http is fine)", "http://192.168.1.20:5000", "admin", "Nas#5tQ!8wRz@3mLp", "Work/Servers"),
         login("Proxmox", "https://pve.home.arpa:8006", "root@pam", "Px!9vT#3qR@7wLz$5m", "Work/Servers", reprompt=1,
               notes="Ask for the master password before showing this one."),
-        # Watchtower problems, one of each.
+        # Everyday mess, one of each.
         login("Old forum (http://, unencrypted)", "http://forum.example.org/login", "usagi", "Fx#8qL!2vR@6tZm$4w", "Personal"),
         login("Weak: pizza shop", "https://pizza.example.com", "usagi@example.com", "pizza123", "Personal"),
         login("Reused: Netflix", "https://www.netflix.com", "usagi@example.com", "Summer2024!", "Personal"),

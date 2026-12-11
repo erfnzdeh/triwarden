@@ -288,7 +288,7 @@ struct CommandPalette: View {
         if pq.commandsOnly {
             commands = pq.text.isEmpty ? all : all.filter { $0.matches(pq.text) }
         } else if pq.text.isEmpty {
-            if pq.scopes.isEmpty { commands = all.filter { ["new-login", "generator", "watchtower", "lock"].contains($0.id) } }
+            if pq.scopes.isEmpty { commands = all.filter { ["new-login", "generator", "codes", "lock"].contains($0.id) } }
         } else {
             commands = Array(all.filter { $0.matches(pq.text) }.prefix(5))
             // Nothing in the vault by that name: offer to make it.
@@ -922,8 +922,6 @@ struct CommandPalette: View {
                                keywords: ["random", "generate", "password", "passphrase", "username"]) { model.bringToFront(); model.showingGenerator = true },
                 PaletteCommand(id: "codes", title: String(localized: "One-Time Codes"), symbol: "clock.badge.checkmark",
                                keywords: ["totp", "2fa", "otp", "authenticator"]) { go(.codes) },
-                PaletteCommand(id: "watchtower", title: String(localized: "Watchtower"), symbol: "checkmark.shield",
-                               keywords: ["weak", "reused", "breach", "security"]) { go(.watchtower) },
                 PaletteCommand(id: "sync", title: String(localized: "Sync Now"), symbol: "arrow.triangle.2.circlepath", keywords: ["refresh"]) {
                     Task { try? await model.refresh() }
                 },
@@ -1301,7 +1299,7 @@ private struct SSHPaletteLine: View {
 }
 
 /// A login row; when highlighted it shows its live code (what the keys do is in the footer). With several accounts
-/// open, the account's letters; a password Watchtower flags carries its tag.
+/// open, the account's letters.
 private struct ItemLine: View {
     @Environment(AppModel.self) private var model
     let item: VaultItem
@@ -1319,17 +1317,6 @@ private struct ItemLine: View {
                     HStack(spacing: 6) {
                         Text(Highlight.marked(item.name, highlight)).font(.system(size: 14, weight: .medium)).lineLimit(1)
                         AccountTag(accountId: item.accountId)
-                        if let issue = item.passwordIssue(breaches: model.breachCounts), issue != .insecure {
-                            HStack(spacing: 3) {
-                                Image(systemName: issue.rowSymbol).font(.system(size: 8, weight: .bold))
-                                Text(issue.shortLabel).font(.system(size: 10, weight: .semibold))
-                            }
-                            .foregroundStyle(issue.tint)
-                            .padding(.horizontal, 5).frame(height: 16)
-                            .background(issue.tint.opacity(0.14), in: .capsule)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(issue.rowLabel))
-                        }
                     }
                     Text(Highlight.marked(item.username ?? item.host ?? "", highlight))
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)

@@ -159,8 +159,8 @@ final class AppModel {
         didSet { sidebarSearchScope = nil; if Self.keepsSearchFilters { UserDefaults.standard.set(vaultFilter.raw, forKey: "vaultFilter") } }
     }
 
-    /// The vault list's search filters (type, folder, favorites, codes, passkeys, Watchtower issues), kept between
-    /// launches. Renders and demo runs start clear and leave the saved ones alone.
+    /// The vault list's search filters (type, folder, favorites, codes, passkeys), kept between launches.
+    /// Renders and demo runs start clear and leave the saved ones alone.
     var searchFilters = AppModel.keepsSearchFilters ? SearchFilters.load() : SearchFilters() {
         didSet { if Self.keepsSearchFilters { searchFilters.save() } }
     }
@@ -187,7 +187,6 @@ final class AppModel {
         if f.favorites, !item.favorite { return false }
         if f.hasCode, !item.hasTOTP { return false }
         if f.hasPasskey, !item.hasPasskey { return false }
-        if f.hasIssue, item.passwordIssue(breaches: breachCounts) == nil { return false }
         return true
     }
 
@@ -567,29 +566,6 @@ final class AppModel {
 
     func session(for accountId: String) -> AccountSession? { sessions.first { $0.id == accountId } }
 
-    // MARK: Watchtower
-
-    /// Item id → times seen in breaches; nil until the user runs a check.
-    var breachCounts: [String: Int]?
-    var breachesCheckedAt: Date?
-    var isCheckingBreaches = false
-
-    func checkBreaches() async {
-        isCheckingBreaches = true
-        defer { isCheckingBreaches = false }
-        let logins = items.filter { !$0.isDeleted && $0.password != nil }
-        do {
-            let counts = try await PwnedPasswords.check(Set(logins.compactMap(\.password)), session: makeSession())
-            breachCounts = Dictionary(logins.map { ($0.id, counts[$0.password!] ?? 0) }, uniquingKeysWith: { a, _ in a })
-            breachesCheckedAt = .now
-        } catch {
-            flash(String(localized: "Couldn't reach Have I Been Pwned. Try again later."))
-        }
-    }
-
-    /// Logins with any locally-detectable issue (sidebar badge).
-    var watchtowerIssueCount: Int { WatchtowerReport.countProblems(in: items, breaches: breachCounts) }
-
     #if DEBUG
     /// Snapshot/demo only: pretend these accounts are saved.
     /// Previews, snapshots and `--demo`: in-memory accounts, no Touch ID (it would prompt for real).
@@ -782,38 +758,7 @@ final class AppModel {
     var newSendPrefill: SendPrefill?
     var expiredSendsOnly = false
     var generatorRequest = UUID()
-    var watchtowerIssueFilter: WatchtowerReport.Issue?
     var requestedSection: SidebarSelection?
-    /// An item to point out on the Watchtower page (from its detail): the page scrolls to it and highlights it.
-    var watchtowerFocus: String?
-
-    /// Opens Watchtower at an item's issue.
-    func showInWatchtower(_ item: VaultItem) {
-        watchtowerFocus = item.id
-        requestedSection = .watchtower
-    }
-
-    /// Reused-password cleanup on Watchtower, for this unlock: the logins picked to keep their password (one per
-    /// group), and the ones given a new password from there, still to be changed on their site. Item IDs only;
-    /// cleared on lock.
-    var reuseKeepers: Set<String> = []
-    var reuseFollowUps: [String] = []
-
-    /// Keeps this login's password and hands the rest of its group the change.
-    func keepReused(_ item: VaultItem, group: [VaultItem]) {
-        reuseKeepers.subtract(group.map(\.id))
-        reuseKeepers.insert(item.id)
-    }
-
-    /// Opens the login's editor with the password generator showing; once saved, it waits under "Finish on each
-    /// site" until the site has the new password too.
-    func newPasswordForReused(_ item: VaultItem) {
-        guarded(item) { [weak self] in
-            guard let self else { return }
-            if !reuseFollowUps.contains(item.id) { reuseFollowUps.append(item.id) }
-            beginEditing(EditRequest(mode: .edit(item), prefill: EditItemSheet.Prefill(openGenerator: true)))
-        }
-    }
     /// Asks the vault window to show its list filtered by this text (the palette's "Show all results").
     var requestedFilter: String?
     var showingGenerator = false
@@ -1024,7 +969,7 @@ final class AppModel {
     var presentInbox = false
 
     /// Bell rows swiped away this session. Only the bell hides them: the SSH access log keeps every record, and a
-    /// Watchtower card or a Send still shows wherever it lives. Cleared on lock, so a dismissal lasts one unlock.
+    /// Send still shows wherever it lives. Cleared on lock, so a dismissal lasts one unlock.
     var hiddenInbox: Set<String> = []
 
     func hideInbox(_ id: String) {
@@ -1064,21 +1009,6 @@ final class AppModel {
         if let version = updates.availableVersion {
             banners.append(InboxBanner(id: "update-\(version)", title: String(localized: "Update \(version) is ready"),
                                        body: String(localized: "Install when you're ready.")))
-        }
-        let report = WatchtowerReport(items: items, breaches: breachCounts)
-        let breached = report.issues[.breached]?.count ?? 0
-        if breached > 0 {
-            let body = breached == 1
-                ? String(localized: "A password was found in a data breach.")
-                : String(localized: "\(breached) passwords were found in data breaches.")
-            banners.append(InboxBanner(id: "breached-\(breached)", title: String(localized: "Watchtower"), body: body))
-        }
-        let cards = report.issues[.cardExpiring]?.count ?? 0
-        if cards > 0 {
-            let body = cards == 1
-                ? String(localized: "A card expires soon.")
-                : String(localized: "\(cards) cards expire soon.")
-            banners.append(InboxBanner(id: "cards-\(cards)", title: String(localized: "Watchtower"), body: body))
         }
         let soon = Date.now.addingTimeInterval(48 * 60 * 60)
         for send in sends.prefix(3) where !send.disabled && !send.isExpired {
@@ -1192,11 +1122,27 @@ final class AppModel {
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && $0 != "https://" && $0 != "http://" }
         for text in fields {
             guard let url = Self.parseURL(text) else { return String(localized: "“\(text)” isn't a valid URL.") }
-            if url.scheme == "http", WatchtowerReport.isInsecure(url.absoluteString) {
+            if url.scheme == "http", Self.isPublicHTTP(url) {
                 return String(localized: "Use https:// for servers on the internet. http:// is only allowed on your local network.")
             }
         }
         return nil
+    }
+
+    /// http:// on a public host. Local and private-network addresses are fine.
+    static func isPublicHTTP(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "http", let host = url.host()?.lowercased() else { return false }
+        if host == "localhost" || host.hasSuffix(".local") || host.hasSuffix(".lan") || host.hasSuffix(".home.arpa")
+            || host.hasSuffix(".internal") || !host.contains(".") { return false }
+        let octets = host.split(separator: ".").compactMap { Int($0) }
+        if octets.count == 4 {
+            switch (octets[0], octets[1]) {
+            case (10, _), (127, _), (192, 168), (169, 254): return false
+            case (172, 16...31): return false
+            default: return true
+            }
+        }
+        return true
     }
 
     /// Accepts "vault.example.com" (adds https://) and trims trailing slashes, like the official clients.
@@ -2585,10 +2531,6 @@ final class AppModel {
         cli?.reset()
         secrets?.reset()
         hiddenInbox = []
-        reuseKeepers = []
-        reuseFollowUps = []
-        breachCounts = nil
-        breachesCheckedAt = nil
         sessions.forEach { $0.close() }
         sessions = []
         refreshAccounts()

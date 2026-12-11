@@ -81,7 +81,7 @@ struct VaultView: View {
     /// The window's controls (Sync, Lock) floating over `content`'s bottom-right corner, under the header's right end
     /// (an item's actions, or a page's edge). No row of their own: the panels run to the window's bottom, and scrolling
     /// content keeps room at its end so its last line can scroll clear of them.
-    /// `toBottomEdge`: a full-page tool (Codes, Watchtower…) scrolls right to the window's bottom edge, through the
+    /// `toBottomEdge`: a full-page tool (Codes, Generator…) scrolls right to the window's bottom edge, through the
     /// column's 8 pt margin; the list and detail panels keep it.
     private func withFooter(_ content: some View, toBottomEdge: Bool = false) -> some View {
         ZStack(alignment: .bottomTrailing) {
@@ -101,7 +101,7 @@ struct VaultView: View {
 
     /// An item's detail is showing, with its actions in the header.
     private var detailHasActions: Bool { isItemSection && model.selectedItem != nil && (!compact || depth == 2) }
-    private var isItemSection: Bool { ![.codes, .generator, .sends, .watchtower, .toolLaunches, .access].contains(section) }
+    private var isItemSection: Bool { ![.codes, .generator, .sends, .toolLaunches, .access].contains(section) }
     private var maxDepth: Int { isItemSection ? (model.selectedItem == nil && model.newItemForm == nil ? 1 : 2) : 1 }
 
     /// The sidebar's choice; leaving a new item with input in it asks first.
@@ -209,13 +209,7 @@ struct VaultView: View {
         case .generator: GeneratorPane()
         case .sends: SendsPane()
         case .toolLaunches: ToolLaunchesPane()
-        case .access: AccessPane()
-        default:
-            WatchtowerView { item in
-                section = .section(item.isDeleted ? .trash : .all)
-                model.selectedID = item.id
-                if compact { depth = 2 }
-            }
+        default: AccessPane()
         }
     }
 
@@ -302,7 +296,7 @@ struct VaultView: View {
                     }
                     .transition(pageTransition)
                 } else {
-                    // A tool (Send, Generator, Codes, Watchtower): each one its own page.
+                    // A tool (Send, Generator, Codes, Access): each one its own page.
                     withFooter(sectionPane.id(section), toBottomEdge: true)
                         .transition(pageTransition)
                 }
@@ -465,7 +459,6 @@ enum SidebarSelection: Hashable {
     case organization(String)
     case collection(String)
     case account(String)
-    case watchtower
     case sends
     case generator
     case codes
@@ -485,7 +478,7 @@ enum SidebarSelection: Hashable {
         switch self {
         case .folders: !item.isDeleted && !item.isArchived && item.folderName != nil
         case .codes: !item.isDeleted && !item.isArchived && item.hasTOTP
-        case .watchtower, .sends, .generator, .toolLaunches, .access: false
+        case .sends, .generator, .toolLaunches, .access: false
         case .account(let id): !item.isDeleted && !item.isArchived && item.accountId == id
         case .section(let s): s.includes(item)
         case .folder(let path): !item.isDeleted && !item.isArchived && (item.folderName == path || item.folderName?.hasPrefix(path + "/") == true)
@@ -597,7 +590,6 @@ private struct Sidebar: View {
             if !model.vaultShown(key) { withAnimation(.snappy(duration: 0.25)) { model.toggleVault(key) } }
         }
         model.sidebarSearchScope = nil
-        model.watchtowerIssueFilter = nil
         model.expiredSendsOnly = false
         section = new
     }
@@ -618,7 +610,7 @@ private struct Sidebar: View {
                 if !tree.isEmpty, !closed.contains(key) { shared(tree, org: org, parent: .organization(org.id), into: &list) }
             }
         }
-        list += [SidebarSelection.sends, .codes, .generator, .toolLaunches, .access, .watchtower].filter { model.showsNavigation($0) }.map { SidebarEntry(destination: $0) }
+        list += [SidebarSelection.sends, .codes, .generator, .toolLaunches, .access].filter { model.showsNavigation($0) }.map { SidebarEntry(destination: $0) }
         let folders = FolderNode.tree(model.folders)
         list.append(SidebarEntry(destination: .folders, expanded: folders.isEmpty ? nil : $foldersExpanded))
         if !folders.isEmpty, foldersExpanded { own(folders, parent: .folders, into: &list) }
@@ -722,7 +714,6 @@ private struct Sidebar: View {
                     tool("Generator", symbol: "dice", .generator)
                     if model.showsAPIKeyTools { tool("Secrets", symbol: "terminal", .toolLaunches) }
                     tool("Access", symbol: "checkmark.shield", .access)
-                    tool("Watchtower", symbol: "checkmark.shield", .watchtower, count: model.watchtowerIssueCount)
                     // Your own ways of sorting items, and items set aside: kept (Archive) or on their way out (Trash).
                     SidebarHeading(title: "Manage")
                     VStack(spacing: 0) {
@@ -1765,9 +1756,9 @@ private struct InboxNote: Identifiable {
     var secondaryTitle: String?
     var secondary: () -> Void = {}
     /// What the bell counts. Rows of one kind count once, and a kind whose rows were all swiped away stops counting.
-    var kind: Kind = .watchtower
+    var kind: Kind
 
-    enum Kind: Hashable { case loginSave, sync, update, emergency, watchtower, sends }
+    enum Kind: Hashable { case loginSave, sync, update, emergency, sends }
 }
 
 /// Press and hover for a row in the bell. The fill lives here so a click is visible.
@@ -2105,7 +2096,6 @@ private enum Inbox {
         if kinds.contains(.sync) { count += 1 }
         if kinds.contains(.update) { count += 1 }
         if kinds.contains(.sends) { count += 1 }
-        if kinds.contains(.watchtower) { count += 1 }
         if kinds.contains(.emergency) { count += 1 }
         return count
     }
@@ -2207,35 +2197,6 @@ private enum Inbox {
                     kind: .emergency
                 ))
             }
-        }
-        let report = WatchtowerReport(items: model.items, breaches: model.breachCounts)
-        for item in (report.issues[.breached] ?? []).prefix(3) {
-            notes.append(InboxNote(
-                id: "watch-" + item.id,
-                symbol: "exclamationmark.shield",
-                tint: Color(red: 0.95, green: 0.45, blue: 0.42),
-                title: item.name,
-                subtitle: String(localized: "Password found in a data breach"),
-                primaryTitle: String(localized: "Open"),
-                primary: {
-                    model.showInWatchtower(item)
-                    dismiss()
-                }
-            ))
-        }
-        for item in (report.issues[.cardExpiring] ?? []).prefix(2) {
-            notes.append(InboxNote(
-                id: "card-" + item.id,
-                symbol: "creditcard",
-                tint: Color(red: 0.95, green: 0.72, blue: 0.38),
-                title: item.name,
-                subtitle: String(localized: "Card expiring soon"),
-                primaryTitle: String(localized: "Open"),
-                primary: {
-                    model.showInWatchtower(item)
-                    dismiss()
-                }
-            ))
         }
         for send in expiringOrOpened(model.sends).prefix(4) {
             let expiring = isExpiringSoon(send)
@@ -2623,23 +2584,10 @@ struct ItemRow: View {
                     Text(Highlight.marked(username, highlight)).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 // Marks in one row under the name, so the name keeps the full width.
-                let issue = item.passwordIssue(breaches: model.breachCounts)
                 let purge = model.purgeDate(item)
-                if issue != nil || item.favorite || item.hasTOTP || purge != nil {
+                if item.favorite || item.hasTOTP || purge != nil {
                     HStack(spacing: 6) {
                         if let purge { PurgeChip(date: purge) }
-                        if let issue {
-                            HStack(spacing: 3) {
-                                Image(systemName: issue.rowSymbol).font(.system(size: 9, weight: .bold))
-                                Text(issue.shortLabel).font(.system(size: 10, weight: .semibold))
-                            }
-                            .foregroundStyle(issue.tint)
-                            .padding(.horizontal, 6).frame(height: 17)
-                            .background(issue.tint.opacity(0.14), in: .capsule)
-                            .help(Text(issue.rowLabel))
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(issue.rowLabel))
-                        }
                         if item.favorite {
                             Image(systemName: "star.fill")
                                 .font(.system(size: 10, weight: .semibold))
@@ -3157,34 +3105,13 @@ struct ItemDetail: View {
                             }
                         }
                     }
-                    if let expiry = item.cardExpiry, expiry < WatchtowerReport.expiryHorizon, let text = item.cardExpiryText {
+                    if item.isCardExpiringSoon, let text = item.cardExpiryText {
                         DetailRow(symbol: "creditcard", title: "Card") {
                             HStack(spacing: 7) {
                                 Circle().fill(item.isCardExpired ? Color.red : Color.orange).frame(width: 7, height: 7)
                                 Text(verbatim: text)
                             }
                         }
-                    }
-                    if item.password != nil {
-                        let issue = item.passwordIssue(breaches: model.breachCounts)
-                        DetailRow(symbol: "checkmark.shield", title: "Watchtower") {
-                            HStack(spacing: 10) {
-                                HStack(spacing: 7) {
-                                    Circle().fill(health.tint).frame(width: 7, height: 7)
-                                    Text(health.text)
-                                }
-                                if let issue, issue != .insecure, let host = item.host, !host.isEmpty, !item.isDeleted {
-                                    ChangeOnSiteButton(host: host)
-                                }
-                                if issue != nil, !item.isDeleted {
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
-                                }
-                            }
-                        }
-                        // With an issue, the row opens Watchtower at it (the item's other reuses, what to do).
-                        .modifier(TappableRow(enabled: issue != nil && !item.isDeleted) { model.showInWatchtower(item) })
-                        .help(issue != nil ? Text("Show in Watchtower") : Text(verbatim: ""))
                     }
                     if let notes = item.notes, !notes.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -3257,18 +3184,6 @@ struct ItemDetail: View {
         }
         .onChange(of: model.optionHeld, initial: true) { _, held in setOptionPeek(held) }
         .onDisappear { peekWait?.cancel() }
-    }
-
-    /// What Watchtower says about this password: the same checks as the list's mark.
-    private var health: (text: LocalizedStringKey, tint: Color) {
-        guard item.password != nil else { return ("", .secondary) }
-        switch item.passwordIssue(breaches: model.breachCounts) {
-        case .breached?: return ("Seen in \(model.breachCounts?[item.id] ?? 0) data breaches", .red)
-        case .reused?: return ("Reused in \(item.reuseCount + 1) items", .orange)
-        case .weak?: return ("Weak password", .orange)
-        case .insecure?: return ("Sent unencrypted (http://)", .yellow)
-        default: return ("Strong · unique", .green)
-        }
     }
 
     private var actions: some View {

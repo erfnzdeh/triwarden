@@ -11,8 +11,6 @@ import Testing
         #expect(SearchToken("has:otp") == .hasCode)
         #expect(SearchToken("has:2fa") == .hasCode)
         #expect(SearchToken("has:passkey") == .hasPasskey)
-        #expect(SearchToken("is:weak") == .hasIssue)
-        #expect(SearchToken("is:reused") == .hasIssue)
         #expect(SearchToken("folder:Work") == .folder("Work"))
         #expect(SearchToken("#Work") == .folder("Work"))
         #expect(SearchToken("folder:\"Home Office\"") == .folder("Home Office"))
@@ -27,11 +25,12 @@ import Testing
         #expect(SearchToken("#") == nil)
         #expect(SearchToken("https://example.com") == nil)
         #expect(SearchToken("is:nothing") == nil)
+        #expect(SearchToken("is:weak") == nil)
     }
 
     @Test func canonicalTextReadsBack() {
         let all: [SearchToken] = [.type(.login), .type(.card), .type(.identity), .type(.note), .type(.sshKey), .folder("Home Office"),
-                                  .vault("Northwind"), .favorites, .hasCode, .hasPasskey, .hasIssue]
+                                  .vault("Northwind"), .favorites, .hasCode, .hasPasskey]
         for token in all {
             let words = SearchToken.words(token.text)
             #expect(words.count == 1)
@@ -80,7 +79,7 @@ import Testing
     @Test func persists() throws {
         let defaults = try #require(UserDefaults(suiteName: "SearchFiltersTests-\(UUID().uuidString)"))
         #expect(SearchFilters.load(from: defaults).isEmpty)
-        let f = SearchFilters(type: .sshKey, folder: "Work/Servers", hasCode: true, hasIssue: true)
+        let f = SearchFilters(type: .sshKey, folder: "Work/Servers", hasCode: true, hasPasskey: true)
         f.save(to: defaults)
         #expect(SearchFilters.load(from: defaults) == f)
         SearchFilters().save(to: defaults)

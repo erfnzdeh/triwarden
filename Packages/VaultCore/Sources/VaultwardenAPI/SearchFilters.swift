@@ -3,7 +3,7 @@ import Foundation
 /// The vault window's search filters: what the list is narrowed to besides the typed text. Saved between launches.
 ///
 /// Each one can be typed as a token in the search field — `type:card` (or `type:bank`, `type:license`, `type:passport`), `is:favorite`, `has:otp`, `has:passkey`,
-/// `is:weak`, `folder:Work` (or `#Work`), `vault:personal` — or picked from the filter menu.
+/// `folder:Work` (or `#Work`), `vault:personal` — or picked from the filter menu.
 public struct SearchFilters: Codable, Equatable, Sendable {
     public enum ItemType: String, Codable, CaseIterable, Sendable { case login, card, identity, note, sshKey, bankAccount, driversLicense, passport }
 
@@ -13,24 +13,21 @@ public struct SearchFilters: Codable, Equatable, Sendable {
     public var favorites = false
     public var hasCode = false
     public var hasPasskey = false
-    /// Flagged by Watchtower (weak, reused or exposed password).
-    public var hasIssue = false
 
     public init(type: ItemType? = nil, folder: String? = nil, favorites: Bool = false, hasCode: Bool = false,
-                hasPasskey: Bool = false, hasIssue: Bool = false) {
+                hasPasskey: Bool = false) {
         self.type = type
         self.folder = folder
         self.favorites = favorites
         self.hasCode = hasCode
         self.hasPasskey = hasPasskey
-        self.hasIssue = hasIssue
     }
 
     public var isEmpty: Bool { self == SearchFilters() }
 
     /// How many filters are on.
     public var count: Int {
-        [type != nil, folder != nil, favorites, hasCode, hasPasskey, hasIssue].filter { $0 }.count
+        [type != nil, folder != nil, favorites, hasCode, hasPasskey].filter { $0 }.count
     }
 
     /// Turns a token's filter on (a vault token is the caller's: the vault switcher holds it).
@@ -41,7 +38,6 @@ public struct SearchFilters: Codable, Equatable, Sendable {
         case .favorites: favorites = true
         case .hasCode: hasCode = true
         case .hasPasskey: hasPasskey = true
-        case .hasIssue: hasIssue = true
         case .vault: break
         }
     }
@@ -54,7 +50,6 @@ public struct SearchFilters: Codable, Equatable, Sendable {
         case .favorites: favorites = false
         case .hasCode: hasCode = false
         case .hasPasskey: hasPasskey = false
-        case .hasIssue: hasIssue = false
         case .vault: break
         }
     }
@@ -67,7 +62,6 @@ public struct SearchFilters: Codable, Equatable, Sendable {
         if favorites { out.append(.favorites) }
         if hasCode { out.append(.hasCode) }
         if hasPasskey { out.append(.hasPasskey) }
-        if hasIssue { out.append(.hasIssue) }
         return out
     }
 
@@ -91,7 +85,7 @@ public enum SearchToken: Hashable, Sendable {
     case folder(String)
     /// A vault as typed: "personal", or an organization's name; the caller matches it.
     case vault(String)
-    case favorites, hasCode, hasPasskey, hasIssue
+    case favorites, hasCode, hasPasskey
 
     /// The canonical way to type it.
     public var text: String {
@@ -102,7 +96,6 @@ public enum SearchToken: Hashable, Sendable {
         case .favorites: "is:favorite"
         case .hasCode: "has:otp"
         case .hasPasskey: "has:passkey"
-        case .hasIssue: "is:weak"
         }
     }
 
@@ -151,7 +144,6 @@ public enum SearchToken: Hashable, Sendable {
             case "fav", "favorite", "favourite", "favorites", "favourites", "starred", "star": self = .favorites
             case "otp", "totp", "code", "codes", "2fa", "onetimecode": self = .hasCode
             case "passkey", "passkeys", "fido2", "webauthn": self = .hasPasskey
-            case "weak", "reused", "exposed", "breached", "issue", "issues", "risk", "risky", "watchtower": self = .hasIssue
             default: return nil
             }
         default:
