@@ -186,7 +186,6 @@ type Beat = { word: string; sub: string; visual: () => React.ReactNode; dark?: b
 const M: Record<string, Beat> = {
   // Whole windows, never cropped: every card in view.
   codes: { word: "One-time codes.", sub: "Every code, one glance", wide: true, visual: () => shot("codes-light", 1080) },
-  watchtower: { word: "Watchtower.", sub: "Breached and reused, flagged", wide: true, visual: () => shot("watchtower-light", 1080) },
   menubar: { word: "Menu bar.", sub: "One click from any app", visual: () => <div style={{ width: 300, height: 568, borderRadius: 22, overflow: "hidden", boxShadow: "0 0 0 1.5px rgba(11,42,64,.12), 0 50px 90px -36px rgba(11,42,64,.55)" }}>{shot("menubar-light", 300)}</div> },
   ssh: { word: "SSH agent.", sub: "Keys signed with Touch ID", dark: true, visual: () => (
     <div style={{ width: 720, padding: 40, borderRadius: 28, background: "#0F1A24", font: `400 30px/2 ${mono}`, color: "#E6EEF4", boxShadow: "0 0 0 1.5px rgba(230,238,244,.1)" }}>
@@ -220,8 +219,8 @@ const M: Record<string, Beat> = {
   ) },
 };
 const MONTAGES: Record<number, Beat[]> = {
-  3: ["codes", "watchtower", "menubar", "ssh", "zk", "languages"].map((k) => M[k]),
-  4: ["codes", "watchtower", "menubar", "ssh", "send", "import", "emergency", "languages"].map((k) => M[k]),
+  3: ["codes", "send", "menubar", "ssh", "zk", "languages"].map((k) => M[k]),
+  4: ["codes", "zk", "menubar", "ssh", "send", "import", "emergency", "languages"].map((k) => M[k]),
 };
 
 const MontageCut: React.FC<{ bars: number }> = ({ bars }) => {
