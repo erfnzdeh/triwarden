@@ -135,6 +135,31 @@ extension AppModel {
             }
     }
 
+    /// The typed text as folded words for `matchesSearch`: worked out once per keystroke, not once per item.
+    static func searchWords(_ query: String) -> [String] {
+        query.split(separator: " ").map { fold(String($0)) }
+    }
+
+    /// Case and accent folded, as `localizedStandardContains` compares.
+    private static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    /// An item's name, username and websites, folded once per change to the vault.
+    func searchText(_ item: VaultItem) -> String {
+        if let text = searchTexts[item.id] { return text }
+        let text = Self.fold(([item.name, item.username ?? "", item.host ?? ""] + item.websites).joined(separator: "\n"))
+        searchTexts[item.id] = text
+        return text
+    }
+
+    /// The same match as `searchMatches`, without folding every item's text again on each keystroke.
+    func matchesSearch(_ item: VaultItem, words: [String]) -> Bool {
+        guard !words.isEmpty else { return true }
+        let text = searchText(item)
+        return words.allSatisfy { text.contains($0) }
+    }
+
     /// Whether an item matches the typed text: every word in its name, username, website or folder.
     static func searchMatches(_ item: VaultItem, _ query: String) -> Bool {
         let words = query.split(separator: " ")

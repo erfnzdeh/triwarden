@@ -49,6 +49,7 @@ struct VaultView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var query = ""
+    @State private var filteredList = FilteredList()
     @State private var section: SidebarSelection = .section(.all)
     @AppStorage("itemSort") private var sortRaw = ItemSort.title.rawValue
     @AppStorage("itemSortAscending") private var ascending = true
@@ -111,12 +112,26 @@ struct VaultView: View {
 
     private var sort: ItemSort { ItemSort(rawValue: sortRaw) ?? .title }
 
+    /// The list, filtered and sorted. Kept until something it depends on changes, so a click, a hover or a redraw
+    /// for any other reason doesn't filter and sort the whole vault again.
     private var filtered: [VaultItem] {
+        let key = FilteredList.Key(revision: model.itemsRevision, section: section, query: query, filters: model.searchFilters,
+                                   scope: model.sidebarSearchScope, vault: model.vaultFilter, focus: model.focusedAccountID,
+                                   sort: sort, ascending: ascending)
+        if filteredList.key == key { return filteredList.items }
+        let words = AppModel.searchWords(query)
         let matching = (model.sidebarSearchScope.map { scope in model.items.filter(scope.contains) } ?? model.vaultItems)
-            .filter(section.includes)
-            .filter(model.passesSearchFilters)
-            .filter { AppModel.searchMatches($0, query) }
-        return ItemSort.sorted(matching, by: sort, ascending: ascending)
+            .filter { section.includes($0) && model.passesSearchFilters($0) && model.matchesSearch($0, words: words) }
+        let sorted = ItemSort.sorted(matching, by: sort, ascending: ascending)
+        filteredList.key = key
+        filteredList.items = sorted
+        filteredList.ids = sorted.map(\.id)
+        return sorted
+    }
+    /// The ids of `filtered`, in order (worked out with it).
+    private var filteredIDs: [String] {
+        _ = filtered
+        return filteredList.ids
     }
 
     var body: some View {
@@ -347,7 +362,7 @@ struct VaultView: View {
         }
         // When the selected item leaves the list (trashed, restored, deleted, filtered out), select its neighbour
         // so the list and the detail never disagree.
-        .onChange(of: list.map(\.id)) { old, new in
+        .onChange(of: filteredIDs) { old, new in
             guard let selected = model.selectedID, !new.contains(selected) else { return }
             let at = old.firstIndex(of: selected) ?? 0
             model.selectedID = new.isEmpty ? nil : new[min(at, new.count - 1)]
@@ -552,9 +567,16 @@ private struct Sidebar: View {
     @State private var closed: Set<String> = []
     @FocusState private var focused: Bool
 
-    /// How many of `items` (the vault shown) a row stands for: counted in place, not copied out.
-    private static func count(_ selection: SidebarSelection, in items: [VaultItem]) -> Int {
-        items.count(where: selection.includes)
+    /// Each row's count, kept until the vault or the vault filter changes.
+    @State private var counts = SidebarCounts()
+
+    /// How many items in the vault shown a row stands for: counted in place, not copied out, and only once per
+    /// change to the vault, however often the sidebar redraws.
+    private func count(_ selection: SidebarSelection) -> Int {
+        let key = SidebarCounts.Key(revision: model.itemsRevision, vault: model.vaultFilter, focus: model.focusedAccountID)
+        return counts.value(selection, key: key) {
+            model.items.count { model.inVault($0) && selection.includes($0) }
+        }
     }
 
     /// Whether a nested group is open.
@@ -562,9 +584,9 @@ private struct Sidebar: View {
         Binding(get: { !closed.contains(key) }, set: { if $0 { closed.remove(key) } else { closed.insert(key) } })
     }
 
-    private func row(_ s: VaultSection, in items: [VaultItem], depth: Int = 0, expanded: Binding<Bool>? = nil) -> some View {
+    private func row(_ s: VaultSection, depth: Int = 0, expanded: Binding<Bool>? = nil) -> some View {
         SidebarRow(depth: depth, expanded: expanded, selected: section == .section(s), action: { pick(.section(s)) }) {
-            SidebarLabel(s.title, symbol: s.symbol, tag: .section(s), count: Self.count(.section(s), in: items))
+            SidebarLabel(s.title, symbol: s.symbol, tag: .section(s), count: count(.section(s)))
         }
         .sidebarContextMenu(model.sidebarActions(for: .section(s)), selection: .section(s))
         .id(SidebarSelection.section(s))
@@ -678,9 +700,7 @@ private struct Sidebar: View {
 
     var body: some View {
         let folders = FolderNode.tree(model.folders)
-        // The vault shown, worked out once for every row's count (with a vault filter on, it's a filtered copy).
-        let items = model.vaultItems
-        let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
+        let count = { (selection: SidebarSelection) in self.count(selection) }
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: SidebarRow<EmptyView>.gap) {
@@ -689,9 +709,9 @@ private struct Sidebar: View {
                     // A row and its fold sit together: the fold brings its own gap, so the stack's spacing would
                     // double it (and leave one under a closed group).
                     VStack(spacing: 0) {
-                        row(.all, in: items, expanded: $typesExpanded)
+                        row(.all, expanded: $typesExpanded)
                         SidebarFold(expanded: typesExpanded) {
-                            ForEach(VaultSection.underAll.filter { model.showsNavigation(.section($0)) }, id: \.self) { row($0, in: items, depth: 1) }
+                            ForEach(VaultSection.underAll.filter { model.showsNavigation(.section($0)) }, id: \.self) { row($0, depth: 1) }
                         }
                     }
                     // Where items live: your own vault, then each shared vault (opening onto its shared folders). A
@@ -709,8 +729,7 @@ private struct Sidebar: View {
                     // Things to do with the vault, rather than kinds of items in it.
                     SidebarHeading(title: "Utilities")
                     tool("Send", symbol: "paperplane", .sends, count: model.sends.count)
-                    tool("One-Time Codes", symbol: "clock.badge.checkmark", .codes,
-                         count: items.count(where: { !$0.isDeleted && !$0.isArchived && $0.totp != nil }))
+                    tool("One-Time Codes", symbol: "clock.badge.checkmark", .codes, count: count(.codes))
                     tool("Generator", symbol: "dice", .generator)
                     if model.showsAPIKeyTools { tool("Secrets", symbol: "terminal", .toolLaunches) }
                     tool("Access", symbol: "checkmark.shield", .access)
@@ -731,8 +750,8 @@ private struct Sidebar: View {
                             }
                         }
                     }
-                    row(.archive, in: items)
-                    row(.trash, in: items)
+                    row(.archive)
+                    row(.trash)
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
@@ -2318,14 +2337,15 @@ enum ItemSort: String, CaseIterable, Identifiable {
     @MainActor static func sorted(_ items: [VaultItem], by sort: ItemSort, ascending: Bool) -> [VaultItem] {
         switch sort {
         case .title:
-            // Letters A–Z, then # (numbers and symbols), then by name within a letter.
-            let keyed = items.map { (item: $0, letter: letter($0.name)) }
+            // Letters A–Z, then # (numbers and symbols), then by name within a letter. The vault's list is already in
+            // name order, so items keep their order within a letter: no name comparisons, which are slow (ICU).
+            let keyed = items.enumerated().map { (item: $1, letter: letter($1.name), position: $0) }
             let ordered = keyed.sorted { a, b in
                 if a.letter != b.letter {
                     if a.letter == "#" || b.letter == "#" { return b.letter == "#" }
                     return a.letter < b.letter
                 }
-                return a.item.name.localizedStandardCompare(b.item.name) == .orderedAscending
+                return a.position < b.position
             }.map(\.item)
             return ascending ? ordered : ordered.reversed()
         case .edited, .created:
@@ -4753,3 +4773,45 @@ private struct APIKeyNavigation: ViewModifier {
     }
 }
 
+
+/// What `VaultView` last filtered and sorted, and what it was worked out from. A plain class: updating it while the
+/// view draws changes nothing on screen by itself.
+@MainActor private final class FilteredList {
+    struct Key: Equatable {
+        let revision: Int
+        let section: SidebarSelection
+        let query: String
+        let filters: SearchFilters
+        let scope: SidebarScope?
+        let vault: AppModel.VaultFilter
+        let focus: String?
+        let sort: ItemSort
+        let ascending: Bool
+    }
+    var key: Key?
+    var items: [VaultItem] = []
+    var ids: [String] = []
+}
+
+/// The sidebar's row counts for one state of the vault. A plain class: filling it in while the sidebar draws changes
+/// nothing on screen by itself.
+@MainActor private final class SidebarCounts {
+    struct Key: Equatable {
+        let revision: Int
+        let vault: AppModel.VaultFilter
+        let focus: String?
+    }
+    private var key: Key?
+    private var values: [SidebarSelection: Int] = [:]
+
+    func value(_ selection: SidebarSelection, key: Key, count: () -> Int) -> Int {
+        if key != self.key {
+            self.key = key
+            values = [:]
+        }
+        if let value = values[selection] { return value }
+        let value = count()
+        values[selection] = value
+        return value
+    }
+}

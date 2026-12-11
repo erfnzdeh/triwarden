@@ -26,7 +26,8 @@ struct CodesPane: View {
         let source = model.sidebarSearchScope.flatMap { scope in
             scope.destination == .codes ? model.items.filter(scope.contains) : nil
         } ?? model.vaultItems
-        return source.filter { !$0.isDeleted && !$0.isArchived && $0.totp != nil && AppModel.searchMatches($0, query) }
+        let words = AppModel.searchWords(query)
+        return source.filter { !$0.isDeleted && !$0.isArchived && $0.totp != nil && model.matchesSearch($0, words: words) }
     }
 
     private static func vaultKey(_ item: VaultItem) -> String { item.organizationId ?? AppModel.VaultFilter.personalKey }

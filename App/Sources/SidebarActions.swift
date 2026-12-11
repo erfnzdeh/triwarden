@@ -3,7 +3,7 @@ import SwiftUI
 import VaultwardenAPI
 
 /// Captured when the menu opens. Later navigation cannot widen a pending action.
-struct SidebarScope {
+struct SidebarScope: Hashable {
     let accountIDs: [String]
     let vaultFilter: AppModel.VaultFilter
     let destination: SidebarSelection

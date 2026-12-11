@@ -273,7 +273,20 @@ final class AppModel {
     var vaultItems: [VaultItem] { vaultFilter == .all && focusedAccountID == nil ? items : items.filter(inVault) }
     /// True while adding another account from an unlocked vault (login screen can be cancelled).
     var addingAccount = false
-    var items: [VaultItem] = []
+    var items: [VaultItem] = [] {
+        didSet {
+            itemsRevision &+= 1
+            itemIndex = Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+            searchTexts = [:]
+        }
+    }
+    /// Goes up whenever `items` changes, so a view can keep what it works out from them until they change again.
+    private(set) var itemsRevision = 0
+    /// Item id → position in `items`, for finding the selected item without a search through the vault.
+    @ObservationIgnored private var itemIndex: [String: Int] = [:]
+    /// Item id → its name, username and websites folded for search (see `searchText`). Emptied whenever `items`
+    /// changes, so nothing is kept from a vault that was locked.
+    @ObservationIgnored var searchTexts: [String: String] = [:]
     /// Items picked together in the list (⌘-click, ⇧-click, ⌘A) for one action on all of them.
     var multiSelection: Set<String> = []
 
@@ -290,7 +303,10 @@ final class AppModel {
 
     /// Selected item, shared by the list, detail and the Item menu commands.
     var selectedID: VaultItem.ID?
-    var selectedItem: VaultItem? { items.first { $0.id == selectedID } }
+    var selectedItem: VaultItem? {
+        guard let selectedID, let index = itemIndex[selectedID], items.indices.contains(index) else { return nil }
+        return items[index]
+    }
     /// True while the New Folder prompt is showing.
     var promptingNewFolder = false
     /// Set to open the Keyboard Shortcuts window (from the palette); the root view opens it and clears this.

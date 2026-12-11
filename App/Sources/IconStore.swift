@@ -12,7 +12,14 @@ final class IconStore {
     /// Decoded bitmap bytes owned by this store; object/allocator overhead is not included.
     let memoryBudget: Int
     @ObservationIgnored private(set) var memoryCost = 0
-    private(set) var images: [String: NSImage] = [:]
+    /// Not observed as a whole: a view watches its own host's `Slot`, so one icon arriving redraws one icon.
+    @ObservationIgnored private(set) var images: [String: NSImage] = [:]
+    /// The icon for one host, observed on its own.
+    @Observable final class Slot {
+        fileprivate(set) var image: NSImage?
+        fileprivate init(image: NSImage?) { self.image = image }
+    }
+    @ObservationIgnored private var slots: [String: Slot] = [:]
     @ObservationIgnored private var costs: [String: Int] = [:]
     @ObservationIgnored private var access: [String: UInt64] = [:]
     @ObservationIgnored private var clock: UInt64 = 0
@@ -50,9 +57,19 @@ final class IconStore {
     }
 
     func image(for host: String) -> NSImage? {
-        guard let image = images[host] else { return nil }
+        guard let image = slot(for: host).image else { return nil }
         touch(host)
         return image
+    }
+
+    /// Whether the host's icon is in memory, without counting as a use.
+    func hasImage(for host: String) -> Bool { slot(for: host).image != nil }
+
+    private func slot(for host: String) -> Slot {
+        if let slot = slots[host] { return slot }
+        let slot = Slot(image: images[host])
+        slots[host] = slot
+        return slot
     }
 
     private func touch(_ host: String) {
@@ -68,12 +85,14 @@ final class IconStore {
             memoryCost -= costs.removeValue(forKey: oldest) ?? 0
             access.removeValue(forKey: oldest)
             images.removeValue(forKey: oldest)
+            slots[oldest]?.image = nil
         }
         memoryCost -= costs[host] ?? 0
         costs[host] = cost
         memoryCost += cost
         touch(host)
         images[host] = image
+        slots[host]?.image = image
     }
 
     /// A memory miss refills from encrypted disk before trying the icon service.
@@ -127,6 +146,8 @@ final class IconStore {
         placeholders.values.forEach { $0.cancel() }
         placeholders = [:]
         images = [:]
+        slots.values.forEach { $0.image = nil } // views showing an icon let it go
+        slots = [:]
         costs = [:]
         access = [:]
         memoryCost = 0
