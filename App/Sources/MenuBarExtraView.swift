@@ -936,15 +936,15 @@ private struct LockedCard: View {
     /// running unlock (the status line has that spot then).
     private var touchIDButton: some View {
         Button { Task { await model.unlockWithTouchID() } } label: {
-            Image(systemName: "touchid").font(.system(size: 15))
+            Image(systemName: model.quickUnlock.symbol).font(.system(size: 15))
                 .foregroundStyle(.secondary)
                 .frame(width: 28, height: 28)
                 .background(Color.primary.opacity(0.07), in: .circle)
         }
         .buttonStyle(.hover)
         .disabled(model.isBusy)
-        .help(Text("Unlock with Touch ID"))
-        .accessibilityLabel(Text("Unlock with Touch ID"))
+        .help(Text("Unlock with \(model.quickUnlock.name)"))
+        .accessibilityLabel(Text("Unlock with \(model.quickUnlock.name)"))
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
     }
 

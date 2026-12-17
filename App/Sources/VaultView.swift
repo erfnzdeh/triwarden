@@ -3775,7 +3775,8 @@ struct AccountUnlockPane: View {
 
             if model.isTouchIDEnabled(account.id) {
                 Button { Task { await model.unlockWithTouchID() } } label: {
-                    Label("Unlock with Touch ID", systemImage: "touchid")
+                    let method = AccountStore.quickUnlockMethod(account.id) ?? .touchID
+                    Label("Unlock with \(method.name)", systemImage: method.symbol)
                         .font(.system(size: 12, weight: .medium))
                         .frame(maxWidth: .infinity).frame(height: 32)
                         .background(Color.primary.opacity(0.06), in: .capsule)
@@ -4380,7 +4381,8 @@ private struct RepromptSheet: View {
                             .font(.system(size: 12)).foregroundStyle(.red)
                     }
                     if AccountStore.isTouchIDEnabled(request.item.accountId) {
-                        Button { Task { await touchID() } } label: { Label("Use Touch ID", systemImage: "touchid") }
+                        let method = AccountStore.quickUnlockMethod(request.item.accountId) ?? .touchID
+                        Button { Task { await touchID() } } label: { Label("Use \(method.name)", systemImage: method.symbol) }
                             .buttonStyle(.appSecondary)
                     }
                 }

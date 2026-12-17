@@ -264,6 +264,11 @@ final class AccountSession {
 
     // MARK: Touch ID
 
+    /// Lets AutoFill use this open account without asking again (Settings › AutoFill), until it locks.
+    func shareWithAutoFill(until expires: Date) {
+        AccountStore.shareAppSession(userKey, account.id, until: expires)
+    }
+
     func setTouchID(_ enabled: Bool) throws {
         if enabled { try AccountStore.enableTouchID(userKey: userKey, account.id) } else { AccountStore.disableTouchID(account.id) }
     }

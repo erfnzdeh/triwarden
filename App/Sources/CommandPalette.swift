@@ -1048,7 +1048,7 @@ private struct PaletteUnlock: View {
                     Spacer()
                     if model.touchIDEnabled {
                         Button { Task { await model.unlockWithTouchID() } } label: {
-                            Label("Touch ID", systemImage: "touchid").font(.system(size: 12, weight: .medium))
+                            Label(model.quickUnlock.name, systemImage: model.quickUnlock.symbol).font(.system(size: 12, weight: .medium))
                                 .padding(.horizontal, 10).frame(height: 28)
                                 .background(Color.primary.opacity(0.07), in: .capsule)
                                 .contentShape(.capsule)

@@ -1,8 +1,9 @@
 import AuthenticationServices
 import SwiftUI
 
-/// System AutoFill entry point. Every request needs the vault unlocked (Touch ID, PIN or master password)
-/// inside the extension; nothing is filled silently.
+/// System AutoFill entry point. Every request needs the vault unlocked: in Triwarden itself (when "Don't ask again
+/// while Triwarden is unlocked" is on), or here with Touch ID / Mac password, PIN or master password. Nothing is
+/// filled without the user picking it.
 final class CredentialProviderViewController: ASCredentialProviderViewController {
     private let state = AutoFillState()
 

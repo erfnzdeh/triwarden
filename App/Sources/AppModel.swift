@@ -554,6 +554,8 @@ final class AppModel {
     var isSyncing: Bool { sessions.contains(where: \.isSyncing) }
     /// Whether any locked account can be opened with Touch ID (unlock screen).
     var touchIDEnabled = false
+    /// What that quick unlock asks for: Touch ID, or the Mac password / Apple Watch on a Mac without Touch ID.
+    var quickUnlock: AccountStore.QuickUnlockMethod = .touchID
 
     /// Serves SSH key items to ssh/git while unlocked (setup in Developer settings; permissions in Access).
     @ObservationIgnored private(set) var sshAgent: SSHAgentService!
@@ -630,7 +632,9 @@ final class AppModel {
             unlockTargetID = accounts.first { a in a.id == accountFocus && !sessions.contains { $0.id == a.id } }?.id
                 ?? accounts.first { a in !sessions.contains { $0.id == a.id } }?.id ?? accounts.first?.id
         }
-        touchIDEnabled = accounts.contains { a in AccountStore.isTouchIDEnabled(a.id) && !sessions.contains { $0.id == a.id } }
+        let quick = accounts.filter { a in AccountStore.isTouchIDEnabled(a.id) && !sessions.contains { $0.id == a.id } }
+        touchIDEnabled = !quick.isEmpty
+        quickUnlock = quick.contains { AccountStore.quickUnlockMethod($0.id) == .macPassword } ? .macPassword : .touchID
     }
 
     func session(for accountId: String) -> AccountSession? { sessions.first { $0.id == accountId } }
@@ -1206,6 +1210,7 @@ final class AppModel {
         sshAgent?.forgetPublicKeys(accountID: id)
         if let session = session(for: id) { session.close() }
         sessions.removeAll { $0.id == id }
+        syncAutoFillSessions()
         ItemSort.forgetLetters()
         AccountStore.erase(id)
         if accountFilter == id { accountFilter = nil }
@@ -1640,6 +1645,7 @@ final class AppModel {
         }
         refreshAccounts()
         rebuild()
+        syncAutoFillSessions()
         return session
     }
 
@@ -1822,7 +1828,7 @@ final class AppModel {
 
     func setTouchID(_ enabled: Bool, for accountId: String) {
         guard let session = session(for: accountId) else { return }
-        do { try session.setTouchID(enabled) } catch { flash(String(localized: "Couldn't turn on Touch ID")) }
+        do { try session.setTouchID(enabled) } catch { flash(String(localized: "Couldn't turn on \(AccountStore.quickUnlockMethod?.name ?? String(localized: "Touch ID"))")) }
         refreshAccounts()
     }
 
@@ -1902,6 +1908,7 @@ final class AppModel {
         ItemSort.forgetLetters()
         session(for: accountId)?.close()
         sessions.removeAll { $0.id == accountId }
+        syncAutoFillSessions()
         if accountFilter == accountId { accountFilter = nil }
         refreshAccounts()
         rebuild()
@@ -2640,12 +2647,47 @@ final class AppModel {
             forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.lockIfConfiguredOnSleep() }
         })
+        syncAutoFillSessions() // drops anything a previous run left behind
         autoLockTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.isUnlocked else { return }
                 self.applyTimeouts()
+                self.syncAutoFillSessions()
             }
         }
+    }
+
+    // MARK: AutoFill follows the app
+
+    /// When each open account's AutoFill hand-off runs out if the app stops renewing it (a crash, a hang).
+    @ObservationIgnored private var autoFillSharedUntil: [String: Date] = [:]
+    @ObservationIgnored private var autoFillCleaned = false
+
+    /// While an account is open here, AutoFill uses it without asking again; once it locks, AutoFill asks as before.
+    /// Called whenever sessions open or close, and on the auto-lock tick to keep the backstop expiry moving.
+    func syncAutoFillSessions() {
+        let open = Set(sessions.map(\.id))
+        let closed = autoFillCleaned ? Array(autoFillSharedUntil.keys) : accounts.map(\.id)
+        autoFillCleaned = true
+        for id in closed where !open.contains(id) {
+            AccountStore.endAppSession(id)
+            autoFillSharedUntil[id] = nil
+        }
+        guard AccountStore.autoFillFollowsApp else { autoFillSharedUntil = [:]; return }
+        for session in sessions {
+            // The app's own lock removes it sooner; this only bounds a run that ended without cleaning up.
+            let minutes = autoLockMinutes(for: session.id)
+            let until = Date.now.addingTimeInterval(Double(minutes > 0 ? minutes : 60) * 60)
+            if let shared = autoFillSharedUntil[session.id], until.timeIntervalSince(shared) < 60 { continue }
+            session.shareWithAutoFill(until: until)
+            autoFillSharedUntil[session.id] = until
+        }
+    }
+
+    /// Quitting: AutoFill asks again from the next request.
+    func endAutoFillSessions() {
+        accounts.forEach { AccountStore.endAppSession($0.id) }
+        autoFillSharedUntil = [:]
     }
 
     private func lockIfConfiguredOnSleep() {
@@ -2673,6 +2715,7 @@ final class AppModel {
         breachesCheckedAt = nil
         sessions.forEach { $0.close() }
         sessions = []
+        syncAutoFillSessions()
         refreshAccounts()
         addingAccount = false
         let tooling = CommandLine.arguments.contains { $0.hasPrefix("--selftest") || $0 == "--snapshot" }

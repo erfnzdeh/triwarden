@@ -119,6 +119,7 @@ enum AccountStore {
     }
 
     static func erase(_ id: String) {
+        endAppSession(id)
         setSessionPIN(nil, for: id)
         try? FileManager.default.removeItem(at: root.appending(path: id))
         Keychain.delete(service: refreshService(id))
@@ -160,20 +161,59 @@ enum AccountStore {
         var enclaveKey: Data      // SecureEnclave key handle (useless off this Mac / without Touch ID)
         var ephemeralPublic: Data // peer for key agreement
         var sealed: Data          // AES-GCM(userKey)
+        /// Set when the enclave key also opens with the Mac login password or Apple Watch (a Mac without Touch ID).
+        var macPassword: Bool?
+    }
+
+    /// How quick unlock confirms it's the owner on this Mac. Touch ID where a finger is enrolled; otherwise (a Mac mini,
+    /// a closed MacBook) the Mac login password or a paired Apple Watch, so nobody is left with only the master password.
+    enum QuickUnlockMethod {
+        case touchID, macPassword
+
+        /// "Unlock with …", "Use … to unlock".
+        var name: String {
+            switch self {
+            case .touchID: String(localized: "Touch ID")
+            case .macPassword: String(localized: "Mac Password")
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .touchID: "touchid"
+            case .macPassword: "person.badge.key"
+            }
+        }
+    }
+
+    /// The method this Mac offers right now, or nil when it has no Secure Enclave (or no login password).
+    static var quickUnlockMethod: QuickUnlockMethod? {
+        guard SecureEnclave.isAvailable else { return nil }
+        let context = LAContext()
+        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) { return .touchID }
+        return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) ? .macPassword : nil
+    }
+
+    /// The method that opens this account: Touch ID blobs need a finger, Mac-password ones take either.
+    static func quickUnlockMethod(_ id: String) -> QuickUnlockMethod? {
+        guard let blob = try? JSONDecoder().decode(BiometricBlob.self, from: Data(contentsOf: biometricURL(id))) else { return nil }
+        return blob.macPassword == true ? .macPassword : .touchID
     }
 
     private static func biometricURL(_ id: String) -> URL { root.appending(path: id).appending(path: "biometric.json") }
 
     static func isTouchIDEnabled(_ id: String) -> Bool { FileManager.default.fileExists(atPath: biometricURL(id).path) }
 
-    static var isTouchIDAvailable: Bool {
-        SecureEnclave.isAvailable && LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-    }
+    static var isTouchIDAvailable: Bool { quickUnlockMethod != nil }
 
     static func enableTouchID(userKey: SymmetricKeyPair, _ id: String) throws {
+        let method = quickUnlockMethod ?? .touchID
+        // Touch ID keeps the strictest rule (a new fingerprint invalidates it). Without it, the enclave key opens with
+        // the login password or a paired Apple Watch: still on this Mac only, still a system prompt every time.
+        let flags: SecAccessControlCreateFlags = method == .touchID
+            ? [.privateKeyUsage, .biometryCurrentSet] : [.privateKeyUsage, .or, .devicePasscode, .companion]
         var error: Unmanaged<CFError>?
         guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-                                                           [.privateKeyUsage, .biometryCurrentSet], &error) else {
+                                                           flags, &error) else {
             throw error!.takeRetainedValue() as Error
         }
         let enclave = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access)
@@ -182,7 +222,8 @@ enum AccountStore {
         let shared = try ephemeral.sharedSecretFromKeyAgreement(with: enclave.publicKey)
         let sealed = try AES.GCM.seal(userKey.encryptionKey + userKey.macKey, using: wrapKey(shared)).combined!
         let blob = BiometricBlob(enclaveKey: enclave.dataRepresentation,
-                                 ephemeralPublic: ephemeral.publicKey.rawRepresentation, sealed: sealed)
+                                 ephemeralPublic: ephemeral.publicKey.rawRepresentation, sealed: sealed,
+                                 macPassword: method == .macPassword ? true : nil)
         try JSONEncoder().encode(blob).write(to: dir(id).appending(path: "biometric.json"), options: writeOptions)
     }
 
@@ -225,8 +266,12 @@ enum AccountStore {
                                             context: LAContext = LAContext()) async -> TouchIDUnlockAttempt {
         let enrolled = ids.filter(isTouchIDEnabled)
         guard !enrolled.isEmpty else { return TouchIDUnlockAttempt(keys: [:], failure: nil) }
+        // Any Mac-password account means the prompt must accept the password (or Watch); a Touch ID account
+        // opened that way just stays locked, as it would have been without a finger.
+        let policy: LAPolicy = enrolled.contains { quickUnlockMethod($0) == .macPassword }
+            ? .deviceOwnerAuthentication : .deviceOwnerAuthenticationWithBiometrics
         do {
-            guard try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) else {
+            guard try await context.evaluatePolicy(policy, localizedReason: reason) else {
                 return TouchIDUnlockAttempt(keys: [:], failure: nil)
             }
         } catch {
@@ -241,6 +286,47 @@ enum AccountStore {
         shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: Data("triwarden-touchid".utf8),
                                        sharedInfo: Data(), outputByteCount: 32)
     }
+
+    // MARK: AutoFill while the app is unlocked
+
+    /// While Triwarden has an account open, AutoFill (passwords, codes, passkeys) uses that account without asking
+    /// again: the app hands the user key to the extension through the shared data-protection Keychain (this Mac, this
+    /// app's signature, only while the Mac is unlocked) and takes it back when the account locks. The expiry is a
+    /// backstop for an app that quit without cleaning up; the app keeps pushing it forward while it stays open.
+    static var autoFillFollowsApp: Bool {
+        get { Connection.defaults.object(forKey: "autoFillFollowsApp") as? Bool ?? true }
+        set {
+            Connection.defaults.set(newValue, forKey: "autoFillFollowsApp")
+            if !newValue { accounts().forEach { endAppSession($0.id) } }
+        }
+    }
+
+    private struct AppSessionGrant: Codable {
+        var key: Data
+        var expires: Date
+    }
+
+    private static func appSessionService(_ id: String) -> String {
+        "io.github.sinhong2011.triwarden.\(namespace).autofill-session.\(id)"
+    }
+
+    /// The app has `id` open until `expires` (or until it locks it, whichever comes first).
+    static func shareAppSession(_ key: SymmetricKeyPair, _ id: String, until expires: Date) {
+        guard autoFillFollowsApp,
+              let data = try? JSONEncoder().encode(AppSessionGrant(key: key.encryptionKey + key.macKey, expires: expires))
+        else { return }
+        Keychain.writeSharedOnly(data, service: appSessionService(id))
+    }
+
+    /// The user key of an account the app has open right now, for AutoFill to use without a prompt.
+    static func appSessionKey(_ id: String) -> SymmetricKeyPair? {
+        guard autoFillFollowsApp, let data = Keychain.readSharedOnly(service: appSessionService(id)),
+              let grant = try? JSONDecoder().decode(AppSessionGrant.self, from: data) else { return nil }
+        guard grant.expires > .now else { endAppSession(id); return nil }
+        return try? SymmetricKeyPair(combined: grant.key)
+    }
+
+    static func endAppSession(_ id: String) { Keychain.delete(service: appSessionService(id)) }
 
     // MARK: PIN
 
@@ -461,6 +547,19 @@ enum Keychain {
         delete(service: service)
         if !add(data, service, shared: true) { add(data, service, shared: false) }
     }
+
+    /// Shared keychain only, never the login-keychain fallback, and only readable while the Mac is unlocked:
+    /// for a key that opens the vault without a prompt.
+    @discardableResult
+    static func writeSharedOnly(_ data: Data, service: String) -> Bool {
+        delete(service: service)
+        var q = base(service, shared: true)
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func readSharedOnly(service: String) -> Data? { copy(service, shared: true) }
 
     /// True when the item lives in the shared (App Group) keychain.
     static func isShared(service: String) -> Bool { copy(service, shared: true) != nil }

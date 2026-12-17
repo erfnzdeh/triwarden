@@ -28732,70 +28732,6 @@
       },
       "extractionState": "stale"
     },
-    "Couldn't turn on Touch ID": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID をオンにできませんでした"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法打开触控 ID"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法開啟 Touch ID"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟唔到 Touch ID"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID를 켤 수 없습니다"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’activer Touch ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo activar Touch ID"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ไม่สามารถเปิด Touch ID ได้"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID konnte nicht aktiviert werden"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie udało się włączyć Touch ID"
-          }
-        }
-      }
-    },
     "Country": {
       "localizations": {
         "ja": {
@@ -37795,70 +37731,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wypełnij w %@"
-          }
-        }
-      }
-    },
-    "Fill passwords and verification codes in Safari, Chrome and apps. Turn on Triwarden in System Settings › General › AutoFill & Passwords.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Safari、Chrome、アプリでパスワードと確認コードを入力します。「システム設定 › 一般 › 自動入力とパスワード」で Triwarden をオンにしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Safari、Chrome 和 App 中填充密码和验证码。请在“系统设置 › 通用 › 自动填充与密码”中打开 Triwarden。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Safari、Chrome 與 App 中填入密碼和驗證碼。請在「系統設定 › 一般 › 自動填寫與密碼」中開啟 Triwarden。"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喺 Safari、Chrome 同 App 入面填入密碼同驗證碼。請喺「系統設定 › 一般 › 自動填寫與密碼」入面開啟 Triwarden。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Safari, Chrome 및 앱에서 비밀번호와 인증 코드를 입력합니다. 시스템 설정 › 일반 › 자동 완성 및 비밀번호에서 Triwarden을 켜세요."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remplissez les mots de passe et les codes de vérification dans Safari, Chrome et les apps. Activez Triwarden dans Réglages Système › Général › Remplissage automatique et mots de passe."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rellene contraseñas y códigos de verificación en Safari, Chrome y las apps. Active Triwarden en Ajustes del Sistema › General › Autorrelleno y contraseñas."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กรอกรหัสผ่านและรหัสยืนยันใน Safari, Chrome และแอป เปิดใช้ Triwarden ในการตั้งค่าระบบ › ทั่วไป › การป้อนอัตโนมัติและรหัสผ่าน"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fülle Passwörter und Bestätigungscodes in Safari, Chrome und Apps aus. Aktiviere Triwarden unter Systemeinstellungen › Allgemein › Automatisch ausfüllen & Passwörter."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wypełniaj hasła i kody jednorazowe w Safari, Chrome i aplikacjach. Włącz Triwarden w Ustawieniach systemowych › Ogólne › Autouzupełnianie i hasła."
           }
         }
       }
@@ -78361,70 +78233,6 @@
         }
       }
     },
-    "Touch ID to unlock": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID でロック解除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用触控 ID 解锁"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 Touch ID 解鎖"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 Touch ID 解鎖"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID로 잠금 해제"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID pour déverrouiller"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID para desbloquear"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ใช้ Touch ID เพื่อปลดล็อก"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Entsperren Touch ID verwenden"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odblokuj przez Touch ID"
-          }
-        }
-      }
-    },
     "Trash": {
       "localizations": {
         "ja": {
@@ -78806,70 +78614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spróbuj ponownie"
-          }
-        }
-      }
-    },
-    "Try Touch ID again": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID をもう一度試す"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再试一次触控 ID"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再試一次 Touch ID"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再試一次 Touch ID"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID 다시 시도"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réessayer Touch ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intentar Touch ID de nuevo"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ลอง Touch ID อีกครั้ง"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID erneut versuchen"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spróbuj ponownie Touch ID"
           }
         }
       }
@@ -81373,70 +81117,6 @@
         }
       }
     },
-    "Unlock with Touch ID": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID でロック解除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用触控 ID 解锁"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 Touch ID 解鎖"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 Touch ID 解鎖"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID로 잠금 해제"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller avec Touch ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear con Touch ID"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ปลดล็อกด้วย Touch ID"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit Touch ID entsperren"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odblokuj przez Touch ID"
-          }
-        }
-      }
-    },
     "unlock your vault": {
       "localizations": {
         "ja": {
@@ -82722,70 +82402,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Użyj kodu PIN"
-          }
-        }
-      }
-    },
-    "Use Touch ID": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID を使用"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 Touch ID"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 Touch ID"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 Touch ID"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID 사용"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser Touch ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar Touch ID"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ใช้ Touch ID"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID verwenden"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Użyj Touch ID"
           }
         }
       }
@@ -151477,6 +151093,646 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法解密來自伺服器的資料（%@）。"
+          }
+        }
+      }
+    },
+    "Use %@ to unlock": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ でロック解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用%@ 解锁"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 %@ 解鎖"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 %@ 解鎖"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@로 잠금 해제"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pour déverrouiller"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ para desbloquear"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ %@ เพื่อปลดล็อก"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Entsperren %@ verwenden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj przez %@"
+          }
+        }
+      }
+    },
+    "Try %@ again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をもう一度試す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再试一次%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試一次 %@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試一次 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 다시 시도"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar %@ de nuevo"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลอง %@ อีกครั้ง"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erneut versuchen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj ponownie %@"
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 %@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 사용"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verwenden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj %@"
+          }
+        }
+      }
+    },
+    "Couldn't turn on %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をオンにできませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟 %@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟唔到 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 켤 수 없습니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’activer %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo activar %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถเปิด %@ ได้"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ konnte nicht aktiviert werden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się włączyć %@"
+          }
+        }
+      }
+    },
+    "Unlock with %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ でロック解除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用%@ 解锁"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 %@ 解鎖"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 %@ 解鎖"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@로 잠금 해제"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller avec %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear con %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกด้วย %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ entsperren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj przez %@"
+          }
+        }
+      }
+    },
+    "Mac Password": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-Passwort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña del Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe du Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のパスワード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 암호"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasło Maca"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รหัสผ่าน Mac"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 密碼"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 密码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 密碼"
+          }
+        }
+      }
+    },
+    "Your Mac login password or a paired Apple Watch opens it instead of the master password. Anyone who knows this Mac's password can open this vault.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac-Anmeldepasswort oder eine gekoppelte Apple Watch öffnet es statt des Master-Passworts. Wer das Passwort dieses Mac kennt, kann diesen Tresor öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La contraseña de inicio de sesión del Mac o un Apple Watch enlazado lo abre en lugar de la contraseña maestra. Cualquiera que conozca la contraseña de este Mac puede abrir esta caja fuerte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mot de passe de session du Mac ou une Apple Watch jumelée l’ouvre à la place du mot de passe principal. Toute personne qui connaît le mot de passe de ce Mac peut ouvrir ce coffre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスターパスワードの代わりに、Mac のログインパスワードまたはペアリング済みの Apple Watch で開きます。この Mac のパスワードを知っている人は誰でもこの保管庫を開けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마스터 비밀번호 대신 Mac 로그인 암호나 페어링된 Apple Watch로 엽니다. 이 Mac의 암호를 아는 사람은 누구나 이 보관함을 열 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera go hasło logowania do Maca lub sparowany Apple Watch zamiast hasła głównego. Każdy, kto zna hasło tego Maca, może otworzyć ten sejf."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดด้วยรหัสผ่านเข้าสู่ระบบ Mac หรือ Apple Watch ที่จับคู่ไว้แทนรหัสผ่านหลัก ใครก็ตามที่รู้รหัสผ่านของ Mac เครื่องนี้จะเปิดห้องนิรภัยนี้ได้"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Mac 登入密碼或者已配對嘅 Apple Watch 代替主密碼打開。知道呢部 Mac 密碼嘅人都可以打開呢個保險庫。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Mac 登录密码或已配对的 Apple Watch 代替主密码打开。知道这台 Mac 密码的人都能打开这个密码库。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Mac 登入密碼或已配對的 Apple Watch 代替主密碼打開。知道這台 Mac 密碼的人都能打開這個保險庫。"
+          }
+        }
+      }
+    },
+    "Don't ask again while Triwarden is unlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht erneut fragen, solange Triwarden entsperrt ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No volver a preguntar mientras Triwarden esté desbloqueado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne plus demander tant que Triwarden est déverrouillé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden のロック解除中は再度確認しない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden이 잠금 해제된 동안 다시 묻지 않기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie pytaj ponownie, gdy Triwarden jest odblokowany"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ต้องถามอีกขณะที่ Triwarden ปลดล็อกอยู่"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden 解咗鎖嘅時候唔使再問"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden 解锁期间不再询问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden 解鎖期間不再詢問"
+          }
+        }
+      }
+    },
+    "Passwords, codes and passkeys fill straight away while the account is open here. Once it locks — after inactivity, on sleep or when you quit — AutoFill asks again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwörter, Codes und Passkeys werden sofort ausgefüllt, solange das Konto hier geöffnet ist. Sobald es sperrt – nach Inaktivität, im Ruhezustand oder beim Beenden –, fragt das automatische Ausfüllen wieder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las contraseñas, los códigos y las claves de acceso se rellenan al instante mientras la cuenta esté abierta aquí. Cuando se bloquee (por inactividad, al dormir o al salir), el autorrelleno volverá a preguntar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mots de passe, codes et clés d'accès se remplissent aussitôt tant que le compte est ouvert ici. Dès qu’il se verrouille (inactivité, mise en veille ou fermeture), le remplissage automatique redemande."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントがここで開いている間は、パスワード、コード、パスキーがすぐに入力されます。ロックされると（無操作、スリープ、終了時）、自動入力は再び確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 계정이 여기에서 열려 있는 동안 비밀번호, 코드, 패스키가 바로 입력됩니다. 잠기면(비활성, 잠자기, 종료 시) 자동 완성이 다시 묻습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasła, kody i klucze dostępu są wypełniane od razu, dopóki konto jest tu otwarte. Gdy się zablokuje — po bezczynności, uśpieniu lub zamknięciu aplikacji — autouzupełnianie znów zapyta."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รหัสผ่าน รหัส และพาสคีย์จะถูกกรอกทันทีขณะที่บัญชีเปิดอยู่ที่นี่ เมื่อบัญชีล็อก (ไม่มีการใช้งาน พักเครื่อง หรือออกจากแอป) การป้อนอัตโนมัติจะถามอีกครั้ง"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個帳戶喺呢度開住嘅時候，密碼、驗證碼同通行密鑰會即刻填入。一鎖咗（冇操作、睡眠或者結束 App）之後，自動填寫會再問。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账户在这里保持打开时，密码、验证码和通行密钥会立即填充。账户锁定后（闲置、睡眠或退出时），自动填充会再次询问。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳號在這裡保持開啟時，密碼、驗證碼和通行密鑰會立即填入。帳號鎖定後（閒置、睡眠或結束時），自動填寫會再次詢問。"
+          }
+        }
+      }
+    },
+    "Fill passwords, verification codes and passkeys in Safari, Chrome and apps. Turn on Triwarden in System Settings › General › AutoFill & Passwords.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fülle Passwörter, Bestätigungscodes und Passkeys in Safari, Chrome und Apps aus. Aktiviere Triwarden unter Systemeinstellungen › Allgemein › Automatisch ausfüllen & Passwörter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellene contraseñas, códigos de verificación y claves de acceso en Safari, Chrome y las apps. Active Triwarden en Ajustes del Sistema › General › Autorrelleno y contraseñas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplissez les mots de passe, les codes de vérification et les clés d'accès dans Safari, Chrome et les apps. Activez Triwarden dans Réglages Système › Général › Remplissage automatique et mots de passe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari、Chrome、アプリでパスワード、確認コード、パスキーを入力します。「システム設定 › 一般 › 自動入力とパスワード」で Triwarden をオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari, Chrome 및 앱에서 비밀번호, 인증 코드, 패스키를 입력합니다. 시스템 설정 › 일반 › 자동 완성 및 비밀번호에서 Triwarden을 켜세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypełniaj hasła, kody jednorazowe i klucze dostępu w Safari, Chrome i aplikacjach. Włącz Triwarden w Ustawieniach systemowych › Ogólne › Autouzupełnianie i hasła."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กรอกรหัสผ่าน รหัสยืนยัน และพาสคีย์ใน Safari, Chrome และแอป เปิดใช้ Triwarden ในการตั้งค่าระบบ › ทั่วไป › การป้อนอัตโนมัติและรหัสผ่าน"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喺 Safari、Chrome 同 App 入面填入密碼、驗證碼同通行密鑰。請喺「系統設定 › 一般 › 自動填寫與密碼」入面開啟 Triwarden。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Safari、Chrome 和 App 中填充密码、验证码和通行密钥。请在“系统设置 › 通用 › 自动填充与密码”中打开 Triwarden。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Safari、Chrome 與 App 中填入密碼、驗證碼和通行密鑰。請在「系統設定 › 一般 › 自動填寫與密碼」中開啟 Triwarden。"
           }
         }
       }

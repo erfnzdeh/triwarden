@@ -430,20 +430,24 @@ private struct InlineTouchID: View {
 
     @Environment(\.colorScheme) private var scheme
 
+    /// Touch ID prompts inline in the sensor glyph. The Mac password (or Apple Watch) needs the system's own sheet:
+    /// the embedded view can't take a password, so binding it there would wait forever.
+    private var inline: Bool { model.quickUnlock == .touchID }
+
     var body: some View {
         let dark = scheme == .dark
         let open = hovering || prompting
         HStack(spacing: 0) {
             ZStack {
                 // The system glyph only draws during a prompt; show ours otherwise.
-                Image(systemName: "touchid").font(.system(size: 17)).foregroundStyle(.secondary)
+                Image(systemName: model.quickUnlock.symbol).font(.system(size: 17)).foregroundStyle(.secondary)
                     .opacity(prompting ? 0 : 1)
-                TouchIDGlyph(context: context).opacity(prompting ? 1 : 0)
+                if inline { TouchIDGlyph(context: context).opacity(prompting ? 1 : 0) }
             }
             .frame(width: 24, height: 24)
             .padding(.leading, 8)
 
-            Text("Touch ID to unlock").font(.system(size: 12, weight: .semibold))
+            Text("Use \(model.quickUnlock.name) to unlock").font(.system(size: 12, weight: .semibold))
                 .fixedSize()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { labelWidth = $0 }
                 .padding(.leading, 8).padding(.trailing, 10)
@@ -461,14 +465,15 @@ private struct InlineTouchID: View {
         .contentShape(.capsule)
         .onHover { h in withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { hovering = h } }
         .onTapGesture { requestManualAttempt() }
-        .help(open ? Text("Try Touch ID again") : Text("Touch ID to unlock"))
+        .help(open ? Text("Try \(model.quickUnlock.name) again") : Text("Use \(model.quickUnlock.name) to unlock"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Touch ID to unlock"))
+        .accessibilityLabel(Text("Use \(model.quickUnlock.name) to unlock"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { requestManualAttempt() }
         .onChange(of: ready, initial: true) { _, isReady in
             guard isReady else {
-                if prompting {
+                // The password sheet takes focus from this window by design; only the inline prompt is cancelled.
+                if prompting, inline {
                     retryWhenReady = true
                     context.invalidate()
                 }
@@ -477,7 +482,8 @@ private struct InlineTouchID: View {
             readyCycle += 1
             if !autoAttempted {
                 autoAttempted = true
-                requestAttempt()
+                // Touch ID waits quietly for a finger; a password sheet would cover the master-password field.
+                if inline { requestAttempt() }
             } else {
                 requestSoftRetryIfNeeded()
             }
@@ -485,6 +491,12 @@ private struct InlineTouchID: View {
         .task(id: attempt) {
             guard attempt > 0, ready else { return }
             let startedReadyCycle = readyCycle
+            guard inline else {
+                withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { prompting = true }
+                await model.unlockWithTouchID()
+                withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { prompting = false }
+                return
+            }
             // A fresh context per attempt; the embedded view shows its prompt inline.
             let fresh = LAContext()
             context = fresh
