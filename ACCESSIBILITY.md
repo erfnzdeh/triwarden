@@ -6,12 +6,18 @@ with the `accessibility` label.
 
 ## VoiceOver
 
-- The sidebar, settings, edit sheet and login form are standard SwiftUI controls, so they read with their
-  visible labels.
+- While VoiceOver or Switch Control is running, the vault list and sidebar become standard macOS lists (they
+  switch back when it stops). VoiceOver then reads the item list like Mail's message list (“table, row 1 of 231,
+  Airbnb, selected”) and follows ↑ / ↓, and reads the sidebar like Finder's, with “expanded”/“collapsed” groups.
+  The list's A–Z (or month) headings become a rotor: VO-U, then Letters or Months, lists the first item of each, and
+  Return goes there; once Letters or Months is picked, VO-⌘-↓ / VO-⌘-↑ go to the next or previous one.
+  To keep the standard lists on at other times, turn on **Settings › General › Use standard macOS lists**.
+- Settings, the edit sheet and the login form are standard SwiftUI controls, so they read with their visible labels.
 - Every icon-only button has a spoken label: favorite, edit, trash, restore, delete forever, lock,
   reveal/hide, copy *field*, generate password, remove field, clear search, retry Touch ID, open item.
-- Vault rows, Quick Search results and AutoFill rows read as one element (name, then username or site),
-  with the button trait. The selected vault row also has the selected trait.
+- Vault rows, Quick Search results and AutoFill rows read as one element (name, then username or site).
+  In the app's own drawn list a vault row has the button trait, and the selected one the selected trait; in the
+  standard list it is a table row. A sidebar row reads its name and count together (“My vault, 211”).
 - Menu bar panel rows read the same way (a code row also reads its current code), with a hint for what a
   click does (“Copies the code”). Copy Username, Copy Password, Copy code, Open Website and “Fill into *app*”
   are its actions. The status dot in the footer always reads the sync state and server.
@@ -27,7 +33,8 @@ with the `accessibility` label.
 |---|---|
 | Filter the vault list | ⌘F |
 | Find items or run commands | ⇧⌘Space |
-| Move through items | ↑ / ↓ in the item list |
+| Move through items | ↑ / ↓ in the item list (⇧ or ⌘ to select several, ⌘A for all, Esc to clear) |
+| Move through the sidebar | ↑ / ↓; → opens a group, ← closes it or goes up to the group a row is in |
 | New login / secure note / folder | ⌘N / ⇧⌘N / ⌥⌘N |
 | Edit item | ⌘E |
 | Move to Trash | ⌘⌫ |
@@ -60,10 +67,16 @@ Count badges (Watchtower) use black on orange: about **10:1**.
 
 The animated dial, secret decoding, arrival effects and shared button, chip, segmented-control and copy-feedback
 animations respect **Reduce Motion**. Shared controls use one animation policy; button press scaling is also disabled.
+The standard lists (see VoiceOver above) change without animation: rows, groups and selection switch at once.
 
 ## Known gaps
 
 - App windows, settings and the menu bar disable SwiftUI transaction animations with Reduce Motion.
   AppKit panels and system-provided animations still follow macOS behavior; a complete real-hardware walkthrough remains necessary.
-- There is no automated accessibility test yet. Checks so far are code review plus snapshot review.
-  A VoiceOver walkthrough on real hardware is tracked in the issues.
+- There is no automated accessibility test yet. Checks so far are code review, snapshot review and a
+  VoiceOver pass over the vault list and sidebar on real hardware (reading the accessibility tree and what
+  VoiceOver speaks). A full walkthrough of the other screens is tracked in the issues.
+- In the standard sidebar, collapsing a group is announced as “row 2 collapsed” without its name: SwiftUI gives a
+  disclosure group's row no name of its own. Moving onto the row reads it in full (“All Items, 231, expanded”).
+- The UI tests click through the drawn lists (`--drawn-lists`); the standard lists are checked by hand
+  (`--native-lists` shows them without VoiceOver).

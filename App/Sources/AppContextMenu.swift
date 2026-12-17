@@ -116,6 +116,15 @@ private struct ContextMenuSurface: NSViewRepresentable {
             menu.autoenablesItems = false
             menu.delegate = self
             menu.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+            // VoiceOver can't read menu items drawn as custom views, and won't press them. While it (or Switch
+            // Control) runs, build a standard menu instead: it reads and acts like any other Mac menu.
+            if AssistiveTech.shared.assistiveTechRunning {
+                for entry in entries {
+                    if entry.separatorBefore { menu.addItem(.separator()) }
+                    menu.addItem(Self.standardItem(entry, makeMenu: makeMenu))
+                }
+                return menu
+            }
             for entry in entries {
                 if entry.separatorBefore { menu.addItem(.separator()) }
                 if entry.heading {
@@ -132,6 +141,27 @@ private struct ContextMenuSurface: NSViewRepresentable {
                 menu.addItem(item)
             }
             return menu
+        }
+
+        private static func standardItem(_ entry: ActionMenuEntry, makeMenu: ([ActionMenuEntry]) -> NSMenu) -> NSMenuItem {
+            if entry.heading { return .sectionHeader(title: entry.title) }
+            let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+            item.isEnabled = entry.enabled
+            item.state = entry.checked ? .on : .off
+            if !entry.symbol.isEmpty { item.image = NSImage(systemSymbolName: entry.symbol, accessibilityDescription: nil) }
+            if let key = MenuShortcut(entry.shortcut) {
+                item.keyEquivalent = key.character
+                item.keyEquivalentModifierMask = key.modifiers
+            }
+            if !entry.children.isEmpty {
+                item.submenu = makeMenu(entry.children)
+            } else {
+                let action = MenuAction(entry.run)
+                item.representedObject = action  // the item's target is weak; this keeps it alive
+                item.target = action
+                item.action = #selector(MenuAction.run)
+            }
+            return item
         }
 
         private func open(with event: NSEvent) {
@@ -166,6 +196,32 @@ private struct ContextMenuSurface: NSViewRepresentable {
             NSColor.labelColor.withAlphaComponent(0.07).setFill()
             NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
         }
+    }
+}
+
+/// Runs a menu entry from a standard menu item. Standard items send their action once the menu has closed.
+private final class MenuAction: NSObject {
+    private let action: () -> Void
+    init(_ action: @escaping () -> Void) { self.action = action }
+    @objc func run() { action() }
+}
+
+/// A shortcut shown as text, such as "⇧⌘C", as a standard menu item's key equivalent.
+private struct MenuShortcut {
+    let character: String
+    let modifiers: NSEvent.ModifierFlags
+
+    init?(_ text: String) {
+        var modifiers: NSEvent.ModifierFlags = []
+        var rest = Substring(text)
+        let symbols: [Character: NSEvent.ModifierFlags] = ["⌃": .control, "⌥": .option, "⇧": .shift, "⌘": .command]
+        while let first = rest.first, let flag = symbols[first] { modifiers.insert(flag); rest = rest.dropFirst() }
+        let keys: [String: String] = ["⌫": "\u{8}", "⌦": "\u{7F}", "↩": "\r", "↵": "\r", "⎋": "\u{1B}", "Space": " "]
+        let key = String(rest)
+        if let mapped = keys[key] { character = mapped }
+        else if key.count == 1, !modifiers.isEmpty { character = key.lowercased() }
+        else { return nil }
+        self.modifiers = modifiers
     }
 }
 

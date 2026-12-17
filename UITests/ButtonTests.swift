@@ -12,7 +12,8 @@ final class ButtonTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-item", "2", "-appearance", "light"]
+        // The drawn item list and sidebar these tests click through, even with VoiceOver on (AssistiveTech).
+        app.launchArguments = ["--demo", "--drawn-lists", "--demo-item", "2", "-appearance", "light"]
         app.launch()
         app.activate()
         let clearSearch = app.buttons["Clear Search"].firstMatch

@@ -556,6 +556,8 @@ private struct Sidebar: View {
     /// Folders, shared vaults and shared folders that are closed (each starts open), by `SidebarEntry.key`.
     @State private var closed: Set<String> = []
     @FocusState private var focused: Bool
+    /// The row the standard list has just selected, until `section` catches up (see `listSelection`).
+    @State private var shownRow: SidebarSelection??
 
     /// How many of `items` (the vault shown) a row stands for: counted in place, not copied out.
     private static func count(_ selection: SidebarSelection, in items: [VaultItem]) -> Int {
@@ -586,9 +588,13 @@ private struct Sidebar: View {
     /// A row picked. A vault with ⌘ held joins (or leaves) the vaults shown everywhere instead of opening; opening a
     /// vault the filter hides shows it again.
     private func pick(_ new: SidebarSelection) {
+        pick(new, command: NSEvent.modifierFlags.contains(.command))
+    }
+
+    private func pick(_ new: SidebarSelection, command: Bool) {
         focused = true // the arrow keys carry on from the row clicked
         if let key = new.vaultKey {
-            if NSEvent.modifierFlags.contains(.command) {
+            if command {
                 withAnimation(.snappy(duration: 0.25)) { model.toggleVault(key) }
                 return
             }
@@ -687,6 +693,24 @@ private struct Sidebar: View {
         // The vault shown, worked out once for every row's count (with a vault filter on, it's a filtered copy).
         let items = model.vaultItems
         let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
+        Group {
+            // VoiceOver or Switch Control running (or the user's choice): a standard source list. See AssistiveTech.
+            if AssistiveTech.shared.prefersNativeLists {
+                nativeList(folders: folders, items: items, count: count)
+            } else {
+                drawnList(folders: folders, items: items, count: count)
+            }
+        }
+        .thinScroller() // the app's slim scroller, not the system's wide track
+        .environment(\.sidebarCurrent, section)
+        // Switching accounts or vaults: sections and counts move rather than jump.
+        .animation(.snappy(duration: 0.3), value: model.focusedAccountID)
+        .animation(.snappy(duration: 0.3), value: model.vaultFilter)
+        .safeAreaInset(edge: .bottom) { SidebarAccountCard().padding(10) }
+    }
+
+    /// The app's own sidebar: groups fold like an accordion (SidebarAccordion.swift).
+    private func drawnList(folders: [FolderNode], items: [VaultItem], count: @escaping (SidebarSelection) -> Int) -> some View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: SidebarRow<EmptyView>.gap) {
@@ -755,12 +779,87 @@ private struct Sidebar: View {
             .onKeyPress(.space) { toggle() }
             .onKeyPress(.return) { toggle() }
         }
-        .thinScroller() // the app's slim scroller, not the system's wide track
-        .environment(\.sidebarCurrent, section)
-        // Switching accounts or vaults: sections and counts move rather than jump.
-        .animation(.snappy(duration: 0.3), value: model.focusedAccountID)
-        .animation(.snappy(duration: 0.3), value: model.vaultFilter)
-        .safeAreaInset(edge: .bottom) { SidebarAccountCard().padding(10) }
+    }
+
+    // MARK: Standard list
+
+    /// The standard list's selection; picking a row goes through `pick`. The table selects (or, on ⌘-click,
+    /// deselects) a row before anything else hears of it, so when that doesn't open a page (⌘ added or removed a
+    /// vault, or nothing is left selected) the row is set back to the page that's showing.
+    private var listSelection: Binding<SidebarSelection?> {
+        Binding(get: { shownRow ?? section }, set: { new in
+            shownRow = new
+            if let new { pick(new) }
+            Task { @MainActor in shownRow = nil } // back to `section`, whichever it is now
+        })
+    }
+
+    private func nativeRow(_ s: VaultSection, in items: [VaultItem]) -> some View {
+        SidebarLabel(s.title, symbol: s.symbol, tag: .section(s), count: Self.count(.section(s), in: items))
+            .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
+            .sidebarContextMenu(model.sidebarActions(for: .section(s)), selection: .section(s))
+            .sidebarCommandClick(SidebarSelection.section(s))
+            .tag(SidebarSelection.section(s))
+    }
+
+    private func nativeTool(_ title: LocalizedStringKey, symbol: String, _ destination: SidebarSelection, count: Int? = nil) -> some View {
+        SidebarLabel(title, symbol: symbol, tag: destination, count: count)
+            .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
+            .sidebarContextMenu(model.sidebarActions(for: destination), selection: destination)
+            .sidebarCommandClick(destination)
+            .tag(destination)
+    }
+
+    /// A standard source list, which VoiceOver reads like Finder's sidebar ("outline", each row with its place,
+    /// "collapsed"/"expanded" groups); ↑/↓ move and →/← open and close a group, as there. `SidebarCalmSelection`
+    /// gives it the quiet pill Settings has. The same rows, sections and groups as the drawn sidebar.
+    private func nativeList(folders: [FolderNode], items: [VaultItem], count: @escaping (SidebarSelection) -> Int) -> some View {
+        List(selection: listSelection) {
+            Section("Items") {
+                DisclosureGroup(isExpanded: $typesExpanded) {
+                    ForEach(VaultSection.underAll.filter { model.showsNavigation(.section($0)) }, id: \.self) { nativeRow($0, in: items) }
+                } label: {
+                    nativeRow(.all, in: items)
+                }
+            }
+            if !model.visibleOrganizations.isEmpty {
+                Section("Vaults") {
+                    nativeTool("My vault", symbol: "person", .myVault, count: count(.myVault))
+                        .opacity(model.vaultShown(AppModel.VaultFilter.personalKey) ? 1 : 0.45)
+                    ForEach(model.visibleOrganizations) { org in
+                        NativeSharedVaultRow(org: org, count: count, open: open)
+                    }
+                }
+            }
+            Section("Utilities") {
+                nativeTool("Send", symbol: "paperplane", .sends, count: model.sends.count)
+                nativeTool("One-Time Codes", symbol: "clock.badge.checkmark", .codes,
+                           count: items.count(where: { !$0.isDeleted && !$0.isArchived && $0.totp != nil }))
+                nativeTool("Generator", symbol: "dice", .generator)
+                if model.showsAPIKeyTools { nativeTool("Secrets", symbol: "terminal", .toolLaunches) }
+                nativeTool("Access", symbol: "checkmark.shield", .access)
+                nativeTool("Watchtower", symbol: "checkmark.shield", .watchtower, count: model.watchtowerIssueCount)
+            }
+            Section("Manage") {
+                if folders.isEmpty {
+                    nativeTool("My Folders", symbol: "folder", .folders)
+                } else {
+                    DisclosureGroup(isExpanded: $foldersExpanded) {
+                        ForEach(folders) { NativeFolderRow(node: $0, count: count, open: open) }
+                    } label: {
+                        nativeTool("My Folders", symbol: "folder", .folders)
+                    }
+                }
+                nativeRow(.archive, in: items)
+                nativeRow(.trash, in: items)
+            }
+        }
+        .listStyle(.sidebar)
+        .modifier(NoListAnimation())
+        .environment(\.sidebarCommandPick) { pick($0, command: true) }
+        .background(SidebarCalmSelection())
+        .scrollContentBackground(.hidden)
+        .accessibilityIdentifier("sidebar")
     }
 }
 
@@ -1220,6 +1319,102 @@ private struct FolderRow: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// A shared vault in the standard sidebar, with its shared folders under it.
+private struct NativeSharedVaultRow: View {
+    @Environment(AppModel.self) private var model
+    let org: Grouping
+    let count: (SidebarSelection) -> Int
+    let open: (String) -> Binding<Bool>
+
+    var body: some View {
+        let tree = FolderNode.tree(org.children)
+        let destination = SidebarSelection.organization(org.id)
+        let label = SidebarLabel(verbatim: org.name, symbol: "building.2", tag: destination, count: count(destination))
+            .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
+            .sidebarContextMenu(model.sidebarActions(for: destination, name: org.name, organization: org), selection: destination)
+            .opacity(model.vaultShown(org.id) ? 1 : 0.45)
+            .sidebarCommandClick(destination)
+            .tag(destination)
+        if tree.isEmpty {
+            label
+        } else {
+            DisclosureGroup(isExpanded: open("org:" + org.id)) {
+                ForEach(tree) { NativeSharedFolderRow(node: $0, org: org, count: count, open: open) }
+            } label: { label }
+        }
+    }
+}
+
+/// A shared folder in the standard sidebar. A level that's only part of others' names can't be selected.
+private struct NativeSharedFolderRow: View {
+    @Environment(AppModel.self) private var model
+    let node: FolderNode
+    let org: Grouping
+    let count: (SidebarSelection) -> Int
+    let open: (String) -> Binding<Bool>
+
+    @ViewBuilder private var label: some View {
+        if let id = node.folderIds.first {
+            let destination = SidebarSelection.collection(id)
+            SidebarLabel(verbatim: node.name, symbol: "rectangle.stack", tag: destination, count: count(destination))
+                .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
+                .sidebarContextMenu(model.sidebarActions(for: destination, name: node.name, organization: org,
+                                                         collection: org.children.first { $0.id == id }), selection: destination)
+                .sidebarCommandClick(destination)
+                .tag(destination)
+        } else {
+            SidebarLabel(verbatim: node.name, symbol: "rectangle.stack")
+                .accessibilityElement(children: .combine)
+                .selectionDisabled()
+        }
+    }
+
+    var body: some View {
+        if node.children.isEmpty {
+            label
+        } else {
+            DisclosureGroup(isExpanded: open("collection:\(org.id):\(node.path)")) {
+                ForEach(node.children) { NativeSharedFolderRow(node: $0, org: org, count: count, open: open) }
+            } label: { label }
+        }
+    }
+}
+
+/// One of your folders in the standard sidebar; items dropped on a real folder move into it.
+private struct NativeFolderRow: View {
+    @Environment(AppModel.self) private var model
+    let node: FolderNode
+    let count: (SidebarSelection) -> Int
+    let open: (String) -> Binding<Bool>
+    @State private var targeted = false
+
+    private var label: some View {
+        let destination = SidebarSelection.folder(node.path)
+        return SidebarLabel(verbatim: node.name, symbol: node.folderIds.isEmpty ? "folder.badge.questionmark" : "folder",
+                            tag: destination, count: count(destination))
+            .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
+            .sidebarContextMenu(model.sidebarActions(for: destination), selection: destination)
+            .background(targeted ? Color.brand.opacity(0.18) : .clear, in: .rect(cornerRadius: 8, style: .continuous))
+            .dropDestination(for: String.self) { ids, _ in
+                guard !node.folderIds.isEmpty else { return false }
+                Task { await model.move(itemIDs: ids, toFolderIn: node.folderIds) }
+                return true
+            } isTargeted: { targeted = $0 }
+            .sidebarCommandClick(destination)
+            .tag(destination)
+    }
+
+    var body: some View {
+        if node.children.isEmpty {
+            label
+        } else {
+            DisclosureGroup(isExpanded: open("folder:" + node.path)) {
+                ForEach(node.children) { NativeFolderRow(node: $0, count: count, open: open) }
+            } label: { label }
         }
     }
 }
@@ -2387,6 +2582,224 @@ private struct SectionHeader: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The standard sidebar's ⌘-click: a vault joins or leaves the vaults shown; any other row just opens.
+    @Entry var sidebarCommandPick: (SidebarSelection) -> Void = { _ in }
+}
+
+private extension View {
+    /// Takes a ⌘-click on a standard sidebar row before the table does: the table would deselect the row (or pick
+    /// it), leaving the sidebar and the page out of step.
+    func sidebarCommandClick(_ destination: SidebarSelection) -> some View {
+        modifier(SidebarCommandClick(destination: destination))
+    }
+}
+
+private struct SidebarCommandClick: ViewModifier {
+    let destination: SidebarSelection
+    @Environment(\.sidebarCommandPick) private var commandPick
+
+    func body(content: Content) -> some View {
+        content.background(CommandClickCatcher { commandPick(destination) })
+    }
+}
+
+/// Catches a ⌘-click inside its row before the table gets it. A gesture on the row never saw one: the table takes the
+/// mouse first, and a one-selection table ignores ⌘ on a row that isn't selected (or deselects the one that is).
+private struct CommandClickCatcher: NSViewRepresentable {
+    let action: () -> Void
+
+    func makeNSView(context: Context) -> Catcher { Catcher() }
+    func updateNSView(_ view: Catcher, context: Context) { view.action = action }
+    static func dismantleNSView(_ view: Catcher, coordinator: ()) { view.stop() }
+
+    final class Catcher: NSView {
+        var action: () -> Void = {}
+        private var monitor: Any?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil } // clicks go on to the row as before
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+                guard let self, event.window === self.window, event.modifierFlags.contains(.command),
+                      !event.modifierFlags.contains(.shift), !self.isHiddenOrHasHiddenAncestor,
+                      self.visibleRect.contains(self.convert(event.locationInWindow, from: nil)) else { return event }
+                if event.type == .leftMouseDown { self.action() }
+                return nil // the table never sees it, so its selection stays as it was
+            }
+        }
+
+        func stop() {
+            if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+        }
+    }
+}
+
+/// The standard lists change without animation: rows, groups and selection switch at once, as in Finder with
+/// reduced motion. (The app's motion belongs to the drawn lists.)
+private struct NoListAnimation: ViewModifier {
+    func body(content: Content) -> some View {
+        content.transaction { transaction in
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
+    }
+}
+
+/// Sits in each standard-table row's background and turns off the AppKit table's own selection fill and background,
+/// so the row's card shows the selection (as in the drawn list) while VoiceOver still hears a native table.
+private struct TableChrome: NSViewRepresentable {
+    /// The item list's Letters/Months rotor, set on the table (nil for tables without one).
+    var rotor: TableRotor.Marks? = nil
+
+    final class Probe: NSView {
+        var rotor: TableRotor.Marks?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let table else { return }
+            if table.selectionHighlightStyle != .none { table.selectionHighlightStyle = .none }
+            if table.backgroundColor != .clear { table.backgroundColor = .clear }
+            install()
+        }
+
+        private var table: NSTableView? {
+            var view = superview
+            while let current = view, !(current is NSTableView) { view = current.superview }
+            return view as? NSTableView
+        }
+
+        func install() {
+            guard let rotor, let table else { return }
+            TableRotor.install(rotor, on: table)
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ nsView: Probe, context: Context) {
+        nsView.rotor = rotor
+        nsView.install()
+    }
+}
+
+/// VoiceOver's Letters/Months rotor for the standard item list, made with AppKit's rotor rather than SwiftUI's.
+/// SwiftUI's entries point at row views, and a table only builds the rows on screen, so VoiceOver found nothing to go
+/// to (the rotor menu said "No items"). An AppKit rotor answers each step itself and can hand VoiceOver any row.
+/// Going through the rotor moves VoiceOver only; the selection stays until the user picks a row.
+@MainActor
+final class TableRotor: NSObject, NSAccessibilityCustomRotorItemSearchDelegate {
+    struct Marks: Equatable {
+        var name: String
+        /// Each section's title and the row its first item is on, in row order.
+        var starts: [(title: String, row: Int)]
+
+        static func == (a: Marks, b: Marks) -> Bool {
+            a.name == b.name && a.starts.elementsEqual(b.starts) { $0.title == $1.title && $0.row == $1.row }
+        }
+    }
+
+    private weak var table: NSTableView?
+    private var marks: Marks
+    private var rotor: NSAccessibilityCustomRotor?
+    /// The row each element this rotor handed VoiceOver stands for, holding the element so its identity isn't reused.
+    /// Kept until the list changes.
+    private var handedOut: [ObjectIdentifier: (element: AnyObject, row: Int)] = [:]
+    private static var installed: [ObjectIdentifier: TableRotor] = [:]
+
+    private init(table: NSTableView, marks: Marks) {
+        self.table = table
+        self.marks = marks
+    }
+
+    static func install(_ marks: Marks, on table: NSTableView) {
+        let key = ObjectIdentifier(table)
+        if let existing = installed[key], existing.table === table {
+            guard existing.marks != marks else { return }
+            existing.marks = marks
+            existing.handedOut = [:]
+            existing.rotor?.label = marks.name
+            return
+        }
+        installed = installed.filter { $0.value.table != nil }
+        let delegate = TableRotor(table: table, marks: marks)
+        let rotor = NSAccessibilityCustomRotor(label: marks.name, itemSearchDelegate: delegate)
+        delegate.rotor = rotor
+        installed[key] = delegate
+        table.setAccessibilityCustomRotors([rotor])
+    }
+
+    nonisolated func rotor(_ rotor: NSAccessibilityCustomRotor,
+                           resultFor search: NSAccessibilityCustomRotor.SearchParameters) -> NSAccessibilityCustomRotor.ItemResult? {
+        // VoiceOver asks on the main thread; the parameters and the result are plain AppKit objects used right here.
+        nonisolated(unsafe) let search = search
+        nonisolated(unsafe) var found: NSAccessibilityCustomRotor.ItemResult?
+        MainActor.assumeIsolated { found = result(for: search) }
+        return found
+    }
+
+    /// An accessibility property of an element AppKit hands over as a plain object, nil when it doesn't have one
+    /// (asking anyway would throw, and AppKit would drop the whole rotor answer).
+    private static func accessibility(_ element: AnyObject, _ property: String) -> Any? {
+        guard let object = element as? NSObject, object.responds(to: NSSelectorFromString(property)) else { return nil }
+        return object.value(forKey: property)
+    }
+
+    /// The table row `element` is, if it's one.
+    private func row(of element: AnyObject, in rows: NSArray) -> Int? {
+        if let row = handedOut[ObjectIdentifier(element)]?.row { return row } // one this rotor gave VoiceOver
+        let index = rows.indexOfObjectIdentical(to: element)
+        if index != NSNotFound { return index }
+        // The table hands out fresh row elements, so the one VoiceOver is on may not be in `rows`.
+        if (Self.accessibility(element, "accessibilityRole") as? String) == NSAccessibility.Role.row.rawValue,
+           let row = Self.accessibility(element, "accessibilityIndex") as? Int, row >= 0, row < rows.count { return row }
+        if let view = element as? NSView, let table, view.isDescendant(of: table), view !== table, table.row(for: view) >= 0 {
+            return table.row(for: view)
+        }
+        // After a VO-⌘-↑/↓ jump VoiceOver is on the row's cell, which AppKit stands in for with a placeholder (its
+        // NSTableViewCellMockElement) that has no parent or frame but knows its table and row.
+        if let table, (Self.accessibility(element, "tableView") as AnyObject?) === table,
+           let row = Self.accessibility(element, "row") as? Int, row >= 0, row < rows.count { return row }
+        return nil
+    }
+
+    private func result(for search: NSAccessibilityCustomRotor.SearchParameters) -> NSAccessibilityCustomRotor.ItemResult? {
+        guard let table else { return nil }
+        var starts = marks.starts
+        let filter = search.filterString.trimmingCharacters(in: .whitespaces)
+        if !filter.isEmpty { starts = starts.filter { $0.title.localizedCaseInsensitiveContains(filter) } }
+        let forward = search.searchDirection == .next
+        // The table's rows as VoiceOver sees them: one for every row, also those not built yet (off screen). They're
+        // AppKit's own row elements (NSOutlineRow), which don't declare NSAccessibilityElementProtocol in Swift, so
+        // keep them as plain objects: indexing a Swift [NSAccessibilityElementProtocol] of them traps.
+        let rows = table.accessibilityRows() as NSArray? ?? []
+        // Where VoiceOver is now: the row of the element it's on, else the selected row (arrowing through the table
+        // selects), else before the first / after the last row.
+        var current: Int?
+        // Opening the VO-U menu and the first VO-⌘-↑/↓ name the table itself as where they start, not a row.
+        let target = (search.currentItem?.targetElement as AnyObject?).flatMap { $0 === table ? nil : $0 }
+        // VoiceOver may be on the row or on something inside it (its cell): walk up to the row.
+        var element = target
+        for _ in 0..<6 where current == nil {
+            guard let candidate = element, candidate !== table else { break }
+            current = row(of: candidate, in: rows)
+            element = Self.accessibility(candidate, "accessibilityParent") as AnyObject?
+        }
+        if current == nil, table.selectedRow >= 0 { current = table.selectedRow }
+        let from = current ?? (forward ? -1 : Int.max)
+        guard let mark = forward ? starts.first(where: { $0.row > from }) : starts.last(where: { $0.row < from }),
+              mark.row < rows.count else { return nil }
+        // Objective-C only keeps the object; an @objc protocol existential is the bare object pointer.
+        let row = unsafeBitCast(rows.object(at: mark.row) as AnyObject, to: NSAccessibilityElementProtocol.self)
+        handedOut[ObjectIdentifier(row)] = (row, mark.row)
+        let result = NSAccessibilityCustomRotor.ItemResult(targetElement: row)
+        result.customLabel = mark.title
+        return result
+    }
+}
+
 private struct ItemColumn: View {
     let items: [VaultItem]
     /// The Trash: a note on when its items go for good.
@@ -2404,6 +2817,16 @@ private struct ItemColumn: View {
 
     private func picked(_ item: VaultItem) -> Bool {
         model.multiSelection.isEmpty ? item.id == selection : model.multiSelection.contains(item.id)
+    }
+
+    /// Drops picked items that are no longer listed. One left is no longer a multi-selection: it becomes the item
+    /// that's open, as it would after ⌘-clicking the others away.
+    private func keepListedPicks(_ shown: [VaultItem.ID]) {
+        guard !model.multiSelection.isEmpty else { return }
+        let kept = model.multiSelection.intersection(shown)
+        guard kept != model.multiSelection else { return }
+        withAnimation(.snappy(duration: 0.2)) { model.multiSelection = kept.count > 1 ? kept : [] }
+        if kept.count == 1, let only = kept.first { selection = only }
     }
 
     /// A click: plain selects one; ⌘ adds or removes; ⇧ extends from the selected item in list order.
@@ -2429,6 +2852,107 @@ private struct ItemColumn: View {
         let next = items[min(max(current + delta, 0), items.count - 1)].id
         selection = next
         proxy.scrollTo(next)
+    }
+
+    /// The app's own list: rows slip out when trashed, and another section crossfades in.
+    private func drawnList(_ order: ItemSort) -> some View {
+        ScrollViewReader { proxy in
+        ScrollView {
+            LazyVStack(spacing: 6) {
+                // A–Z (then #) by title, or by month by date. One flat run, headers in line with the rows: with a
+                // ForEach per section, a row whose item moved to another section (renamed "Arm…" → "Oracle…")
+                // kept drawing its old self.
+                ForEach(ListLine.lines(ItemSort.sections(items, by: order))) { line in
+                    switch line {
+                    case .header(let title):
+                        SectionHeader(title: title)
+                    case .item(let item):
+                        ItemRow(item: item, isSelected: picked(item), highlight: query)
+                            .modifier(ArrivalPop(arrived: model.arrivedID == item.id))
+                            .onTapGesture { click(item, ordered: items) } // the sections run in the list's own order
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(item.id == selection ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityAction { selection = item.id }
+                            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+                            .appContextMenu(model.itemContextActions(item))
+                            // Trashed, archived or deleted: the row slips out; restored ones fade back in.
+                            .transition(.asymmetric(insertion: .opacity,
+                                                    removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .move(edge: .leading))))
+                    }
+                }
+            }
+            .padding(6)
+            .id(listID) // another section: only the rows crossfade; the panel, filter and sort stay
+            .transition(.opacity)
+        }
+        // ↑/↓ move the selection; the filter field hands focus here with ↓ too.
+        .focusable()
+        .focused($listFocused)
+        .focusEffectDisabled()
+        .onKeyPress(.downArrow) { step(1, proxy); return .handled }
+        .onKeyPress(.upArrow) { step(-1, proxy); return .handled }
+        .onKeyPress(.escape) {
+            guard !model.multiSelection.isEmpty else { return .ignored }
+            withAnimation(.snappy(duration: 0.2)) { model.multiSelection = [] }
+            return .handled
+        }
+        .onKeyPress(characters: ["a"], phases: .down) { press in
+            guard press.modifiers.contains(.command), items.count > 1 else { return .ignored }
+            withAnimation(.snappy(duration: 0.2)) { model.multiSelection = Set(items.map(\.id)) }
+            return .handled
+        }
+        }
+    }
+
+    /// The table's selection: one item is `selection` (the detail pane shows it); several are the multi-selection.
+    /// Clicking, ⌘/⇧-clicking, the arrow keys, Home/End, Page Up/Down and ⌘A all come from the table.
+    private var tableSelection: Binding<Set<VaultItem.ID>> {
+        Binding {
+            model.multiSelection.isEmpty ? Set(selection.map { [$0] } ?? []) : model.multiSelection
+        } set: { picked in
+            if picked.count > 1 {
+                model.multiSelection = picked
+            } else if let only = picked.first {
+                if !model.multiSelection.isEmpty { model.multiSelection = [] }
+                selection = only
+            } // a click on empty space keeps the item that's open
+        }
+    }
+
+    /// A standard table, which VoiceOver reads like Mail's message list: "table", then each item as the arrow keys
+    /// select it. The rows still draw their own selected card (`TableChrome`).
+    private func nativeList(_ order: ItemSort) -> some View {
+        // Only items, no header rows: VoiceOver counts every row of the table, so with the A–Z (or month) headers in
+        // it, Airbnb would be "row 2 of 257" for 231 items. The headers are a rotor instead (VO-U, or VO-⌘-↑/↓), see `TableRotor`.
+        let rows = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, $0) })
+        let starts = ItemSort.sections(items, by: order).compactMap { section in
+            section.items.first.flatMap { rows[$0.id] }.map { (title: section.title, row: $0) }
+        }.sorted { $0.row < $1.row }
+        let rotor = TableRotor.Marks(name: order == .title ? String(localized: "Letters") : String(localized: "Months"),
+                                     starts: starts)
+        return List(selection: tableSelection) {
+            ForEach(items) { item in
+                ItemRow(item: item, isSelected: picked(item), highlight: query)
+                    .accessibilityElement(children: .combine)
+                    .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+                    .appContextMenu(model.itemContextActions(item))
+                    .listRowInsets(EdgeInsets(top: 3, leading: 6, bottom: 3, trailing: 6))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(TableChrome(rotor: rotor))
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 1)
+        .id(listID) // another section starts at the top
+        .modifier(NoListAnimation())
+        // ↑/↓ come from the table; the filter field hands focus here with ↓ too.
+        .focused($listFocused)
+        .onKeyPress(.escape) {
+            guard !model.multiSelection.isEmpty else { return .ignored }
+            withAnimation(.snappy(duration: 0.2)) { model.multiSelection = [] }
+            return .handled
+        }
     }
 
     var body: some View {
@@ -2475,51 +2999,19 @@ private struct ItemColumn: View {
 
             if isTrash, !items.isEmpty { TrashNotice(items: items) }
 
-            ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 6) {
-                    // A–Z (then #) by title, or by month by date. One flat run, headers in line with the rows: with a
-                    // ForEach per section, a row whose item moved to another section (renamed "Arm…" → "Oracle…")
-                    // kept drawing its old self.
-                    ForEach(ListLine.lines(ItemSort.sections(items, by: order))) { line in
-                        switch line {
-                        case .header(let title):
-                            SectionHeader(title: title)
-                        case .item(let item):
-                            ItemRow(item: item, isSelected: picked(item), highlight: query)
-                                .modifier(ArrivalPop(arrived: model.arrivedID == item.id))
-                                .onTapGesture { click(item, ordered: items) } // the sections run in the list's own order
-                                .accessibilityElement(children: .combine)
-                                .accessibilityAddTraits(item.id == selection ? [.isButton, .isSelected] : .isButton)
-                                .accessibilityAction { selection = item.id }
-                                .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
-                                .appContextMenu(model.itemContextActions(item))
-                                // Trashed, archived or deleted: the row slips out; restored ones fade back in.
-                                .transition(.asymmetric(insertion: .opacity,
-                                                        removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .move(edge: .leading))))
-                        }
+            Group {
+                // VoiceOver or Switch Control running (or the user's choice): a standard table. See AssistiveTech.
+                if AssistiveTech.shared.prefersNativeLists { nativeList(order) } else { drawnList(order) }
+            }
+            .onChange(of: AssistiveTech.shared.prefersNativeLists) {
+                // The list was swapped: if the keyboard focus went with the old one (it fell back to the window),
+                // hand it to the new one. Focus elsewhere, in a field say, stays put. (Not tracked as it changes:
+                // an onChange on the focus redrew the column mid-keystroke and broke the command palette.)
+                Task { @MainActor in
+                    if let window = NSApp.keyWindow, window.firstResponder == nil || window.firstResponder === window {
+                        listFocused = true
                     }
                 }
-                .padding(6)
-                .id(listID) // another section: only the rows crossfade; the panel, filter and sort stay
-                .transition(.opacity)
-            }
-            // ↑/↓ move the selection; the filter field hands focus here with ↓ too.
-            .focusable()
-            .focused($listFocused)
-            .focusEffectDisabled()
-            .onKeyPress(.downArrow) { step(1, proxy); return .handled }
-            .onKeyPress(.upArrow) { step(-1, proxy); return .handled }
-            .onKeyPress(.escape) {
-                guard !model.multiSelection.isEmpty else { return .ignored }
-                withAnimation(.snappy(duration: 0.2)) { model.multiSelection = [] }
-                return .handled
-            }
-            .onKeyPress(characters: ["a"], phases: .down) { press in
-                guard press.modifiers.contains(.command), items.count > 1 else { return .ignored }
-                withAnimation(.snappy(duration: 0.2)) { model.multiSelection = Set(items.map(\.id)) }
-                return .handled
-            }
             }
             .thinScroller() // the app's slim scroller: on hover and while scrolling
             .background(Color.panel, in: .rect(cornerRadius: 18, style: .continuous))
@@ -2556,6 +3048,14 @@ private struct ItemColumn: View {
         .animation(.snappy(duration: 0.25), value: model.hasSearchFilters)
         .onChange(of: model.hasSearchFilters) { _, on in if on { SearchFiltersTip().invalidate(reason: .actionPerformed) } }
         .onChange(of: items.isEmpty, initial: true) { _, empty in if !empty { Bench.markAfterCommit("vault-ready") } }
+        // The multi-selection only ever holds items on screen, so an action on it (the selection bar, a shortcut)
+        // can't reach items that are no longer listed. Another section or vault starts afresh, like Mail and Finder;
+        // a search, filter or trashed item keeps the picked items that are still listed.
+        .onChange(of: listID) { if !model.multiSelection.isEmpty { model.multiSelection = [] } }
+        .onChange(of: items.map(\.id), initial: true) { _, shown in keepListedPicks(shown) } // also on coming back
+        // Leaving the list for another page (Generator, Send…) drops it too: the Item menu's ⌘⌫ mustn't reach items
+        // that aren't on screen.
+        .onDisappear { if !model.multiSelection.isEmpty { model.multiSelection = [] } }
         // ⌘F, also when the list has only just appeared for it.
         .onChange(of: model.wantsSearchFocus, initial: true) { _, wants in
             guard wants else { return }

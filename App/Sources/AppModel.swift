@@ -2035,6 +2035,12 @@ final class AppModel {
     /// Moves items into a folder. A folder belongs to one account, so only that account's items move.
     func move(itemIDs: [String], toFolderIn folderIds: [String]) async {
         guard allowMutation(itemIDs) else { return }
+        // `--demo` / previews have no server: move the items here, as Trash and Archive do.
+        if sessions.isEmpty, previewUnlocked {
+            guard let folder = folders.first(where: { folderIds.contains($0.id) }) else { return }
+            for id in itemIDs { optimistic(id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            return
+        }
         var moved: [VaultItem] = []
         for id in itemIDs {
             guard let item = items.first(where: { $0.id == id }), let session = session(for: item),

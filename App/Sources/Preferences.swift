@@ -35,6 +35,7 @@ enum Pref {
     static let timeoutAction = "timeoutAction"           // after inactivity: "lock" or "logOut" (accounts may override)
     static let showMenuBar = "showMenuBar"               // the menu bar icon and its panel
     static let closeToMenuBar = "closeToMenuBar"         // closing the window leaves the Dock; Triwarden waits in the menu bar
+    static let systemLists = "useSystemLists"           // the vault window's item list and sidebar as standard macOS lists
     /// Opt-in: ask the front browser for its tab address (Automation). A new key, so it stays off until chosen.
     static let matchFrontTab = "matchFrontTab"
     /// The menu bar and palette reminder was dismissed. Turning the feature off sets this too, so it does not return.

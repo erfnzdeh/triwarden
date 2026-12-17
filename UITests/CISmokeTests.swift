@@ -28,7 +28,7 @@ final class CISmokeTests: XCTestCase {
     /// `apiKeyTools`: the API-key pages and menu items, which start hidden for new users.
     private func launchDemo(apiKeyTools: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        app.launchArguments = ["--demo", "--drawn-lists", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                "-ApplePersistenceIgnoreState", "YES"] + (apiKeyTools ? ["--show-api-key-tools"] : [])
         app.launch()
         app.activate()

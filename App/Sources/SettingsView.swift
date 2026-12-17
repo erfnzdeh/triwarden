@@ -390,7 +390,7 @@ private struct GeneralSettings: View {
                     Text("Works with Safari and supported Chromium browsers (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium, and Chromium). Firefox and Zen cannot share their front tab address with other apps, so use the browser extension there.")
                     Text("Turning this on does not grant access by itself. The next time the menu bar or command palette opens over a browser, macOS asks to let Triwarden control that browser. The system says this Automation permission can reach documents and data and perform actions there. That describes the permission, which is broader than this request. Triwarden asks one question: the address of the front tab. Each browser asks once. Don't Allow leaves the rest of Triwarden working; that browser's tab is not matched. Turning this off stops the question. To remove a permission already given, use System Settings › Privacy & Security › Automation.")
                 }
-                .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
@@ -445,6 +445,15 @@ private struct GeneralSettings: View {
                     }))
             } footer: {
                 Text("Icons come from your own server (or Bitwarden for bitwarden.com accounts), so no one else learns which sites you use. Cached icons are encrypted.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                Toggle("Use standard macOS lists", isOn: Binding(
+                    get: { AssistiveTech.shared.systemListsOn },
+                    set: { AssistiveTech.shared.systemListsOn = $0 }))
+            } footer: {
+                Text("Shows the item list and sidebar the way Mail and Finder do. They turn on by themselves while VoiceOver or Switch Control is running. Groups open with the standard arrow and some animations are simpler.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 

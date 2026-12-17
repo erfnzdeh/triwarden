@@ -151097,6 +151097,326 @@
         }
       }
     },
+    "Use standard macOS lists": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 標準のリストを使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 macOS 标准列表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 macOS 標準列表"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 macOS 標準列表"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 표준 목록 사용"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser les listes standard de macOS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar las listas estándar de macOS"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้รายการมาตรฐานของ macOS"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardlisten von macOS verwenden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Używaj standardowych list macOS"
+          }
+        }
+      }
+    },
+    "Shows the item list and sidebar the way Mail and Finder do. They turn on by themselves while VoiceOver or Switch Control is running. Groups open with the standard arrow and some animations are simpler.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目リストとサイドバーをメールや Finder と同じ形式で表示します。VoiceOver またはスイッチコントロールの実行中は自動でオンになります。グループは標準の矢印で開き、一部のアニメーションは簡素になります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让项目列表和边栏以“邮件”和“访达”的方式显示。VoiceOver 或切换控制运行时会自动开启。分组用标准箭头展开，部分动画会更简单。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓項目列表和側邊欄以「郵件」和 Finder 的方式顯示。VoiceOver 或切換控制執行時會自動開啟。分組用標準箭頭展開，部分動畫會比較簡單。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓項目列表和側邊欄以「郵件」和 Finder 的方式顯示。VoiceOver 或切換控制執行時會自動開啟。分組用標準箭頭展開，部分動畫會比較簡單。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목 목록과 사이드바를 Mail과 Finder처럼 표시합니다. VoiceOver 또는 스위치 제어가 실행 중이면 자동으로 켜집니다. 그룹은 표준 화살표로 열리며 일부 애니메이션은 단순해집니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche la liste des éléments et la barre latérale comme Mail et le Finder. S’active tout seul quand VoiceOver ou le Contrôle de sélection fonctionne. Les groupes s’ouvrent avec la flèche standard et certaines animations sont plus simples."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra la lista de elementos y la barra lateral como Mail y el Finder. Se activa solo mientras VoiceOver o el Control por botón estén en marcha. Los grupos se abren con la flecha estándar y algunas animaciones son más sencillas."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แสดงรายการและแถบด้านข้างแบบเดียวกับเมลและ Finder จะเปิดเองขณะที่ VoiceOver หรือการควบคุมด้วยสวิตช์ทำงาน กลุ่มจะเปิดด้วยลูกศรมาตรฐาน และภาพเคลื่อนไหวบางส่วนจะเรียบง่ายขึ้น"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Objektliste und die Seitenleiste wie Mail und der Finder. Schaltet sich von selbst ein, solange VoiceOver oder die Schaltersteuerung läuft. Gruppen öffnen sich mit dem Standardpfeil, und einige Animationen sind schlichter."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuje listę elementów i pasek boczny tak jak Mail i Finder. Włącza się samo, gdy działa VoiceOver lub Sterowanie przełącznikami. Grupy otwierają się standardową strzałką, a niektóre animacje są prostsze."
+          }
+        }
+      }
+    },
+    "Months": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月份"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月份"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mois"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meses"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เดือน"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monate"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miesiące"
+          }
+        }
+      }
+    },
+    "Archive %lld Items": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件をアーカイブ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "归档 %lld 个项目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "封存 %lld 個項目"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "封存 %lld 個項目"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목 %lld개 아카이브"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiver %lld éléments"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivar %lld elementos"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เก็บถาวร %lld รายการ"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Einträge archivieren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiwizuj elementy (%lld)"
+          }
+        }
+      }
+    },
+    "Move %lld Items to Trash…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件をゴミ箱に入れる…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %lld 个项目移到废纸篓…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %lld 個項目移到垃圾桶…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %lld 個項目移去垃圾桶…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목 %lld개를 휴지통으로 이동…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer %lld éléments vers la corbeille…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover %lld elementos a la papelera…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ย้าย %lld รายการไปยังถังขยะ…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Einträge in Papierkorb verschieben…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przenieś elementy (%lld) do kosza…"
+          }
+        }
+      }
+    },
     "Use %@ to unlock": {
       "localizations": {
         "ja": {
