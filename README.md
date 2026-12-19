@@ -179,17 +179,58 @@ only then does the door take itself apart, and the screen parts like a vault's i
 
 ## Build from source
 
-Requirements: macOS 26, Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen), Node.js and pnpm.
+Most people should install the signed release above. Build it yourself to read the code you run or to contribute.
+
+**You need:** macOS 26 (Tahoe) and Xcode 26 (from the App Store; open it once to install its components), plus
+[XcodeGen](https://github.com/yonaskolb/XcodeGen), Node.js and pnpm. No Apple developer account is needed.
 
 ```bash
+xcode-select --install                 # command-line tools, if you haven't already
 brew install xcodegen node pnpm
 ```
+
+**Build the latest release** (not `main`, which may contain unreleased work):
 
 ```bash
 git clone https://github.com/sinhong2011/triwarden.git
 cd triwarden
-make run        # generate the project, build and open the app
+git checkout "$(git describe --tags --abbrev=0)"   # newest release tag, e.g. v0.15.0
+make run                                           # generate the project, build and open the app
 ```
+
+The first build downloads Swift packages and takes a few minutes. The app is at
+`build/Build/Products/Debug/Triwarden.app`.
+
+**Check what you built.** Open **Settings › About**. Under **Updates** you should see the release version and the
+exact source, for example `v0.15.0`, with *Built from source*. A source build never offers to update itself, so it
+can't be replaced by a download you didn't check. To update, run `git fetch --tags`, check out the new tag, and
+`make run` again.
+
+**Signing.** Without the maintainer's Apple team, `make` signs the app for this Mac only (ad-hoc, `SIGNING=adhoc`).
+The app itself (vault, sync, editing, Watchtower, Send, import/export, the SSH agent, the `tw` command) is meant to
+work. Features that macOS only grants to apps signed by a registered developer don't: **Password AutoFill**, the
+**Safari extension**, and **Local API keys** profiles. For those, install the signed release. Contributors with their own Apple team can
+change `DEVELOPMENT_TEAM`, the bundle identifiers and the App Group in `project.yml`.
+
+<details>
+<summary>Common problems</summary>
+
+- **`xcodegen: command not found`** — run `brew install xcodegen`, then `make run` again.
+- **`xcode-select: error: tool 'xcodebuild' requires Xcode`** — install Xcode 26, then
+  `sudo xcode-select -s /Applications/Xcode.app`.
+- **`requires macOS 26` / SDK errors** — the app needs the macOS 26 SDK from Xcode 26; older Xcode versions can't
+  build it.
+- **Signing errors mentioning team `FX3VR69P5K`** — force an ad-hoc build with `make run SIGNING=adhoc`.
+- **macOS asks to let Triwarden use the login keychain** after a rebuild — each ad-hoc build has a new signature, so
+  macOS asks again before it reads your saved sign-in. Choose **Always Allow**.
+- **The installed app opens instead of your build** — `make run` quits other copies first; if `/Applications`
+  still wins, quit it and run `make run` again.
+- **Anything else** — the full log is in `build/build.log`. Please
+  [open an issue](https://github.com/sinhong2011/triwarden/issues/new) with the last error lines.
+
+</details>
+
+### Development commands
 
 | Command | What it does |
 | --- | --- |
@@ -230,12 +271,24 @@ The program receives the selected keys and can retain or transmit them.
 Start with [Getting started](docs/local-api-keys-getting-started.md).
 See the [Terminal guide](docs/local-secrets-dx.md) for commands and [Local API credentials](docs/local-secrets.md) for security limits.
 
-## Security
+## Security & Privacy
 
-Your master password and decrypted vault keys never leave the Mac; the server only ever sees encrypted vault data.
-Touch ID protects a local encrypted copy of the vault key with a Secure Enclave key, while refresh tokens and custom
-server headers live in the Keychain. See [SECURITY.md](SECURITY.md) for the details, the threat model, and how
-to report a vulnerability privately.
+- **End-to-end encrypted.** Your vault is encrypted and decrypted on your Mac, using the same scheme as the official
+  Bitwarden apps. Your server only ever stores ciphertext. Your master password never leaves the Mac and is never
+  written to disk.
+- **Stored locally, protected by the Mac.** The offline cache stays encrypted. Touch ID unlock uses a Secure Enclave
+  key tied to your current fingerprints, and sign-in tokens live in the Keychain on this Mac only.
+- **No Triwarden servers, accounts or analytics.** The app talks to your own vault server. It contacts other
+  services only when you use the feature that needs them: leaked-password checks (5 characters of a hash) and the
+  2FA list in Watchtower, website icons from your server, and update checks you turn on.
+- **Off until you turn it on.** The SSH agent, the `tw` command, the browser extension, Auto-Type, update checks and
+  API-key tools do nothing until enabled. Each local connection checks the other side's code signature.
+- **Verifiable.** Releases are built by GitHub Actions from tagged commits, signed with a Developer ID (team
+  `FX3VR69P5K`) and notarized by Apple. Updates carry an EdDSA signature the app checks before installing.
+
+Read [How Triwarden keeps your vault safe](docs/security-overview.md) for the plain-language explanation, every
+network connection, the permissions macOS asks for, and how to verify your copy. [SECURITY.md](SECURITY.md) has the
+technical reference and threat model, and explains how to report a vulnerability privately.
 
 ## Accessibility and languages
 

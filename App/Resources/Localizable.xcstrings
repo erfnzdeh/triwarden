@@ -81893,66 +81893,66 @@
         }
       }
     },
-    "Updates are off in development builds.": {
+    "Built from source, so updates don't come through the app. To update, pull the latest code and build again.": {
       "localizations": {
-        "ja": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "開発ビルドではアップデートはオフです。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开发版本不会更新。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開發版本不會更新。"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開發版本唔會更新。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "개발 빌드에서는 업데이트가 꺼져 있습니다."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les mises à jour sont désactivées dans les versions de développement."
+            "value": "Aus dem Quellcode gebaut, daher kommen Updates nicht über die App. Zum Aktualisieren den neuesten Code holen und neu bauen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las actualizaciones están desactivadas en las compilaciones de desarrollo."
+            "value": "Compilada desde el código fuente, así que las actualizaciones no llegan por la app. Para actualizar, descarga el código más reciente y vuelve a compilar."
           }
         },
-        "th": {
+        "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "การอัปเดตปิดอยู่ในบิลด์สำหรับพัฒนา"
+            "value": "Compilée depuis les sources : les mises à jour ne passent pas par l'app. Pour mettre à jour, récupérez le dernier code et recompilez."
           }
         },
-        "de": {
+        "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Updates sind in Entwicklungs-Builds deaktiviert."
+            "value": "ソースからビルドしたため、アプリ経由のアップデートはありません。更新するには最新のコードを取得して再ビルドしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스에서 빌드했기 때문에 앱으로 업데이트되지 않습니다. 업데이트하려면 최신 코드를 받아 다시 빌드하세요."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uaktualnienia są wyłączone w wersjach deweloperskich."
+            "value": "Zbudowana ze źródeł, więc aktualizacje nie przychodzą przez aplikację. Aby zaktualizować, pobierz najnowszy kod i zbuduj ponownie."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างจากซอร์สโค้ด จึงไม่ได้รับอัปเดตผ่านแอป หากต้องการอัปเดต ให้ดึงโค้ดล่าสุดแล้วสร้างใหม่"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由原始碼建置，所以唔會經 app 更新。要更新，請拉取最新程式碼再重新建置。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从源代码构建，因此不会通过应用更新。要更新，请拉取最新代码并重新构建。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由原始碼建置，因此不會透過 App 更新。若要更新，請拉取最新程式碼並重新建置。"
           }
         }
       }

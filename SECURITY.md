@@ -40,8 +40,11 @@ with `completeUntilFirstUserAuthentication` file protection, and both the app an
   and on sleep, display sleep or a user switch, are on by default.
 - **Clipboard**: copied secrets are marked `org.nspasteboard.ConcealedType`, so clipboard managers skip them.
   They are cleared after 30 seconds by default, but only if the clipboard still holds the copied value.
-- **AutoFill** never fills without you there. Every request requires Touch ID or the master password inside
-  the extension, and `provideCredentialWithoutUserInteraction` always refuses. Only domains, usernames and
+- **AutoFill** never fills without you there, and never while locked. By default, **Don't ask again while
+  Triwarden is unlocked** (Settings › General) lets a fill you pick go through straight away while the account is
+  open in the app. That short-lived app session ends on lock, sleep and quit. With the setting off, every request
+  requires Touch ID or the master password inside the extension. `provideCredentialWithoutUserInteraction` always
+  refuses. Only domains, usernames and
   passkey ids are shared with the system's QuickType list, never passwords.
 - **Local sockets** live in a `0700` directory under `/tmp` whose name is listable by other users. Clients use a
   socket only when that directory and the socket are owned by the current user, and check the server's uid with

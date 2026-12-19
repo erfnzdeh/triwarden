@@ -1,0 +1,86 @@
+---
+/** How Triwarden keeps a vault safe, for people deciding whether to trust it. The site version of
+    docs/security-overview.md; SECURITY.md stays the technical reference. Keep the three in step. */
+import LegalShell from "./LegalShell.astro";
+import Term from "./guide/Term.astro";
+import { SITE } from "../config";
+import { m } from "../paraglide/messages.js";
+import { currentLocale, localeHref } from "../i18n";
+
+const PAGE = SITE.securityPath;
+const locale = currentLocale();
+const t = m as unknown as Record<string, (p?: Record<string, string>) => string>;
+const links = {
+  privacy: localeHref(locale, SITE.privacyPath),
+  readme: `${SITE.repo}#build-from-source`,
+  security: SITE.security,
+  advisory: `${SITE.repo}/security/advisories/new`,
+};
+const section = (n: number) => [t[`secp_s${n}_t`](), t[`secp_s${n}_b`](links)] as const;
+const APP = "/Applications/Triwarden.app";
+---
+<LegalShell
+  page={PAGE}
+  title={m.secp_meta_title()}
+  description={m.secp_meta_description()}
+  ogTitle={m.secp_og_title()}
+  kicker={m.secp_kicker()}
+  heading={m.secp_h1()}
+  lede={m.secp_lede()}
+>
+  <article class="legal mx-auto max-w-(--max) px-(--gutter) pt-10 pb-[clamp(64px,8vw,112px)]">
+    <p class="legal__updated">{m.secp_updated()}</p>
+    {[1, 2, 3, 4, 5, 6].map((n) => {
+      const [title, body] = section(n);
+      return (
+        <section class="legal__section">
+          <h2>{title}</h2>
+          <div class="legal__body" set:html={body} />
+        </section>
+      );
+    })}
+
+    <section class="legal__section" id="verify">
+      <h2>{m.secp_s7_t()}</h2>
+      <div class="legal__body" set:html={m.secp_s7_b()} />
+      <div class="legal__term">
+        <Term lines={[
+          `codesign --verify --deep --strict --verbose=2 ${APP}`,
+          `codesign -dv ${APP} 2>&1 | grep TeamIdentifier`,
+          { out: "TeamIdentifier=FX3VR69P5K" },
+          `spctl --assess --type execute --verbose ${APP}`,
+          { out: `${APP}: accepted` },
+          { out: "source=Notarized Developer ID" },
+        ]} />
+      </div>
+      <div class="legal__body" set:html={m.secp_s7_after()} />
+    </section>
+
+    <section class="legal__section" id="build-from-source">
+      <h2>{m.secp_s8_t()}</h2>
+      <div class="legal__body" set:html={m.secp_s8_b()} />
+      <div class="legal__term">
+        <Term lines={[
+          "brew install xcodegen node pnpm",
+          `git clone ${SITE.repo}.git && cd triwarden`,
+          "git checkout \"$(git describe --tags --abbrev=0)\"",
+          "make run",
+        ]} />
+      </div>
+      <div class="legal__body" set:html={m.secp_s8_after(links)} />
+    </section>
+
+    {[9, 10].map((n) => {
+      const [title, body] = section(n);
+      return (
+        <section class="legal__section">
+          <h2>{title}</h2>
+          <div class="legal__body" set:html={body} />
+        </section>
+      );
+    })}
+    <p class="legal__also" set:html={m.secp_also(links)} />
+  </article>
+</LegalShell>
+
+<script>import "../scripts/guide";</script>

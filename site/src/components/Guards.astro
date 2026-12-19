@@ -1,6 +1,8 @@
 ---
 import SectionHead from "./SectionHead.astro";
 import { m } from "../paraglide/messages.js";
+import { SITE } from "../config";
+import { currentLocale, localeHref } from "../i18n";
 const steps = [1, 2, 3, 4].map((n) => {
   const t = m as unknown as Record<string, () => string>;
   return { label: t[`lock${n}_label`](), title: t[`lock${n}_title`](), body: t[`lock${n}_body`]() };
@@ -18,6 +20,7 @@ const marks = ["01", "02", "03", "✓"];
       <h2>{m.security_title_1()}<br /><em>{m.security_title_2()}</em></h2>
       <p>{m.security_lede()}</p>
     </SectionHead>
+    <a class="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink" href={localeHref(currentLocale(), SITE.securityPath)}>{m.secp_home_link()}<span aria-hidden="true">→</span></a>
     <ol class="mt-7 grid list-none gap-3 p-0 sm:grid-cols-2" data-steps>
       {steps.map((s, i) => (
         <li data-step={i} tabindex="0" class="lock-step">

@@ -7,7 +7,11 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.0.0" # local builds; a release sets it from the vX.Y.Z tag (scripts/release.sh)
+    MARKETING_VERSION: "0.0.0" # plain Xcode builds; `make` stamps the latest tag, a release the vX.Y.Z tag (scripts/release.sh)
+    # Only scripts/release.sh sets TW_OFFICIAL_RELEASE=YES. Every other build is a source build: Sparkle stays off, so
+    # it never offers to replace your own build, and Settings shows TW_SOURCE_DESCRIBE (`git describe`, set by `make`).
+    TW_OFFICIAL_RELEASE: "NO"
+    TW_SOURCE_DESCRIBE: ""
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -132,6 +136,8 @@ targets:
         TWLicensePublicKey: $(TW_LICENSE_PUBLIC_KEY)
         SUFeedURL: https://github.com/sinhong2011/triwarden/releases/latest/download/appcast.xml
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        TWOfficialRelease: $(TW_OFFICIAL_RELEASE)
+        TWSourceDescribe: $(TW_SOURCE_DESCRIBE)
         SUEnableInstallerLauncherService: true
         SUEnableAutomaticChecks: false # opt-in: the user turns automatic checks on in Settings
         SUScheduledCheckInterval: 86400

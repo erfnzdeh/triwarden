@@ -1,0 +1,9 @@
+---
+import SecurityPage from "../../components/SecurityPage.astro";
+import { LOCALES } from "../../i18n";
+
+export function getStaticPaths() {
+  return LOCALES.filter((l) => l.id !== "en").map((l) => ({ params: { locale: l.id } }));
+}
+---
+<SecurityPage />

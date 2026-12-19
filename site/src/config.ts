@@ -21,6 +21,7 @@ export const SITE = {
   /** Path under each locale; use `localeHref(locale, "pricing/")` in components. */
   pricingPath: "pricing/",
   privacyPath: "privacy/",
+  securityPath: "security/",
   licenseTermsPath: "license-terms/",
   checkout: CHECKOUT_URL,
   supportEmail: "support@triwarden.cc",

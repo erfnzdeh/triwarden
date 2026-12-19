@@ -98,7 +98,7 @@ fi
 echo "== Archive $VERSION ($BUILD)"
 xcodebuild -project Triwarden.xcodeproj -scheme Triwarden -configuration Release \
   -archivePath "$ARCHIVE" -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} \
-  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" archive | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)"
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" TW_OFFICIAL_RELEASE=YES archive | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)"
 
 echo "== Export with Developer ID"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$OUT/export" \

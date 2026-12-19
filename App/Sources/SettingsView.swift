@@ -1539,7 +1539,7 @@ private struct AboutSettings: View {
                     Text("A native Mac client for Vaultwarden and Bitwarden.")
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                     Button {
-                        model.copyPlain("Triwarden \(version) (\(build)), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+                        model.copyPlain("Triwarden \(version) (\(build))\(updates.sourceDescription.map { ", source \($0)" } ?? ""), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
                         withAnimation(.snappy) { copiedVersion = true }
                         Task { try? await Task.sleep(for: .seconds(1.5)); withAnimation(.snappy) { copiedVersion = false } }
                     } label: {
@@ -1570,7 +1570,12 @@ private struct AboutSettings: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Version \(updates.current)")
                             if !updates.isConfigured {
-                                Text("Updates are off in development builds.").font(.caption).foregroundStyle(.secondary)
+                                Text("Built from source, so updates don't come through the app. To update, pull the latest code and build again.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if let source = updates.sourceDescription {
+                                    Text(verbatim: source).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                                }
                             } else if let checked = updates.lastChecked {
                                 Text("Last checked \(checked, format: .relative(presentation: .named))").font(.caption).foregroundStyle(.secondary)
                             } else {

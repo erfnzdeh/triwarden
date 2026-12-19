@@ -85,8 +85,12 @@
 	<true/>
 	<key>TWLicensePublicKey</key>
 	<string>$(TW_LICENSE_PUBLIC_KEY)</string>
+	<key>TWOfficialRelease</key>
+	<string>$(TW_OFFICIAL_RELEASE)</string>
 	<key>TWPricingURL</key>
 	<string>$(TW_PRICING_URL)</string>
+	<key>TWSourceDescribe</key>
+	<string>$(TW_SOURCE_DESCRIBE)</string>
 	<key>TWStoreURL</key>
 	<string>$(TW_STORE_URL)</string>
 </dict>

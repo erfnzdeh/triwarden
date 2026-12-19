@@ -13,6 +13,20 @@ APP     := $(CURDIR)/build/Build/Products/Debug/Triwarden.app
 BIN     := $(APP)/Contents/MacOS/Triwarden
 XCB     := xcodebuild -project Triwarden.xcodeproj -scheme Triwarden -configuration Debug \
 	-derivedDataPath $(CURDIR)/build -allowProvisioningUpdates
+# A source build carries the latest release tag as its version and `git describe` (tag, commits since, commit,
+# -dirty) so Settings and bug reports show exactly what was built. Only scripts/release.sh marks an official release,
+# which is what turns on in-app updates.
+SOURCE_VERSION  := $(shell git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null | sed 's/^v//')
+SOURCE_DESCRIBE := $(shell git describe --tags --always --dirty --match 'v[0-9]*' 2>/dev/null)
+STAMP   := $(if $(SOURCE_VERSION),MARKETING_VERSION=$(SOURCE_VERSION)) TW_SOURCE_DESCRIBE=$(SOURCE_DESCRIBE)
+# Signing. `team` uses project.yml's Apple team (the maintainer's). Anyone else gets `adhoc`: signed for this Mac only,
+# without entitlements, so it builds with no Apple account (AutoFill, the Safari extension and a few Keychain-backed
+# features need a team-signed build). Force either with SIGNING=team or SIGNING=adhoc.
+TEAM_ID := FX3VR69P5K
+SIGNING ?= $(if $(shell security find-certificate -a -c "Apple Development" 2>/dev/null | grep -m1 -o '$(TEAM_ID)'; 	defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | grep -m1 -o '$(TEAM_ID)'),team,adhoc)
+ADHOC   := CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_ENTITLEMENTS="" \
+	DEVELOPMENT_TEAM="" ENABLE_HARDENED_RUNTIME=NO
+SIGN_ARGS := $(if $(filter adhoc,$(SIGNING)),$(ADHOC))
 DEV_CA  := $(CURDIR)/DevServer/data/root.crt
 # The app is sandboxed, so snapshots land in its App Group container (the only place outside the container it can
 # write), and `make snapshots` copies them into build/snapshots.
@@ -29,7 +43,8 @@ project: ## Regenerate the Xcode project from project.yml
 
 build: project ## Build the Debug app into build/
 	@mkdir -p build
-	@set -o pipefail; $(XCB) build 2>&1 | tee build/build.log && test -x "$(BIN)"
+	@echo "Building Triwarden $(or $(SOURCE_DESCRIBE),(no git tags)) with $(SIGNING) signing (build/build.log)"
+	@set -o pipefail; $(XCB) $(STAMP) $(SIGN_ARGS) build 2>&1 | tee build/build.log && test -x "$(BIN)"
 
 run: build ## Build and open the Debug app (quits any other Triwarden first)
 	@# Launch Services resolves by bundle id; an already-running /Applications copy wins over this path.

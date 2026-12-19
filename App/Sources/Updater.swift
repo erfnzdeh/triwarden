@@ -13,8 +13,11 @@ final class Updater {
     private let controller: SPUStandardUpdaterController?
     private var observers: Set<AnyCancellable> = []
 
-    /// False in builds without a public key (development), and while testing: updates can't be verified there.
+    /// True only in official releases that carry the update public key. Source builds (`make`, Xcode) are off, so
+    /// Sparkle never offers to replace someone's own build with the published one, and so are tests.
     let isConfigured: Bool
+    /// `git describe` of a source build (`v0.15.0-3-gabc1234`), stamped by `make`; nil in releases and plain Xcode builds.
+    let sourceDescription: String?
     private(set) var canCheck = false
     private(set) var lastChecked: Date?
     /// Set when Sparkle finds a newer signed release. Cleared when a check finds nothing.
@@ -24,8 +27,12 @@ final class Updater {
     var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
 
     init(start: Bool) {
-        let key = (Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? ""
-        isConfigured = !key.trimmingCharacters(in: .whitespaces).isEmpty
+        let info = Bundle.main.infoDictionary ?? [:]
+        let key = (info["SUPublicEDKey"] as? String) ?? ""
+        let official = (info["TWOfficialRelease"] as? String) == "YES"
+        isConfigured = official && !key.trimmingCharacters(in: .whitespaces).isEmpty
+        let describe = ((info["TWSourceDescribe"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+        sourceDescription = official || describe.isEmpty ? nil : describe
         guard start, isConfigured else { controller = nil; return }
         let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: notice, userDriverDelegate: nil)
         self.controller = controller
