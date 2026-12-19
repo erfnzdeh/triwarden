@@ -18,6 +18,12 @@ with the `accessibility` label.
 - Vault rows, Quick Search results and AutoFill rows read as one element (name, then username or site).
   In the app's own drawn list a vault row has the button trait, and the selected one the selected trait; in the
   standard list it is a table row. A sidebar row reads its name and count together (“My vault, 211”).
+- In the command palette (⇧⌘Space) the keyboard stays in the search field, like Spotlight or Alfred. Once you stop
+  typing, VoiceOver reads the first result and its place (“GitHub, jane@example.com, 1 of 5”), or “No results”;
+  ↑ / ↓ read each result as they move to it, and → reads the item's actions. Return, ⌥⌘C (password), ⇧⌘C (username)
+  and ⌃⌘C (code) act on the result just read, and a copy is announced (“Password copied”). Pressing a result with
+  VoiceOver (VO-Space) only highlights it, so the palette stays open; its actions (VO-⌘-Space) list Copy Password,
+  Open in Vault and the rest.
 - Menu bar panel rows read the same way (a code row also reads its current code), with a hint for what a
   click does (“Copies the code”). Copy Username, Copy Password, Copy code, Open Website and “Fill into *app*”
   are its actions. The status dot in the footer always reads the sync state and server.

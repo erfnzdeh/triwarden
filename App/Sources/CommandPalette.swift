@@ -168,6 +168,8 @@ struct CommandPalette: View {
     @State private var controlReturn = ControlReturnMonitor()
     /// ⇧⌘C / ⌥⌘C / ⌃⌘C are the Item menu's keys, matched before the field sees them; copy the highlighted row instead.
     @State private var copyKeys = PaletteCopyMonitor()
+    /// A VoiceOver announcement waiting for typing to settle (see `announceSoon`).
+    @State private var pendingAnnouncement: Task<Void, Never>?
 
     enum Entry: Identifiable {
         case item(VaultItem)
@@ -312,22 +314,23 @@ struct CommandPalette: View {
         let blob = "\(prompt.displayName) \(prompt.via) \(prompt.keyName) ssh sign request"
         guard q.isEmpty || blob.localizedCaseInsensitiveContains(q) else { return nil }
         let lead = agent.pendingLeadsWithUntilLock ? SSHGrant.untilLock : SSHGrant.once
-        var grants: [(SSHGrant, LocalizedStringKey, String)] = [
-            (.once, "Allow Once", "checkmark.circle"),
-            (.tenMinutes, "Allow for 10 Minutes", "clock"),
-            (.untilLock, "Trust Until Lock", "lock.open"),
-            (.always, "Always Allow", "checkmark.seal"),
+        var grants: [(SSHGrant, LocalizedStringKey, String, String)] = [
+            (.once, "Allow Once", String(localized: "Allow Once"), "checkmark.circle"),
+            (.tenMinutes, "Allow for 10 Minutes", String(localized: "Allow for 10 Minutes"), "clock"),
+            (.untilLock, "Trust Until Lock", String(localized: "Trust Until Lock"), "lock.open"),
+            (.always, "Always Allow", String(localized: "Always Allow"), "checkmark.seal"),
         ]
         if let first = grants.firstIndex(where: { $0.0 == lead }) {
             grants.insert(grants.remove(at: first), at: 0)
         }
         var choices = grants.enumerated().map { index, grant in
-            SSHPaletteChoice(id: "ssh-\(index)", prompt: prompt, title: grant.1, symbol: grant.2, showsIdentity: index == 0) {
+            SSHPaletteChoice(id: "ssh-\(index)", prompt: prompt, title: grant.1, spokenTitle: grant.2, symbol: grant.3, showsIdentity: index == 0) {
                 agent.choose(.allow(grant.0), promptID: prompt.id)
                 close()
             }
         }
-        choices.append(SSHPaletteChoice(id: "ssh-deny", prompt: prompt, title: "Deny", symbol: "xmark.circle", showsIdentity: false) {
+        choices.append(SSHPaletteChoice(id: "ssh-deny", prompt: prompt, title: "Deny", spokenTitle: String(localized: "Deny"),
+                                        symbol: "xmark.circle", showsIdentity: false) {
             agent.choose(.deny, promptID: prompt.id)
             close()
         })
@@ -394,20 +397,24 @@ struct CommandPalette: View {
             }
             appeared = false
             withAnimation(.spring(duration: 0.24, bounce: 0.18)) { appeared = true }
+            // VoiceOver reads the field first; then, without cutting it off, the result Return would run.
+            if model.quickSearchNonce > 0 { announceSoon(after: .milliseconds(700), priority: .low) }
         }
         .onChange(of: model.quickSearchDismissNonce) {
             focused = false
+            pendingAnnouncement?.cancel(); pendingAnnouncement = nil
             withAnimation(.easeIn(duration: 0.1)) { appeared = false }
         }
         .onChange(of: query) {
             index = 0
             actionsFor = nil
             promoteScopes()
+            announceSoon()
         }
-        .onChange(of: scopeTokens) { index = 0 }
+        .onChange(of: scopeTokens) { index = 0; announceSoon() }
         .onChange(of: generateRequest) { regenerate() }
         // Unlocked from here: back to the search field.
-        .onChange(of: model.isUnlocked) { _, open in if open { focused = true } }
+        .onChange(of: model.isUnlocked) { _, open in if open { focused = true; announceSoon() } }
         .onAppear {
             controlReturn.onFire = { run($0) }
             controlReturn.start()
@@ -432,6 +439,7 @@ struct CommandPalette: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 19))
                 .focused($focused)
+                .accessibilityHint(Text("Up and Down Arrow choose a result. Return opens it, Right Arrow lists what you can do with it."))
                 .onKeyPress(.downArrow) { move(1); return .handled }
                 .onKeyPress(.upArrow) { move(-1); return .handled }
                 .onKeyPress(.escape) {
@@ -513,12 +521,22 @@ struct CommandPalette: View {
                 .contentShape(.rect)
                 .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
+                // One element per result. Pressing it with VoiceOver only highlights it, so the panel stays open and
+                // Return or the copy keys in the field act on it; what it can do is in its actions (VO-⌘-Space).
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: spokenLabel(entry)))
+                .accessibilityAddTraits(i == index ? [.isButton, .isSelected] : .isButton)
+                .accessibilityHint(Text("Highlights this result for Return and the copy keys."))
+                .accessibilityAction(.default) { highlight(i) }
+                .accessibilityActions { rowActions(entry) }
             }
             if model.isUnlocked && flat.isEmpty {
                 Text("Nothing matches “\(parsed.text)”").font(.system(size: 13)).foregroundStyle(.secondary).padding(14)
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Results"))
         .animation(.snappy(duration: 0.18), value: index)
         .animation(.snappy(duration: 0.2), value: actionsFor?.id)
     }
@@ -662,6 +680,7 @@ struct CommandPalette: View {
         let count = entries.count
         guard count > 0 else { return }
         index = (index + delta + count) % count
+        announceHighlighted()
     }
 
     /// ⌘1–⌘9 run that result; ⌘R makes a new generated value.
@@ -681,6 +700,7 @@ struct CommandPalette: View {
         guard actionsFor == nil, entries.indices.contains(index), case .item(let item) = entries[index] else { return false }
         withAnimation(.snappy(duration: 0.2)) { actionsFor = item }
         index = 0
+        announceHighlighted(lead: String(localized: "Actions for \(item.name)"))
         return true
     }
 
@@ -688,9 +708,96 @@ struct CommandPalette: View {
         guard let item = actionsFor else { return }
         withAnimation(.snappy(duration: 0.2)) { actionsFor = nil }
         index = entries.firstIndex { if case .item(let i) = $0 { i.id == item.id } else { false } } ?? 0
+        announceHighlighted()
     }
 
     private func regenerate() { generated = generateRequest?.generate() ?? "" }
+
+    // MARK: VoiceOver
+
+    /// What VoiceOver says for a result: the words on its row ("GitHub, jane@example.com").
+    private func spokenLabel(_ entry: Entry) -> String {
+        switch entry {
+        case .item(let item):
+            guard let detail = item.username ?? item.host, !detail.isEmpty else { return item.name }
+            return "\(item.name), \(detail)"
+        case .command(let command):
+            return command.title
+        case .generated(let request):
+            return String(localized: "New password, \(request.title)")
+        case .ssh(let choice):
+            guard choice.showsIdentity else { return choice.spokenTitle }
+            let p = choice.prompt
+            return "\(String(localized: "\(p.displayName) wants to sign")), \(String(localized: "via \(p.via) · \(p.keyName)")), \(choice.spokenTitle)"
+        }
+    }
+
+    /// The highlighted result and where it is ("GitHub, jane@example.com, 1 of 5"), or that nothing matches.
+    private var highlightedSummary: String? {
+        guard !showsUnlock else { return nil } // the keyboard is in the password field; it speaks for itself
+        let list = entries
+        guard !list.isEmpty else { return model.isUnlocked ? String(localized: "No results") : nil }
+        let i = min(max(index, 0), list.count - 1)
+        return String(localized: "\(spokenLabel(list[i])), \(i + 1) of \(list.count)")
+    }
+
+    /// Says the highlighted result now (after ↑ / ↓, opening or closing an item's actions). The keyboard stays in the
+    /// search field the whole time, like Spotlight or Alfred, so this is how VoiceOver hears which result is chosen.
+    private func announceHighlighted(lead: String? = nil, priority: NSAccessibilityPriorityLevel = .high) {
+        pendingAnnouncement?.cancel(); pendingAnnouncement = nil
+        guard NSWorkspace.shared.isVoiceOverEnabled, let summary = highlightedSummary else { return }
+        Self.speak(lead.map { "\($0). \(summary)" } ?? summary, priority: priority)
+    }
+
+    /// Says the first result once typing pauses, so VoiceOver's echo of each letter isn't talked over.
+    private func announceSoon(after delay: Duration = .milliseconds(450), priority: NSAccessibilityPriorityLevel = .medium) {
+        pendingAnnouncement?.cancel(); pendingAnnouncement = nil
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        pendingAnnouncement = Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            announceHighlighted(priority: priority)
+        }
+    }
+
+    /// VoiceOver pressed a row: highlight it, keep the panel open, and say so.
+    private func highlight(_ i: Int) {
+        guard entries.indices.contains(i) else { return }
+        index = i
+        focused = !showsUnlock
+        announceHighlighted()
+    }
+
+    /// A row's VoiceOver actions: everything the keys can do with it.
+    @ViewBuilder private func rowActions(_ entry: Entry) -> some View {
+        switch entry {
+        case .item(let item):
+            // Reversed: VoiceOver's actions menu lists them last first, and Fill and Copy belong at its top, with
+            // Move to Trash… at the bottom, as in the actions list (→).
+            ForEach(itemActions(item).reversed()) { action in
+                Button(action.title) { action.run() }
+            }
+        case .command(let command):
+            Button("Run") {
+                if actionsFor == nil { close() }
+                command.run()
+            }
+        case .generated:
+            if let i = entries.firstIndex(where: { if case .generated = $0 { true } else { false } }) {
+                Button("Copy") { index = i; run([]) }
+                Button("Save as login") { index = i; run(.command) }
+            }
+        case .ssh(let choice):
+            Button(choice.title) { choice.run() }
+        }
+    }
+
+    /// Spoken from the palette's own panel, which has the keyboard even while another app is in front.
+    private static func speak(_ text: String, priority: NSAccessibilityPriorityLevel) {
+        let panel = NSApp.windows.first { $0 is QuickSearchPanel && $0.isVisible }
+        NSAccessibility.post(element: panel ?? NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: priority.rawValue])
+    }
 
     // MARK: Running
 
@@ -779,6 +886,7 @@ struct CommandPalette: View {
     /// Says what was copied in the footer, then closes — unless the palette has been opened again meanwhile.
     private func flashThenClose(_ label: String) {
         flash = label
+        Self.speak(label, priority: .high)
         let opening = model.quickSearchNonce
         Task {
             try? await Task.sleep(for: .milliseconds(550))
@@ -1231,6 +1339,8 @@ struct SSHPaletteChoice: Identifiable {
     let id: String
     let prompt: SSHPrompt
     let title: LocalizedStringKey
+    /// `title` as plain text, for VoiceOver.
+    let spokenTitle: String
     let symbol: String
     /// The asking app, the tool, and the key. Only the recommended choice shows them.
     let showsIdentity: Bool
