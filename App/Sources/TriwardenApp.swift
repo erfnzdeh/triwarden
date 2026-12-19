@@ -198,54 +198,9 @@ struct TriwardenApp: App {
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                     .disabled(model.sessions.isEmpty)
             }
-            CommandMenu("Item") {
-                let item = model.selectedItem
-                // Several items picked in the list (⌘-click, ⇧-click, ⇧↓, ⌘A): Archive and Move to Trash act on all
-                // of them, as the selection bar's buttons do. The multi-selection only holds items that are listed.
-                let picked = model.multiSelection.count > 1 ? model.items.filter { model.multiSelection.contains($0.id) } : []
-                let pickedIDs = picked.map(\.id)
-                let clearPicked = { model.multiSelection = [] }
-                Button("Edit") { if let item { model.guarded(item) { model.beginEditing(EditRequest(mode: .edit(item))) } } }
-                    .keyboardShortcut("e", modifiers: .command)
-                    .disabled(item?.isSupported != true || item?.isDeleted == true)
-                Divider()
-                Button("Copy Username") { if let u = item?.username { model.copy(u, label: String(localized: "Username")) } }
-                    .keyboardShortcut("c", modifiers: [.command, .shift])
-                    .disabled(item?.kind != .login || item?.username == nil)
-                Button("Copy Password") { if let item { model.copyPassword(item) } }
-                    .keyboardShortcut("c", modifiers: [.command, .option])
-                    .disabled(item?.password == nil)
-                Button("Copy One-Time Code") { if let item, let t = item.totp { model.guarded(item) { model.copy(t.code(), label: String(localized: "Code")) } } }
-                    .keyboardShortcut("c", modifiers: [.command, .control])
-                    .disabled(item?.totp == nil)
-                Button("Copy Notes") { if let item, let notes = item.notes, !notes.isEmpty { model.guarded(item) { model.copy(notes, label: String(localized: "Notes")) } } }
-                    .keyboardShortcut("n", modifiers: [.command, .control])
-                    .disabled(item?.notes?.isEmpty != false)
-                Button("Show Password in Large Type") { if let item { model.showLargeType(item) } }
-                    .keyboardShortcut("t", modifiers: [.command, .option])
-                    .disabled(item?.password == nil)
-                Divider()
-                Button("Toggle Favorite") { if let item { Task { await model.toggleFavorite(item) } } }
-                    .keyboardShortcut("d", modifiers: .command)
-                    .disabled(item?.isSupported != true || item?.isDeleted == true)
-                if picked.count > 1 {
-                    Button("Archive \(picked.count) Items") { model.confirmBulk(.archive, pickedIDs, then: clearPicked) }
-                        .keyboardShortcut("a", modifiers: [.command, .option])
-                        .disabled(picked.contains { $0.isDeleted || $0.isArchived || !$0.isSupported })
-                    Button("Move \(picked.count) Items to Trash…") { model.confirmBulk(.trash, pickedIDs, then: clearPicked) }
-                        .keyboardShortcut(.delete, modifiers: .command)
-                        .disabled(picked.contains { $0.isDeleted || !$0.isSupported })
-                } else {
-                    Button(item?.isArchived == true ? "Unarchive" : "Archive") {
-                        if let item { Task { await model.setArchived(item, !item.isArchived) } }
-                    }
-                    .keyboardShortcut("a", modifiers: [.command, .option])
-                    .disabled(item?.isSupported != true || item?.isDeleted == true)
-                    Button("Move to Trash…") { if let item { model.confirmTrash(item) } }
-                        .keyboardShortcut(.delete, modifiers: .command)
-                        .disabled(item?.isSupported != true || item?.isDeleted == true)
-                }
-            }
+            // Its own view: read here, the selection made every ↑/↓ in the item list re-run the app's whole body (the
+            // menus, the window and the vault in it), which VoiceOver felt as lag.
+            CommandMenu("Item") { ItemMenuContent(model: model) }
             CommandGroup(replacing: .help) {
                 Button("Triwarden Help") { model.showHelp() }
                     .keyboardShortcut("?", modifiers: .command)
@@ -272,6 +227,61 @@ struct TriwardenApp: App {
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                     .disabled(!model.isUnlocked)
             }
+        }
+    }
+}
+
+/// The Item menu. It reads the selected item in a view of its own, so choosing another item updates this menu rather
+/// than the whole app.
+private struct ItemMenuContent: View {
+    let model: AppModel
+
+    var body: some View {
+        let item = model.selectedItem
+        // Several items picked in the list (⌘-click, ⇧-click, ⇧↓, ⌘A): Archive and Move to Trash act on all
+        // of them, as the selection bar's buttons do. The multi-selection only holds items that are listed.
+        let picked = model.multiSelection.count > 1 ? model.items.filter { model.multiSelection.contains($0.id) } : []
+        let pickedIDs = picked.map(\.id)
+        let clearPicked = { model.multiSelection = [] }
+        Button("Edit") { if let item { model.guarded(item) { model.beginEditing(EditRequest(mode: .edit(item))) } } }
+            .keyboardShortcut("e", modifiers: .command)
+            .disabled(item?.isSupported != true || item?.isDeleted == true)
+        Divider()
+        Button("Copy Username") { if let u = item?.username { model.copy(u, label: String(localized: "Username")) } }
+            .keyboardShortcut("c", modifiers: [.command, .shift])
+            .disabled(item?.kind != .login || item?.username == nil)
+        Button("Copy Password") { if let item { model.copyPassword(item) } }
+            .keyboardShortcut("c", modifiers: [.command, .option])
+            .disabled(item?.password == nil)
+        Button("Copy One-Time Code") { if let item, let t = item.totp { model.guarded(item) { model.copy(t.code(), label: String(localized: "Code")) } } }
+            .keyboardShortcut("c", modifiers: [.command, .control])
+            .disabled(item?.totp == nil)
+        Button("Copy Notes") { if let item, let notes = item.notes, !notes.isEmpty { model.guarded(item) { model.copy(notes, label: String(localized: "Notes")) } } }
+            .keyboardShortcut("n", modifiers: [.command, .control])
+            .disabled(item?.notes?.isEmpty != false)
+        Button("Show Password in Large Type") { if let item { model.showLargeType(item) } }
+            .keyboardShortcut("t", modifiers: [.command, .option])
+            .disabled(item?.password == nil)
+        Divider()
+        Button("Toggle Favorite") { if let item { Task { await model.toggleFavorite(item) } } }
+            .keyboardShortcut("d", modifiers: .command)
+            .disabled(item?.isSupported != true || item?.isDeleted == true)
+        if picked.count > 1 {
+            Button("Archive \(picked.count) Items") { model.confirmBulk(.archive, pickedIDs, then: clearPicked) }
+                .keyboardShortcut("a", modifiers: [.command, .option])
+                .disabled(picked.contains { $0.isDeleted || $0.isArchived || !$0.isSupported })
+            Button("Move \(picked.count) Items to Trash…") { model.confirmBulk(.trash, pickedIDs, then: clearPicked) }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(picked.contains { $0.isDeleted || !$0.isSupported })
+        } else {
+            Button(item?.isArchived == true ? "Unarchive" : "Archive") {
+                if let item { Task { await model.setArchived(item, !item.isArchived) } }
+            }
+            .keyboardShortcut("a", modifiers: [.command, .option])
+            .disabled(item?.isSupported != true || item?.isDeleted == true)
+            Button("Move to Trash…") { if let item { model.confirmTrash(item) } }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(item?.isSupported != true || item?.isDeleted == true)
         }
     }
 }

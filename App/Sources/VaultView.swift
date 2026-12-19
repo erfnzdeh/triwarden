@@ -260,23 +260,10 @@ struct VaultView: View {
     private var pageTransition: AnyTransition { .opacity }
     private var pageAnimation: Animation { .easeInOut(duration: reduceMotion ? 0.15 : 0.22) }
 
-    @ViewBuilder private var detailPane: some View {
-        if let request = model.newItemForm {
-            // New, clone, and edit all happen right here, where the item shows.
-            EditItemSheet(mode: request.mode, prefill: request.prefill, inPanel: true)
-                .id(request.id)
-                .transition(.opacity.combined(with: .offset(y: 8)))
-        } else if let item = model.selectedItem {
-            ItemDetail(item: item)
-                .id(item.id)
-                .transition(.opacity.combined(with: .offset(y: 8)))
-        } else {
-            ContentUnavailableView {
-                Label("No Item Selected", systemImage: "key.viewfinder")
-            }
-            .modifier(WindowCentered())
-        }
-    }
+    /// Its own view, so picking another item redraws the detail, not the whole vault (see `VaultDetailPane`).
+    private var detailPane: some View { VaultDetailPane() }
+
+    // MARK: Content
 
     /// False while the lock layer lies over the vault: the header's controls are kept in place but out of sight.
     private var vaultOpen: Bool { model.phase.id == AppModel.Phase.vault.id && model.accountDoor == nil }
@@ -331,7 +318,10 @@ struct VaultView: View {
                 .hidden()
             }
         }
-        .animation(.snappy(duration: 0.25), value: model.selectedID)
+        // This and the narrow window's back-out read the selection in modifiers of their own (the detail column too):
+        // read in this body, every ↑/↓ in the list re-ran it, filtering and sorting every item and redrawing the
+        // sidebar and the list, which VoiceOver felt as lag.
+        .modifier(SelectionAnimation())
         .sheet(item: $model.toolLaunchReference) { reference in
             ToolLaunchSetup(reference: reference).environment(model)
                 .modifier(LiveAppearance()).modifier(ReducedMotionPolicy())
@@ -346,7 +336,7 @@ struct VaultView: View {
                 model.requestedVaultItem = nil
             }
         }
-        .onChange(of: model.selectedItem == nil) { _, none in if none, depth == 2, model.newItemForm == nil { depth = 1 } }
+        .modifier(BackOutWhenNothingSelected(depth: $depth))
         // The system sidebar toggle on a narrow window: show the strip's sidebar pane instead.
         .onChange(of: columns) { _, new in
             if compact, new != .detailOnly { columns = .detailOnly; depth = 0 }
@@ -448,6 +438,48 @@ struct VaultView: View {
 
     private func selectFirst() {
         if model.selectedID == nil, model.newItemForm == nil { model.selectedID = initialSelection ?? model.items.first(where: \.favorite)?.id ?? model.items.first?.id }
+    }
+}
+
+/// The detail column: a new item's form, the selected item, or nothing.
+private struct VaultDetailPane: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let request = model.newItemForm {
+            // New, clone, and edit all happen right here, where the item shows.
+            EditItemSheet(mode: request.mode, prefill: request.prefill, inPanel: true)
+                .id(request.id)
+                .transition(.opacity.combined(with: .offset(y: 8)))
+        } else if let item = model.selectedItem {
+            ItemDetail(item: item)
+                .id(item.id)
+                .transition(.opacity.combined(with: .offset(y: 8)))
+        } else {
+            ContentUnavailableView {
+                Label("No Item Selected", systemImage: "key.viewfinder")
+            }
+            .modifier(WindowCentered())
+        }
+    }
+}
+
+/// Picking another item eases the change in.
+private struct SelectionAnimation: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.animation(.snappy(duration: 0.25), value: model.selectedID)
+    }
+}
+
+/// Narrow window: when the item showing goes away, slide back to the list.
+private struct BackOutWhenNothingSelected: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var depth: Int
+
+    func body(content: Content) -> some View {
+        content.onChange(of: model.selectedItem == nil) { _, none in if none, depth == 2, model.newItemForm == nil { depth = 1 } }
     }
 }
 
@@ -2930,12 +2962,15 @@ private struct ItemColumn: View {
         }.sorted { $0.row < $1.row }
         let rotor = TableRotor.Marks(name: order == .title ? String(localized: "Letters") : String(localized: "Months"),
                                      starts: starts)
+        // Rows take plain values only, so a selection change redraws just the two rows whose `isSelected` changed.
+        // A row that captured this view (through `picked` or `query`) carried the whole item array with it, which
+        // SwiftUI compared for every row on every ↑/↓; and a row reading the selection itself was redrawn, all 231 of
+        // them, each time it changed. Either was enough to stall VoiceOver for a second when arrowing quickly.
+        let highlight = query
+        let picks = model.multiSelection.isEmpty ? Set(selection.map { [$0] } ?? []) : model.multiSelection
         return List(selection: tableSelection) {
             ForEach(items) { item in
-                ItemRow(item: item, isSelected: picked(item), highlight: query)
-                    .accessibilityElement(children: .combine)
-                    .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
-                    .appContextMenu(model.itemContextActions(item))
+                NativeItemLine(item: item, highlight: highlight, isSelected: picks.contains(item.id))
                     .listRowInsets(EdgeInsets(top: 3, leading: 6, bottom: 3, trailing: 6))
                     .listRowSeparator(.hidden)
                     .listRowBackground(TableChrome(rotor: rotor))
@@ -3062,6 +3097,22 @@ private struct ItemColumn: View {
             model.wantsSearchFocus = false
             Task { @MainActor in filterFocused = true } // after the field is in the window
         }
+    }
+}
+
+/// A row of the standard item table, made from plain values (see `ItemColumn.nativeList`). Its menu is worked out
+/// here, so it's only rebuilt when the row is.
+private struct NativeItemLine: View {
+    @Environment(AppModel.self) private var model
+    let item: VaultItem
+    let highlight: String
+    let isSelected: Bool
+
+    var body: some View {
+        ItemRow(item: item, isSelected: isSelected, highlight: highlight)
+            .accessibilityElement(children: .combine)
+            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+            .appContextMenu(model.itemContextActions(item))
     }
 }
 
