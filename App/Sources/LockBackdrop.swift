@@ -6,7 +6,7 @@ import SwiftUI
 /// Nothing of the vault shows through either way: its contents are cleared on lock.
 struct LockBackdrop: View {
     @Environment(\.colorScheme) private var scheme
-    @AppStorage(Pref.lockScreen) private var style = LockScreenStyle.classic.rawValue
+    @AppStorage(Pref.lockScreen) private var style = LockScreenStyle.whenUnset.rawValue
 
     var body: some View {
         if LockScreenStyle.showsDoor(style: style) {
@@ -54,15 +54,18 @@ enum LockScreenStyle: String, CaseIterable {
     /// animation), and the gate's plates closing and parting.
     case classic
     /// The desktop blurred behind the window and the unlock field on it, no vault door. It comes and goes at once,
-    /// with no animation: quicker, and lighter on the CPU and GPU.
+    /// with no animation: quicker, and lighter on the CPU and GPU. Used until the user picks a lock screen.
     case transparent
 
+    /// Shown when `lockScreen` is missing or unknown. A stored Classic or Transparent choice is kept.
+    static let whenUnset: LockScreenStyle = .transparent
+
     static var current: LockScreenStyle {
-        LockScreenStyle(rawValue: UserDefaults.standard.string(forKey: Pref.lockScreen) ?? "") ?? .classic
+        LockScreenStyle(rawValue: UserDefaults.standard.string(forKey: Pref.lockScreen) ?? "") ?? whenUnset
     }
 
     /// Whether the vault door is drawn on the lock screen and the gate's plates: Classic only.
-    static func showsDoor(style: String) -> Bool { (LockScreenStyle(rawValue: style) ?? .classic) == .classic }
+    static func showsDoor(style: String) -> Bool { (LockScreenStyle(rawValue: style) ?? whenUnset) == .classic }
     static var showsDoor: Bool { current == .classic }
 
     var title: LocalizedStringKey {

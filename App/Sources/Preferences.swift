@@ -11,7 +11,8 @@ enum Pref {
     /// plates slide). A new key, so everyone starts with it off, including people who had the old default
     /// `lockAnimations` (retired: it was on by default, so its stored value says nothing about what anyone chose).
     static let fullDoorAnimation = "fullDoorAnimation"
-    /// LockScreenStyle: "classic" (default: the original frosted lock screen with the door and gate) | "transparent".
+    /// LockScreenStyle: "transparent" (default: the desktop shows through, blurred) | "classic".
+    /// Registered only: a stored choice is left as it is.
     static let lockScreen = "lockScreen"
     static let clipboardSeconds = "clipboardSeconds" // 0 = never clear
     static let showIcons = "showIcons"
@@ -50,7 +51,7 @@ enum Pref {
     static func register() {
         UserDefaults.standard.register(defaults: [
             appearance: "system", autoLockMinutes: 15, lockOnSleep: true, fullDoorAnimation: false,
-            lockScreen: "classic", clipboardSeconds: 30,
+            lockScreen: LockScreenStyle.whenUnset.rawValue, clipboardSeconds: 30,
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
             showMenuBar: true, closeToMenuBar: false, matchFrontTab: false, matchFrontTabDismissed: false,
             rememberPalettePosition: false, newItemSiteOnly: false, browserAutoShow: true, browserApprovalSeconds: 600,

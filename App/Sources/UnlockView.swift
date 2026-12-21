@@ -33,7 +33,7 @@ struct UnlockView: View {
     /// attached to with `.focused(_:)` ignores every write, so the request never reached the field.
     @State private var focused = false
     /// The vault door: the Classic lock screen only (Transparent: the blurred desktop and the field, no door).
-    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
+    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.whenUnset.rawValue
     private var showDoor: Bool { LockScreenStyle.showsDoor(style: lockScreen) }
 
     var body: some View {

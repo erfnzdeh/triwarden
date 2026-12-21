@@ -270,7 +270,7 @@ private struct GeneralSettings: View {
     @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
     @State private var selectedAppearance = AppearanceSetting.current
     @AppStorage(Pref.fullDoorAnimation) private var fullDoorAnimation = false
-    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
+    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.whenUnset.rawValue
     @State private var autoFillOn: Bool?
     @State private var autoFillFollowsApp = AccountStore.autoFillFollowsApp
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled

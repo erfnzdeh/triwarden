@@ -8,7 +8,7 @@ struct GatePlates: View {
     @Environment(AppModel.self) private var model
     /// Snapshots: how far apart, 0…1 (the app animates model.gateApart instead).
     var progress: CGFloat?
-    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
+    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.whenUnset.rawValue
     private var showDoor: Bool { LockScreenStyle.showsDoor(style: lockScreen) }
 
     var body: some View {

@@ -264,6 +264,18 @@ enum Snapshot {
         only.isEmpty || only.contains { url.lastPathComponent.contains($0) }
     }
 
+    /// Door, gate and unlock-opening snapshots document Classic. Other lock screens follow the stored choice or the default.
+    private static func withClassicLockScreen(_ body: () -> Void) {
+        let saved = UserDefaults.standard.string(forKey: Pref.lockScreen)
+        UserDefaults.standard.set(LockScreenStyle.classic.rawValue, forKey: Pref.lockScreen)
+        body()
+        if let saved {
+            UserDefaults.standard.set(saved, forKey: Pref.lockScreen)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Pref.lockScreen)
+        }
+    }
+
     static func runIfRequested() {
         let args = CommandLine.arguments
         guard args.contains("--snapshot") else { return }
@@ -338,11 +350,13 @@ enum Snapshot {
             ("c4-scramble", .init(time: 13.1, opened: nil, closed: 0.98)),
             ("c5-sealed", .init(time: 13.4, opened: nil, closed: 1.3)),
         ]
-        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            for (frame, moment) in doorFrames {
-                render(desktop(UnlockView().environment(model).environment(\.vaultDoorFrozen, moment).tint(.brand), dark: name == "dark"),
-                       size: CGSize(width: 900, height: 600), appearance: appearance,
-                       to: dir.appending(path: "door-\(frame)-\(name).png"))
+        withClassicLockScreen {
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                for (frame, moment) in doorFrames {
+                    render(desktop(UnlockView().environment(model).environment(\.vaultDoorFrozen, moment).tint(.brand), dark: name == "dark"),
+                           size: CGSize(width: 900, height: 600), appearance: appearance,
+                           to: dir.appending(path: "door-\(frame)-\(name).png"))
+                }
             }
         }
         render(desktop(UnlockView().environment(model).tint(.brand), dark: false),
@@ -353,8 +367,10 @@ enum Snapshot {
         opening.setPreviewAccounts([SavedAccount(id: "a", email: "alex@example.com", serverKind: "selfHosted",
                                                  serverURL: "https://vault.home.arpa", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")])
         opening.unlockOpening = true
-        render(desktop(UnlockView().environment(opening).tint(.brand), dark: false),
-               size: CGSize(width: 900, height: 600), appearance: .aqua, to: dir.appending(path: "unlock-opening-light.png"))
+        withClassicLockScreen {
+            render(desktop(UnlockView().environment(opening).tint(.brand), dark: false),
+                   size: CGSize(width: 900, height: 600), appearance: .aqua, to: dir.appending(path: "unlock-opening-light.png"))
+        }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             render(SettingsView().environment(model).tint(.brand), size: CGSize(width: 820, height: 640),
                    appearance: appearance, to: dir.appending(path: "settings-\(name).png"))
@@ -493,40 +509,42 @@ enum Snapshot {
                              appearance: appearance, to: dir.appending(path: "window-\(w)-\(name).png"))
             }
             // The gate over the vault, frozen part-way, and the lock screen it hands over to.
-            let gateModel = AppModel()
-            gateModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
-            gateModel.gate = .opening
-            gateModel.unlockOpenedAt = .now.addingTimeInterval(-1.05)
-            for p in [0.0, 0.3, 0.7] {
-                render(ZStack {
-                    desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                    GatePlates(progress: p).environment(gateModel)
-                }, size: CGSize(width: 1100, height: 700), appearance: appearance,
-                   to: dir.appending(path: "gate-\(Int(p * 100))-\(name).png"))
-            }
-            render(ZStack {
-                desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                UnlockView().environment(gateModel)
-            }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-lockscreen-\(name).png"))
-            // The default (calm) gate: the door holds still in the plates, opening and closing alike, and the lock
-            // screen they hand over to.
-            let calmModel = AppModel()
-            calmModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
-            for (motion, slug) in [(AppModel.GateMotion.opening, "open"), (.closing, "close")] {
-                calmModel.gate = motion
-                for p in [0.0, 0.5] {
+            withClassicLockScreen {
+                let gateModel = AppModel()
+                gateModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
+                gateModel.gate = .opening
+                gateModel.unlockOpenedAt = .now.addingTimeInterval(-1.05)
+                for p in [0.0, 0.3, 0.7] {
                     render(ZStack {
                         desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                        GatePlates(progress: p).environment(calmModel)
+                        GatePlates(progress: p).environment(gateModel)
                     }, size: CGSize(width: 1100, height: 700), appearance: appearance,
-                       to: dir.appending(path: "gate-calm-\(slug)-\(Int(p * 100))-\(name).png"))
+                       to: dir.appending(path: "gate-\(Int(p * 100))-\(name).png"))
                 }
+                render(ZStack {
+                    desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
+                    UnlockView().environment(gateModel)
+                }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-lockscreen-\(name).png"))
+                // The default (calm) gate: the door holds still in the plates, opening and closing alike, and the lock
+                // screen they hand over to.
+                let calmModel = AppModel()
+                calmModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
+                for (motion, slug) in [(AppModel.GateMotion.opening, "open"), (.closing, "close")] {
+                    calmModel.gate = motion
+                    for p in [0.0, 0.5] {
+                        render(ZStack {
+                            desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
+                            GatePlates(progress: p).environment(calmModel)
+                        }, size: CGSize(width: 1100, height: 700), appearance: appearance,
+                           to: dir.appending(path: "gate-calm-\(slug)-\(Int(p * 100))-\(name).png"))
+                    }
+                }
+                calmModel.gate = nil
+                render(ZStack {
+                    desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
+                    UnlockView().environment(calmModel)
+                }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-calm-lockscreen-\(name).png"))
             }
-            calmModel.gate = nil
-            render(ZStack {
-                desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                UnlockView().environment(calmModel)
-            }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-calm-lockscreen-\(name).png"))
             renderWindow(UnlockView().environment(vault).tint(.brand), size: CGSize(width: 400, height: 640),
                          appearance: appearance, to: dir.appending(path: "unlock-400-\(name).png"))
         }
