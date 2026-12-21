@@ -366,9 +366,27 @@ public struct SyncResponse: Decodable, Sendable {
 public struct ServerConfig: Decodable, Sendable, Equatable {
     public let version: String?
     public let server: Server?
+    let featureStates: FeatureStates?
 
     public struct Server: Decodable, Sendable, Equatable {
         public let name: String?
+    }
+
+    /// One flag from `featureStates`; other keys and non-bool values are ignored.
+    struct FeatureStates: Decodable, Sendable, Equatable {
+        let passwordPreloginFromSdk: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case passwordPreloginFromSdk = "pm-27060-password-prelogin-from-sdk"
+        }
+
+        init(from decoder: any Decoder) throws {
+            guard let c = try? decoder.container(keyedBy: CodingKeys.self) else {
+                passwordPreloginFromSdk = nil
+                return
+            }
+            passwordPreloginFromSdk = try? c.decodeIfPresent(Bool.self, forKey: .passwordPreloginFromSdk)
+        }
     }
 
     /// "Vaultwarden" for self-hosted Vaultwarden, otherwise "Bitwarden".
