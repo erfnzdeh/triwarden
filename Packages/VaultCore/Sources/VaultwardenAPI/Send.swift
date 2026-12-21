@@ -34,11 +34,35 @@ public struct SendResponse: Decodable, Sendable {
     public let maxAccessCount: Int?
     public let accessCount: Int?
     public let password: String?
+    /// Vaultwarden 1.38: 0 = email, 1 = password, 2 = none. Older servers omit it.
+    public let authType: Int?
     public let disabled: Bool?
     public let hideEmail: Bool?
     public let revisionDate: String?
     public let expirationDate: String?
     public let deletionDate: String?
+}
+
+/// How a recipient proves they may open a Send. Vaultwarden 1.38 requires this integer on create and edit
+/// (`POST/PUT /sends`); 1.37.5 and 1.30.5 ignore the extra field.
+public enum SendAuthType {
+    public static let email = 0
+    public static let password = 1
+    public static let none = 2
+
+    /// What to remember locally. A missing field is inferred from whether the server still holds a password hash.
+    public static func stored(reported: Int?, hasPassword: Bool) -> Int {
+        reported ?? (hasPassword ? password : none)
+    }
+
+    /// Value for a create or edit body. An edit never sends none/password in place of email or an unknown restriction.
+    public static func requestValue(isNew: Bool, settingPassword: Bool, existing: Int?) throws -> Int {
+        if isNew { return settingPassword ? password : none }
+        if let existing, existing != password, existing != none {
+            throw SendDraft.CompatibilityError.protectedRestriction(existing)
+        }
+        return settingPassword ? password : (existing ?? password)
+    }
 }
 
 public extension SyncResponse {
@@ -69,6 +93,15 @@ public struct SendDraft: Sendable {
         self.name = name; self.content = content; self.deletionDate = deletionDate
     }
 
+    /// Email and unknown restrictions can't be recreated from this form; sending none or password would drop them.
+    public enum CompatibilityError: Error, Equatable, Sendable, LocalizedError {
+        case protectedRestriction(Int)
+
+        public var errorDescription: String? {
+            String(localized: "This Send uses a restriction this app can't change. The link is unchanged.", bundle: .main)
+        }
+    }
+
     /// The create body plus everything needed afterwards (link key, encrypted file).
     public struct Sealed: Sendable {
         public let body: Data
@@ -77,12 +110,14 @@ public struct SendDraft: Sendable {
     }
 
     /// `keyMaterial`: an existing Send's, when editing it (the link keeps working); nil makes a new one.
-    public func seal(userKey: SymmetricKeyPair, keyMaterial: Data? = nil) throws -> Sealed {
+    /// `existingAuthType`: the restriction already on that Send, so an edit doesn't drop a password (or email).
+    public func seal(userKey: SymmetricKeyPair, keyMaterial: Data? = nil, existingAuthType: Int? = nil) throws -> Sealed {
         let material = try keyMaterial ?? SendCrypto.newKeyMaterial()
         let key = try SendCrypto.key(from: material)
         func enc(_ s: String) throws -> Any { s.isEmpty ? NSNull() : try EncString.encrypt(Data(s.utf8), with: key).description }
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let settingPassword = password.map { !$0.isEmpty } ?? false
         var body: [String: Any] = [
             "name": try enc(name), "notes": try enc(notes),
             "key": try EncString.encryptBytes(material, with: userKey).description,
@@ -90,11 +125,14 @@ public struct SendDraft: Sendable {
             "expirationDate": expirationDate.map(iso.string(from:)) ?? NSNull(),
             "maxAccessCount": maxAccessCount ?? NSNull(),
             "hideEmail": hideEmail, "disabled": false,
+            "authType": try SendAuthType.requestValue(isNew: keyMaterial == nil, settingPassword: settingPassword,
+                                                      existing: existingAuthType),
         ]
         // The server holds only a one-way hash of the passphrase, so an edit can never show it again. Sending null
         // would wipe that hash and leave the link open to anyone holding it. So when editing (keyMaterial != nil) a
         // nil password means "leave it as it is" and the key is left out of the body; `remove-password` is how it
-        // goes away. A new Send has no existing password, so null is the right value there.
+        // goes away. A new Send has no existing password, so null is the right value there. The matching `authType`
+        // must stay password through that PUT: 1.38 treats none as clearing the hash, even when the field is omitted.
         if let password, !password.isEmpty {
             body["password"] = try SendCrypto.passwordHash(password, keyMaterial: material)
         } else if keyMaterial == nil {

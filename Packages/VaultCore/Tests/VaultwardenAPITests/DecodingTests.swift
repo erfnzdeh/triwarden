@@ -50,19 +50,25 @@ import TriCrypto
 
 @Suite struct SendSealTests {
     let key = try! SymmetricKeyPair(combined: Data((0..<64).map(UInt8.init)))
+    let existingKey = Data(repeating: 7, count: 16)
 
-    private func body(_ draft: SendDraft, keyMaterial: Data?) throws -> [String: Any] {
-        let sealed = try draft.seal(userKey: key, keyMaterial: keyMaterial)
+    private func body(_ draft: SendDraft, keyMaterial: Data?, existingAuthType: Int? = nil) throws -> [String: Any] {
+        let sealed = try draft.seal(userKey: key, keyMaterial: keyMaterial, existingAuthType: existingAuthType)
         return try #require(JSONSerialization.jsonObject(with: sealed.body) as? [String: Any])
     }
 
+    private func authType(_ json: [String: Any]) -> Int? {
+        json["authType"] as? Int ?? (json["authType"] as? NSNumber)?.intValue
+    }
+
     /// Editing with the field left blank must not touch the server's hash: sending null would wipe the password and
-    /// leave the link open to anyone holding it.
+    /// leave the link open to anyone holding it. Vaultwarden 1.38 would also drop the hash if `authType` were none.
     @Test func editingWithoutTypingAPasswordLeavesTheHashAlone() throws {
         let draft = SendDraft(name: "Wi-Fi", content: .text("pochi-net", hidden: true),
                               deletionDate: .now.addingTimeInterval(86_400))
-        let json = try body(draft, keyMaterial: Data(repeating: 7, count: 16))
+        let json = try body(draft, keyMaterial: existingKey, existingAuthType: SendAuthType.password)
         #expect(json["password"] == nil)
+        #expect(authType(json) == SendAuthType.password)
     }
 
     /// A new Send has no hash to keep, so it states plainly that there is none.
@@ -71,22 +77,82 @@ import TriCrypto
                               deletionDate: .now.addingTimeInterval(86_400))
         let json = try body(draft, keyMaterial: nil)
         #expect(json["password"] is NSNull)
+        #expect(authType(json) == SendAuthType.none)
     }
 
     /// Typing a new one replaces it, on a new Send and on an edit alike — and what travels is a hash, not the text.
     @Test func typingAPasswordHashesIt() throws {
-        let editing = Data(repeating: 7, count: 16)
+        let editing = existingKey
         for material in [nil, editing] as [Data?] {
             var draft = SendDraft(name: "Wi-Fi", content: .text("pochi-net", hidden: true),
                                   deletionDate: .now.addingTimeInterval(86_400))
             draft.password = "open sesame"
-            let stored = try #require(body(draft, keyMaterial: material)["password"] as? String)
+            let json = try body(draft, keyMaterial: material, existingAuthType: material == nil ? nil : SendAuthType.none)
+            let stored = try #require(json["password"] as? String)
             #expect(stored != "open sesame")
+            #expect(authType(json) == SendAuthType.password)
             // Editing hashes against the Send's own key material, so the hash the server already holds still matches.
             if let material {
                 #expect(stored == (try SendCrypto.passwordHash("open sesame", keyMaterial: material)))
             }
         }
+    }
+
+    /// File Sends use the same create body as text Sends; 1.38 refuses either without `authType`.
+    @Test func aNewFileSendNamesItsRestriction() throws {
+        let open = try body(SendDraft(name: "config", content: .file(name: "config.txt", contents: Data("a".utf8)),
+                                      deletionDate: .now.addingTimeInterval(86_400)), keyMaterial: nil)
+        #expect(authType(open) == SendAuthType.none)
+        #expect((open["type"] as? NSNumber)?.intValue == 1)
+
+        var locked = SendDraft(name: "config", content: .file(name: "config.txt", contents: Data("a".utf8)),
+                               deletionDate: .now.addingTimeInterval(86_400))
+        locked.password = "open sesame"
+        #expect(authType(try body(locked, keyMaterial: nil)) == SendAuthType.password)
+    }
+
+    @Test func editingASendWithNoRestrictionStaysOpen() throws {
+        let json = try body(SendDraft(name: "Wi-Fi", content: .text("pochi-net", hidden: true),
+                                      deletionDate: .now.addingTimeInterval(86_400)),
+                            keyMaterial: existingKey, existingAuthType: SendAuthType.none)
+        #expect(authType(json) == SendAuthType.none)
+        #expect(json["password"] == nil)
+    }
+
+    @Test func anEditDoesNotDowngradeEmailOrUnknownRestrictions() {
+        let draft = SendDraft(name: "Wi-Fi", content: .text("pochi-net", hidden: true),
+                              deletionDate: .now.addingTimeInterval(86_400))
+        #expect(throws: SendDraft.CompatibilityError.protectedRestriction(SendAuthType.email)) {
+            _ = try body(draft, keyMaterial: existingKey, existingAuthType: SendAuthType.email)
+        }
+        #expect(throws: SendDraft.CompatibilityError.protectedRestriction(3)) {
+            _ = try body(draft, keyMaterial: existingKey, existingAuthType: 3)
+        }
+        var withPassword = draft
+        withPassword.password = "open sesame"
+        #expect(throws: SendDraft.CompatibilityError.protectedRestriction(SendAuthType.email)) {
+            _ = try body(withPassword, keyMaterial: existingKey, existingAuthType: SendAuthType.email)
+        }
+    }
+
+    @Test func oldServersWithoutAuthTypeStillRoundTripFromThePasswordHash() {
+        #expect(SendAuthType.stored(reported: nil, hasPassword: true) == SendAuthType.password)
+        #expect(SendAuthType.stored(reported: nil, hasPassword: false) == SendAuthType.none)
+        #expect(SendAuthType.stored(reported: SendAuthType.email, hasPassword: false) == SendAuthType.email)
+        #expect(SendAuthType.stored(reported: 3, hasPassword: true) == 3)
+    }
+
+    @Test func sendResponseReadsAuthTypeFromEitherSpelling() throws {
+        let camel = try JSONDecoder.vaultwarden.decode(SendResponse.self, from: Data(
+            #"{"id":"s1","type":0,"authType":1,"password":"hash"}"#.utf8))
+        #expect(camel.authType == SendAuthType.password)
+        let pascal = try JSONDecoder.vaultwarden.decode(SendResponse.self, from: Data(
+            #"{"Id":"s1","Type":0,"AuthType":0}"#.utf8))
+        #expect(pascal.authType == SendAuthType.email)
+        let legacy = try JSONDecoder.vaultwarden.decode(SendResponse.self, from: Data(
+            #"{"id":"s1","type":0,"password":"hash"}"#.utf8))
+        #expect(legacy.authType == nil)
+        #expect(SendAuthType.stored(reported: legacy.authType, hasPassword: legacy.password != nil) == SendAuthType.password)
     }
 }
 

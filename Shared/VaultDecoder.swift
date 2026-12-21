@@ -218,7 +218,9 @@ enum VaultDecoder {
                             name: dec(send.name) ?? "—", notes: dec(send.notes), text: dec(send.text?.text),
                             hideText: send.text?.hidden ?? false, fileName: dec(send.file?.fileName), sizeName: send.file?.sizeName,
                             keyMaterial: material, accessCount: send.accessCount ?? 0, maxAccessCount: send.maxAccessCount,
-                            hasPassword: send.password != nil, disabled: send.disabled ?? false,
+                            hasPassword: send.password != nil,
+                            authType: SendAuthType.stored(reported: send.authType, hasPassword: send.password != nil),
+                            disabled: send.disabled ?? false,
                             deletionDate: date(send.deletionDate), expirationDate: date(send.expirationDate))
             item.hideEmail = send.hideEmail ?? false
             return item

@@ -139,6 +139,10 @@ jobs:
         include:
           # Native servers avoid unsupported Docker/nested virtualization on macOS runners.
           # Revision is the commit the tag points to; rust matches the tag's rust-toolchain.toml channel.
+          - version: 1.38.0
+            revision: d9c15a57f626348db121e48341e2a4c6b56b5547
+            rust: 1.100.1
+            port: 18843
           - version: 1.37.5
             revision: 6ed6921cc2b0e03b4d74189574d2a5e71c512e97
             rust: 1.99.1
@@ -192,6 +196,7 @@ jobs:
           key: vaultwarden-${{ runner.os }}-${{ runner.arch }}-${{ matrix.revision }}-${{ matrix.rust }}
       - name: Seed and test over HTTPS
         env:
+          CI_VAULTWARDEN_VERSION: ${{ matrix.version }}
           CI_SERVER_PORT: ${{ matrix.port }}
           CI_SEED_PYTHON: ${{ runner.temp }}/seed-venv/bin/python
         run: |

@@ -231,6 +231,8 @@ struct SendItem: Identifiable, Hashable, Sendable {
     var accessCount: Int
     var maxAccessCount: Int?
     var hasPassword: Bool
+    /// Vaultwarden 1.38 `authType`: 0 email, 1 password, 2 none. Older servers omit it; inferred from the hash.
+    var authType: Int = SendAuthType.none
     var hideEmail = false
     var disabled: Bool
     var deletionDate: Date?

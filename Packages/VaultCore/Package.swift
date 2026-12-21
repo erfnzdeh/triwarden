@@ -25,7 +25,7 @@ let package = Package(
         .executableTarget(name: "SecretsAgentFixture", dependencies: ["SecretsAgent"], path: "Tests/Fixtures/SecretsAgentFixture"),
         .testTarget(name: "SecretsAgentTests", dependencies: ["SecretsAgent", "SecretsAgentFixture"]),
         .testTarget(name: "SSHAgentTests", dependencies: ["SSHAgent"]),
-        .testTarget(name: "TriCryptoTests", dependencies: ["TriCrypto"]),
+        .testTarget(name: "TriCryptoTests", dependencies: ["TriCrypto"], resources: [.copy("VaultV2.json")]),
         .testTarget(name: "VaultwardenAPITests", dependencies: ["VaultwardenAPI", "SSHAgent"]),
     ]
 )

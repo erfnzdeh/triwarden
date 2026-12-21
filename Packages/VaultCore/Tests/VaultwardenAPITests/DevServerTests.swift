@@ -45,6 +45,20 @@ enum DevServer {
 
 @Suite(.enabled(if: DevServer.enabled, "set TRIWARDEN_DEV_HOST to run"), .serialized)
 struct DevServerTests {
+    @Test(.enabled(if: DevServer.env["TRIWARDEN_DEV_V2_PORT"] != nil))
+    func v2LoginSyncAndUnlock() async throws {
+        let port = try #require(DevServer.env["TRIWARDEN_DEV_V2_PORT"].flatMap(Int.init))
+        let client = try DevServer.client(port: port)
+        let email = "v2@chiikawarden.test"
+        let result = try await client.loginDetailed(email: email, password: DevServer.password)
+        try #require(result.userKey.isV2)
+        let sync = try await client.sync()
+        try sync.profile.validate(userKey: result.userKey)
+        let local = VaultClient.SSOSession(email: email, kdf: result.kdf, salt: result.salt,
+                                           protectedUserKey: result.protectedUserKey, refreshToken: nil)
+        #expect(try client.unlockSSO(local, password: DevServer.password) == result.userKey)
+    }
+
     /// Sites that share sign-ins: what Settings saves comes back from `settings/domains` and in sync (which matching
     /// reads), then the account's original rules are put back.
     @Test(arguments: DevServer.ports)
@@ -400,6 +414,26 @@ struct DevServerTests {
         let synced = try #require(SyncResponse.sends(try await client.syncData()).first { $0.id == created.id })
         #expect(try EncString(synced.key ?? "").decrypt(with: key) == sealed.keyMaterial)
         #expect(synced.accessCount == 1 && synced.maxAccessCount == 3 && synced.password != nil)
+
+        // Editing without typing a password must keep the existing password restriction (including on 1.38).
+        var editDraft = SendDraft(name: "Wi-Fi (guest)", content: .text("pochi-net / yaha-1234", hidden: true),
+                                  deletionDate: .now.addingTimeInterval(86_400))
+        editDraft.maxAccessCount = 3
+        let edited = try editDraft.seal(
+            userKey: key,
+            keyMaterial: sealed.keyMaterial,
+            existingAuthType: SendAuthType.stored(reported: synced.authType, hasPassword: synced.password != nil)
+        )
+        try await client.updateSend(id: created.id, body: edited.body)
+        await #expect(throws: APIError.self) { _ = try await recipient.accessSend(accessId: accessId) }
+        let reopened = try await recipient.accessSend(accessId: accessId,
+                                                      passwordHash: SendCrypto.passwordHash("open sesame", keyMaterial: material))
+        #expect(try EncString(reopened.name ?? "").decryptString(with: sendKey) == "Wi-Fi (guest)")
+
+        // Removing the password explicitly opens the link without one.
+        try await client.removeSendPassword(id: created.id)
+        let unlocked = try await recipient.accessSend(accessId: accessId)
+        #expect(try EncString(unlocked.name ?? "").decryptString(with: sendKey) == "Wi-Fi (guest)")
 
         // File Send.
         let contents = Data("ssh config backup\n".utf8) + Data(repeating: 0x5A, count: 50_000)

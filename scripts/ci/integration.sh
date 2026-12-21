@@ -59,6 +59,9 @@ done
 export TRIWARDEN_DEV_HINT="synthetic CI password hint"
 # Vaultwarden 1.37+ issues momonga's 2FA key; seed.py saves it here for the tests.
 export TRIWARDEN_DEV_TOTP_DIR="$state/totp"
+if [[ ${CI_VAULTWARDEN_VERSION:-} == 1.38.0 ]]; then
+  export TRIWARDEN_DEV_V2_PORT="$port"
+fi
 "$python" DevServer/seed.py "https://localhost:$port" --ca "$state/ca.pem"
 (
   cd Packages/VaultCore

@@ -552,10 +552,11 @@ final class AccountSession {
         try await refresh()
     }
 
-    /// Changes a Send, keeping its key so the link still works.
+    /// Changes a Send, keeping its key so the link still works. The PUT keeps the current `authType` (a blank
+    /// password must not send none, or 1.38 drops the hash); `remove-password` is the extra request that drops it.
     func updateSend(_ send: SendItem, draft: SendDraft, removePassword: Bool) async throws {
         guard let client else { throw WriteError.offline }
-        let sealed = try draft.seal(userKey: userKey, keyMaterial: send.keyMaterial)
+        let sealed = try draft.seal(userKey: userKey, keyMaterial: send.keyMaterial, existingAuthType: send.authType)
         try await client.updateSend(id: send.id, body: sealed.body)
         if removePassword { try await client.removeSendPassword(id: send.id) }
         try await refresh()
