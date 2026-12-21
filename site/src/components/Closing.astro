@@ -2,6 +2,7 @@
 import { SITE } from "../config";
 import { m } from "../paraglide/messages.js";
 import DownloadMeta from "./DownloadMeta.astro";
+import ExtensionStores from "./ExtensionStores.astro";
 import { latestRelease } from "../release";
 import { currentLocale, localeHref } from "../i18n";
 const rel = await latestRelease();
@@ -23,6 +24,7 @@ const pricing = localeHref(currentLocale(), "pricing/");
     </div>
     <a class="mt-4 inline-block text-[14px] text-ink-2 underline decoration-line-2 underline-offset-[3px] transition-[text-decoration-color] duration-300 ease-(--ease-base) hover:text-ink hover:decoration-ink" href={pricing}>{m.buy_once({ price: SITE.price })}</a>
     <DownloadMeta class="mt-5" />
+    <ExtensionStores class="mt-2" />
     <p class="mt-2 mb-0 text-[13px] text-ink-3">{m.close_requires()}</p>
   </div>
   </div>

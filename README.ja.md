@@ -48,6 +48,8 @@ brew install --cask sinhong2011/tap/triwarden
 
 上のダウンロードボタンから、署名・公証済みの最新 DMG を直接入手できます。「設定 › 情報」で署名済みアップデートを確認できます。自動確認とインストールはオプトインです。
 
+**ブラウザ拡張機能：**Safari 版はアプリに含まれます。Chrome、Edge、Brave：[Chrome ウェブストア](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm)。Firefox と Zen：[Firefox アドオン](https://addons.mozilla.org/firefox/addon/triwarden/)。
+
 ## はじめに
 
 1. Triwarden を開き、Vaultwarden サーバー、Bitwarden US、または Bitwarden EU を選んで既存のアカウントにサインインします。

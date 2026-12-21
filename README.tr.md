@@ -52,6 +52,8 @@ Veya [en son sürümden](https://github.com/sinhong2011/triwarden/releases/lates
 Triwarden, **Ayarlar › Hakkında** bölümünden imzalı güncellemeleri denetleyebilir. Otomatik denetimler ve kurulum isteğe bağlıdır.
 Homebrew kullanıcıları `brew upgrade --cask triwarden` ile güncelleyebilir.
 
+**Tarayıcı uzantısı:** Safari sürümü uygulamayla birlikte gelir. Chrome, Edge ve Brave: [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox ve Zen: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+
 ## Buradan başlayın
 
 1. Triwarden'ı açın ve Vaultwarden sunucunuzu, Bitwarden US'i veya Bitwarden EU'yu seçin. Mevcut hesabınızla oturum açın.

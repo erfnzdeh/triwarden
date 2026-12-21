@@ -53,6 +53,8 @@ Or download the signed, notarized DMG from the [latest release](https://github.c
 Triwarden can check for signed updates in **Settings › About**. Automatic checks and installation are opt-in.
 Homebrew users can update with `brew upgrade --cask triwarden`.
 
+**Browser extension:** Safari's comes with the app. Chrome, Edge and Brave: [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox and Zen: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+
 ## Start here
 
 1. Open Triwarden and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.

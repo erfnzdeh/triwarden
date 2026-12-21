@@ -49,6 +49,8 @@ brew install --cask sinhong2011/tap/triwarden
 
 你亦可以撳上面嘅下載按鈕，直接拎到已簽署同公證嘅最新 DMG。你可以喺「設定 › 關於」檢查已簽署嘅更新；自動檢查同安裝要自己開啟。
 
+**瀏覽器擴充功能：**Safari 版跟 App 一齊嚟。Chrome、Edge 同 Brave：[Chrome 網上應用程式商店](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm)。Firefox 同 Zen：[Firefox 附加元件](https://addons.mozilla.org/firefox/addon/triwarden/)。
+
 ## 開始使用
 
 1. 開 Triwarden，揀你嘅 Vaultwarden 伺服器、Bitwarden US 或 Bitwarden EU，再登入現有帳戶。

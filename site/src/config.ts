@@ -17,6 +17,10 @@ export const SITE = {
   // Always the newest DMG, once releases carry the stable-named copy (scripts/release.sh).
   latestDmg: `${repo}/releases/latest/download/Triwarden.dmg`,
   brew: "brew install --cask sinhong2011/tap/triwarden",
+  /** Chrome, Edge, Brave and other Chromium browsers. Same URL as scripts/release-page.sh. */
+  chromeStore: "https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm",
+  /** Firefox, Zen and other Firefox-based browsers. Same URL as scripts/release-page.sh. */
+  firefoxStore: "https://addons.mozilla.org/firefox/addon/triwarden/",
   security: `${repo}/blob/main/SECURITY.md`,
   /** Path under each locale; use `localeHref(locale, "pricing/")` in components. */
   pricingPath: "pricing/",

@@ -16,6 +16,8 @@ const dmg = rel?.dmg ?? SITE.download;
 const guideName = (kicker: string) => kicker.split(" · ").pop()!;
 const links = [
   [m.foot_download(), dmg],
+  [m.ext_chrome_store(), SITE.chromeStore],
+  [m.ext_firefox_store(), SITE.firefoxStore],
   [m.foot_pricing(), localeHref(locale, "pricing/")],
   [guideName(m.ak_kicker()), localeHref(locale, "guides/api-keys/")],
   [guideName(m.g_kicker()), localeHref(locale, "guides/ssh-agent/")],

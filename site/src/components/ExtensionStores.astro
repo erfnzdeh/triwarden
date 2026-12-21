@@ -1,0 +1,25 @@
+---
+/** Quiet Chrome Web Store and Firefox Add-ons links. Safari's extension ships with the Mac app. */
+import { SITE } from "../config";
+import { m } from "../paraglide/messages.js";
+
+interface Props { class?: string }
+
+const CHROME = "[[chrome-store]]";
+const FIREFOX = "[[firefox-store]]";
+const text = m.ext_stores({ chrome: CHROME, firefox: FIREFOX });
+const parts = text.split(/(\[\[chrome-store\]\]|\[\[firefox-store\]\])/);
+const linkClass =
+  "text-ink-2 underline decoration-line-2 underline-offset-[3px] transition-[text-decoration-color] duration-300 ease-(--ease-base) hover:text-ink hover:decoration-ink";
+---
+<p class:list={["m-0 max-w-[490px] text-[13px] leading-relaxed text-ink-3", Astro.props.class]}>
+  {parts.map((part) =>
+    part === CHROME ? (
+      <a class={linkClass} href={SITE.chromeStore} rel="noopener">{m.ext_chrome_store()}</a>
+    ) : part === FIREFOX ? (
+      <a class={linkClass} href={SITE.firefoxStore} rel="noopener">{m.ext_firefox_store()}</a>
+    ) : (
+      part
+    )
+  )}
+</p>

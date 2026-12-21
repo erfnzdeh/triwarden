@@ -3,6 +3,7 @@ import { SITE } from "../config";
 import { m } from "../paraglide/messages.js";
 import { latestRelease } from "../release";
 import DownloadMeta from "./DownloadMeta.astro";
+import ExtensionStores from "./ExtensionStores.astro";
 import { currentLocale, localeHref } from "../i18n";
 const rel = await latestRelease();
 const dmg = rel?.dmg ?? SITE.download;
@@ -31,6 +32,7 @@ const specs = [
     </div>
     <p data-reveal class="mt-4 mb-0 max-w-[490px] text-[13px] leading-relaxed text-ink-2">{m.hero_purchase_note({ price: SITE.price })} <a class="text-ink underline decoration-line-2 underline-offset-[3px] transition-[text-decoration-color] duration-300 ease-(--ease-base) hover:decoration-ink" href={pricing}>{m.home_price_cta()}</a></p>
     <div data-reveal><DownloadMeta class="mt-3" /></div>
+    <div data-reveal><ExtensionStores class="mt-2" /></div>
     <button data-reveal data-copy-text={SITE.brew} class="group mt-4 inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[10px] border-0 bg-transparent p-0 text-left font-mono text-[13px] text-ink-3 transition-colors hover:text-ink" aria-label={m.copy_brew()} data-copy-done={m.copied()} data-copy-fail={m.copy_failed()}>
       <span class="min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"><span class="text-ink-3/70">$</span> {SITE.brew}</span>
       <span data-copy-label class="shrink-0 rounded-md px-1.5 py-0.5 text-[11.5px] tracking-wide uppercase shadow-[inset_0_0_0_1px_var(--color-line-2)] group-hover:text-ink">{m.copy()}</span>

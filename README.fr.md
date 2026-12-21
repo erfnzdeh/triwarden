@@ -49,6 +49,8 @@ brew install --cask sinhong2011/tap/triwarden
 
 Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. Vous pouvez rechercher une mise à jour signée dans « Réglages › À propos » ; la vérification et l’installation automatiques sont facultatives.
 
+**Extension de navigateur :** celle de Safari est fournie avec l’app. Chrome, Edge et Brave : [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox et Zen : [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+
 ## Bien démarrer
 
 1. Ouvrez Triwarden, choisissez votre serveur Vaultwarden, Bitwarden US ou Bitwarden EU, puis connectez-vous à votre compte existant.

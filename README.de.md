@@ -48,6 +48,8 @@ brew install --cask sinhong2011/tap/triwarden
 
 Über die Schaltfläche oben kannst du die neueste signierte und von Apple notarisierte DMG direkt herunterladen. Unter **Einstellungen › Über** kannst du nach signierten Updates suchen. Die automatische Suche und Installation sind optional.
 
+**Browser-Erweiterung:** Die Safari-Version ist in der App enthalten. Chrome, Edge und Brave: [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox und Zen: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+
 ## Erste Schritte
 
 1. Öffne Triwarden, wähle deinen Vaultwarden-Server, Bitwarden US oder Bitwarden EU und melde dich mit deinem bestehenden Konto an.
