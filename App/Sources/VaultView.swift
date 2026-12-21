@@ -134,6 +134,9 @@ struct VaultView: View {
                 resized(from: old, to: geometry.width)
             }
             .background { WindowModeObserver(metrics: metrics) }
+            // The header stays in the toolbar while locked so the layout does not move on unlock, but AppKit still
+            // draws the overflow chevron when that header does not fit. Hide it for as long as the lock is up.
+            .background { LockToolbarOverflowGuard(locked: !vaultOpen) }
             .environment(metrics)
     }
 
@@ -3272,6 +3275,101 @@ private struct WindowModeObserver: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             windowChanged?(window)
+        }
+    }
+}
+
+/// While the vault is locked, keep the native toolbar overflow chevron off the lock screen.
+/// The header is only invisible (`opacity`), so AppKit still overflows it at some widths and draws ».
+private struct LockToolbarOverflowGuard: NSViewRepresentable {
+    var locked: Bool
+
+    func makeNSView(context: Context) -> GuardView {
+        let view = GuardView()
+        view.locked = locked
+        return view
+    }
+
+    func updateNSView(_ view: GuardView, context: Context) {
+        view.locked = locked
+        view.apply()
+    }
+
+    final class GuardView: NSView {
+        var locked = false
+        private var savedMenus: [ObjectIdentifier: NSMenuItem] = [:]
+        private var hiddenOverflow: [NSView] = []
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers.removeAll()
+            guard let window else { apply(); return }
+            let names: [Notification.Name] = [
+                NSWindow.didResizeNotification,
+                NSWindow.didEndLiveResizeNotification,
+                NSWindow.didBecomeKeyNotification,
+            ]
+            observers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.apply() }
+                }
+            }
+            apply()
+            // Toolbar items are often installed after this view first lands in the window.
+            DispatchQueue.main.async { [weak self] in self?.apply() }
+        }
+
+        func apply() {
+            guard let window, let toolbar = window.toolbar else { return }
+            if locked {
+                for item in toolbar.items where item.menuFormRepresentation != nil {
+                    savedMenus[ObjectIdentifier(item)] = item.menuFormRepresentation
+                    item.menuFormRepresentation = nil
+                }
+                hideOverflow(in: window)
+            } else {
+                for item in toolbar.items {
+                    if let menu = savedMenus.removeValue(forKey: ObjectIdentifier(item)) {
+                        item.menuFormRepresentation = menu
+                    }
+                }
+                savedMenus.removeAll()
+                hiddenOverflow.forEach { $0.isHidden = false }
+                hiddenOverflow.removeAll()
+            }
+        }
+
+        /// AppKit draws the overflow chevron in the title-bar view tree, above the lock overlay.
+        private func hideOverflow(in window: NSWindow) {
+            hiddenOverflow.removeAll { view in
+                if view.window !== window { view.isHidden = false; return true }
+                return false
+            }
+            let roots = [window.contentView?.superview, window.contentView].compactMap { $0 }
+            for root in roots { collectOverflow(in: root) }
+        }
+
+        private func collectOverflow(in view: NSView) {
+            if isOverflowControl(view), !view.isHidden {
+                view.isHidden = true
+                hiddenOverflow.append(view)
+            }
+            for child in view.subviews { collectOverflow(in: child) }
+        }
+
+        private func isOverflowControl(_ view: NSView) -> Bool {
+            let typeName = String(describing: type(of: view))
+            if typeName.localizedCaseInsensitiveContains("Overflow")
+                || typeName.localizedCaseInsensitiveContains("ClippedItems") {
+                return true
+            }
+            guard let button = view as? NSButton else { return false }
+            let label = [button.accessibilityLabel(), button.toolTip, button.identifier?.rawValue]
+                .compactMap { $0 }.joined(separator: " ")
+            return label.localizedCaseInsensitiveContains("overflow")
+                || label.localizedCaseInsensitiveContains("more toolbar")
         }
     }
 }
