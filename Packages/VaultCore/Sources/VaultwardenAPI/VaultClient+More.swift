@@ -247,7 +247,7 @@ public struct MasterPasswordChange: Sendable {
         self.email = salt
         self.kdf = kdf
         newHash = try KDF.masterPasswordHash(masterKey: master, password: newPassword)
-        protectedUserKey = try EncString.encrypt(userKey.encryptionKey + userKey.macKey,
+        protectedUserKey = try EncString.encrypt(userKey.combined,
                                                  with: SymmetricKeyPair.stretched(masterKey: master)).description
     }
 

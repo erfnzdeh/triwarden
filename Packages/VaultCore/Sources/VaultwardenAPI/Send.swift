@@ -85,7 +85,7 @@ public struct SendDraft: Sendable {
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         var body: [String: Any] = [
             "name": try enc(name), "notes": try enc(notes),
-            "key": try EncString.encrypt(material, with: userKey).description,
+            "key": try EncString.encryptBytes(material, with: userKey).description,
             "deletionDate": iso.string(from: deletionDate),
             "expirationDate": expirationDate.map(iso.string(from:)) ?? NSNull(),
             "maxAccessCount": maxAccessCount ?? NSNull(),

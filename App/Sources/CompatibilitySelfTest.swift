@@ -166,7 +166,22 @@ enum CompatibilitySelfTest {
                 // AutoFill PIN unlock (persistent + session bridge).
                 let pinAccount = SavedAccount(id: "autofill-pin", email: "pin@example.com", serverKind: "selfHosted",
                                               serverURL: "https://example.invalid", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")
-                AccountStore.save(pinAccount)
+                try AccountStore.saveForLogin(pinAccount)
+                check(AppModel().accounts.contains { $0.id == pinAccount.id },
+                      "Settings lists the signed-in account after reloading from disk")
+                // Make a regular file occupy the account directory to simulate a refused write.
+                var blocked = pinAccount
+                blocked.id = UUID().uuidString
+                let obstruction = AccountStore.metadataURL(blocked.id)
+                try Data().write(to: obstruction)
+                defer { try? FileManager.default.removeItem(at: obstruction) }
+                do {
+                    try AccountStore.saveForLogin(blocked)
+                    check(false, "a failed account write must stop sign-in")
+                } catch {
+                    check(!AccountStore.accounts().contains { $0.id == blocked.id },
+                          "a failed account write stops sign-in without a phantom account")
+                }
                 defer {
                     AccountStore.erase(pinAccount.id)
                     SessionPINBridge.stop()

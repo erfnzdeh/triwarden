@@ -11,11 +11,12 @@ let package = Package(
         .library(name: "SecretsAgent", targets: ["SecretsAgent"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/leif-ibsen/SwiftDilithium", revision: "452e507c68879a4a584502e1ef55605efb224e79"),
         // Reference Argon2 (CC0 / Apache-2.0), pinned.
         .package(url: "https://github.com/P-H-C/phc-winner-argon2", revision: "f57e61e19229e23c4445b85494dbf7c07de721cb"),
     ],
     targets: [
-        .target(name: "TriCrypto", dependencies: [.product(name: "argon2", package: "phc-winner-argon2")],
+        .target(name: "TriCrypto", dependencies: ["SwiftDilithium", .product(name: "argon2", package: "phc-winner-argon2")],
                 // EFF Large Wordlist (CC BY 3.0, https://www.eff.org/dice) for passphrases and usernames.
                 resources: [.copy("Resources/eff_large_wordlist.txt")]),
         .target(name: "VaultwardenAPI", dependencies: ["TriCrypto", "SSHAgent"]),

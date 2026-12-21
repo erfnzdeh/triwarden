@@ -10,7 +10,7 @@ public struct Keyring: Sendable {
 
     public init(userKey: SymmetricKeyPair, profile: SyncResponse.Profile) {
         self.userKey = userKey
-        guard let encPrivate = profile.privateKey,
+        guard let encPrivate = profile.privateKey ?? (userKey.isV2 ? profile.accountKeys?.wrappedPrivateKey : nil),
               let der = try? EncString(encPrivate).decrypt(with: userKey),
               let rsa = try? RSAPrivateKey(pkcs8: der) else {
             failedOrgs = Set(profile.organizations?.map(\.id) ?? [])

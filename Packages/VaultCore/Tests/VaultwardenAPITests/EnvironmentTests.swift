@@ -47,6 +47,15 @@ import Testing
         #expect(APIError.from(status: 400, body: Data(#"{"HCaptcha_SiteKey":"abc"}"#.utf8), decoder: d) == .captchaRequired)
         #expect(APIError.from(status: 400, body: Data(#"{"TwoFactorProviders":[0,1]}"#.utf8), decoder: d)
             == .twoFactorRequired(providers: ["0", "1"]))
+        #expect(APIError.from(status: 400, body: Data(#"{"error":"invalid_client_version"}"#.utf8), decoder: d)
+            == .invalidClientVersion)
+        #expect(APIError.from(status: 400, body: Data(#"{"Error":"invalid_client_version","error_description":"Client version too old"}"#.utf8), decoder: d)
+            == .invalidClientVersion)
+        #expect(APIError.from(status: 400, body: Data(#"{"error":"INVALID_CLIENT_VERSION"}"#.utf8), decoder: d)
+            == .invalidClientVersion)
+        // A generic 400 still stays an HTTP error; do not collapse it into the version case.
+        #expect(APIError.from(status: 400, body: Data(#"{"error":"invalid_grant","error_description":"invalid_username_or_password"}"#.utf8), decoder: d)
+            == .http(status: 400, message: "invalid_username_or_password"))
     }
 }
 
@@ -64,4 +73,12 @@ import Testing
         #expect((result["password"] ?? 0) > 1000)
         #expect(result[random] == 0)
     }
+}
+
+@Test func euTokenRequestAdvertisesV2Support() async throws {
+    let client = VaultClient(environment: .bitwardenEU, deviceIdentifier: "test")
+    let request = try await client.request(ServerEnvironment.bitwardenEU.identityURL, "connect/token")
+    #expect(request.url?.absoluteString == "https://identity.bitwarden.eu/connect/token")
+    let version = try #require(request.value(forHTTPHeaderField: "Bitwarden-Client-Version"))
+    #expect(version.compare("2026.10.2", options: .numeric) != .orderedAscending)
 }

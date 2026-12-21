@@ -718,7 +718,7 @@ final class AccountSession {
         var wrapped: String?
         if approve {
             guard let spki = Data(base64Encoded: request.publicKey) else { throw WriteError.offline }
-            wrapped = try RSAPublicKey(spki: spki).encrypt(userKey.encryptionKey + userKey.macKey)
+            wrapped = try RSAPublicKey(spki: spki).encrypt(userKey.combined)
         }
         try await client.answerSignIn(id: request.id, key: wrapped, approve: approve)
     }
@@ -758,7 +758,7 @@ final class AccountSession {
     /// Confirms an accepted contact: this account's user key, wrapped with their public key.
     func confirmEmergencyContact(_ contact: EmergencyContact, key: RSAPublicKey) async throws {
         guard let client else { throw WriteError.offline }
-        try await client.emergencyAccess("confirm", id: contact.id, key: key.encrypt(userKey.encryptionKey + userKey.macKey))
+        try await client.emergencyAccess("confirm", id: contact.id, key: key.encrypt(userKey.combined))
     }
 
     func emergencyAccess(_ action: String, _ contact: EmergencyContact) async throws {
@@ -781,7 +781,7 @@ final class AccountSession {
         let list = (try? JSONSerialization.jsonObject(with: ciphers)) ?? []
         let sync: [String: Any] = ["profile": ["id": contact.userId ?? "", "email": contact.email, "key": "", "organizations": []],
                                    "folders": [], "ciphers": list]
-        return try VaultDecoder.decode(JSONSerialization.data(withJSONObject: sync), userKey: key).items.filter { !$0.isDeleted }
+        return try VaultDecoder.emergencyItems(JSONSerialization.data(withJSONObject: sync), userKey: key).filter { !$0.isDeleted }
     }
 
     /// As an approved takeover contact: the other account's KDF and key (step one), for setting its new password.

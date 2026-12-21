@@ -13,7 +13,7 @@ public actor VaultClient {
 
     /// Identifies us to the server. The official cloud gates features on known client names.
     static let clientName = "desktop"
-    static let clientVersion = "2026.9.0"
+    static let clientVersion = "2026.10.2"
 
     /// - Parameter extraHeaders: sent on every request, e.g. Cloudflare Access service tokens.
     public init(environment: ServerEnvironment, deviceIdentifier: String, extraHeaders: [String: String] = [:],
@@ -107,11 +107,16 @@ public actor VaultClient {
             // The cloud requires the login email echoed as base64url.
             request.setValue(Data(KDF.normalizedEmail(email).utf8).base64URLEncoded, forHTTPHeaderField: "Auth-Email")
             let token: TokenResponse = try await send(request)
-            accessToken = token.accessToken
-            refreshToken = token.refreshToken
             guard let protected = token.key else { throw APIError.missingUserKey }
             let stretched = try SymmetricKeyPair.stretched(masterKey: masterKey)
             let userKey = try SymmetricKeyPair(combined: EncString(protected).decrypt(with: stretched))
+            if userKey.isV2 {
+                guard let keys = token.accountKeys else { throw APIError.accountVerificationFailed }
+                do { try keys.validate(userKey: userKey, privateKey: token.privateKey) }
+                catch { throw APIError.accountVerificationFailed }
+            }
+            accessToken = token.accessToken
+            refreshToken = token.refreshToken
             return LoginResult(userKey: userKey, protectedUserKey: protected, kdf: config, refreshToken: token.refreshToken)
         } catch let error as CryptoError {
             throw .crypto(error)
@@ -724,6 +729,9 @@ extension APIError {
         }
         if text.contains("hcaptcha_sitekey") || text.contains("captcha required") {
             return .captchaRequired
+        }
+        if err?.error?.caseInsensitiveCompare("invalid_client_version") == .orderedSame {
+            return .invalidClientVersion
         }
         let description = [err?.errorDescription, err?.message, err?.error].compactMap { $0 }.first { !$0.isEmpty }
         return .http(status: status, message: description)

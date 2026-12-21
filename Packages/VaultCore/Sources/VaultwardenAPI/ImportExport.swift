@@ -62,6 +62,7 @@ public enum VaultExport {
     /// Attachments are left out, as in Bitwarden's own export.
     public static func plainVault(syncData: Data, userKey: SymmetricKeyPair) throws -> (folders: [[String: Any]], items: [[String: Any]]) {
         let sync = try SyncResponse.decode(syncData)
+        try sync.profile.validate(userKey: userKey)
         let keyring = Keyring(userKey: userKey, profile: sync.profile)
         let raw = CipherEditor.rawCiphers(fromSync: syncData)
 
@@ -84,6 +85,7 @@ public enum VaultExport {
     public static func organizationVault(syncData: Data, userKey: SymmetricKeyPair, organizationId: String) throws
         -> (collections: [[String: Any]], items: [[String: Any]]) {
         let sync = try SyncResponse.decode(syncData)
+        try sync.profile.validate(userKey: userKey)
         let keyring = Keyring(userKey: userKey, profile: sync.profile)
         guard let orgKey = keyring.orgKeys[organizationId] else { throw APIError.http(status: -1, message: "No key for this organization") }
         let raw = CipherEditor.rawCiphers(fromSync: syncData)

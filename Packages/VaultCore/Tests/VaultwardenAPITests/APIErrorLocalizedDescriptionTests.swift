@@ -17,6 +17,8 @@ import TriCrypto
         .twoFactorRequired(providers: ["0"]),
         .newDeviceVerificationRequired,
         .captchaRequired,
+        .invalidClientVersion,
+        .accountVerificationFailed,
         .unsupportedKDF(7),
         .missingUserKey,
         .crypto(.macMismatch),
@@ -51,7 +53,7 @@ import TriCrypto
     func noInternalCaseNames(error: APIError) {
         let text = (error as any Error).localizedDescription
         for name in ["invalidServerURL", "twoFactorRequired", "newDeviceVerificationRequired", "captchaRequired",
-                     "unsupportedKDF", "missingUserKey", "http "] {
+                     "invalidClientVersion", "unsupportedKDF", "missingUserKey", "http "] {
             #expect(!text.contains(name), "\(text)")
         }
     }
@@ -59,5 +61,13 @@ import TriCrypto
     @Test func diagnosticDetailsAreIncluded() {
         #expect(shown(.unsupportedKDF(7)).contains("(7)"))
         #expect(shown(.crypto(.macMismatch)).contains("macMismatch"))
+    }
+
+    /// Outside the app, readers get English that says why sign-in stopped and what to do.
+    @Test func invalidClientVersionExplainsNewerEncryptionNeedsUpdatedSupport() {
+        let text = (APIError.invalidClientVersion as any Error).localizedDescription
+        #expect(text.contains("newer encryption"))
+        #expect(text.contains("Update Triwarden"))
+        #expect(!text.contains("invalid_client_version"))
     }
 }

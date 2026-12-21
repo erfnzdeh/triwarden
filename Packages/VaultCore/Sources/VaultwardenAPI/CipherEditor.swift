@@ -124,7 +124,7 @@ public enum CipherEditor {
             let name = (attachment["fileName"] as? String).flatMap { try? EncString($0).decryptString(with: key) } ?? "attachment"
             attachments2[id] = [
                 "fileName": try EncString.encrypt(Data(name.utf8), with: organizationKey).description,
-                "key": try EncString.encrypt(raw, with: organizationKey).description,
+                "key": try EncString.wrap(raw, with: organizationKey).description,
             ]
         }
         let fields = ["type", "folderId", "name", "notes", "fields", "login", "card", "identity", "secureNote", "sshKey",

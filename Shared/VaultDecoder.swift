@@ -31,6 +31,20 @@ enum VaultDecoder {
     static func decode(_ data: Data, userKey: SymmetricKeyPair, accountId: String = "",
                        unchanged: [String: VaultItem] = [:]) throws -> DecodedVault {
         let sync = try SyncResponse.decode(data)
+        try sync.profile.validate(userKey: userKey)
+        return try decodeItems(data, sync: sync, userKey: userKey, accountId: accountId, unchanged: unchanged)
+    }
+
+    /// Emergency access returns personal ciphers only, without the owner's account proof or organization keys.
+    static func emergencyItems(_ data: Data, userKey: SymmetricKeyPair) throws -> [VaultItem] {
+        let sync = try SyncResponse.decode(data)
+        guard sync.profile.privateKey == nil, sync.profile.accountKeys == nil,
+              sync.profile.organizations?.isEmpty != false else { throw APIError.accountVerificationFailed }
+        return try decodeItems(data, sync: sync, userKey: userKey, accountId: "", unchanged: [:]).items
+    }
+
+    private static func decodeItems(_ data: Data, sync: SyncResponse, userKey: SymmetricKeyPair,
+                                    accountId: String, unchanged: [String: VaultItem]) throws -> DecodedVault {
         let keyring = Keyring(userKey: userKey, profile: sync.profile)
         var hidden = 0
         var items: [VaultItem] = sync.ciphers.compactMap { cipher in

@@ -23,7 +23,11 @@ public struct TokenResponse: Decodable, Sendable {
     /// The user key, encrypted with the stretched master key.
     public let key: String?
 
+    public let accountKeys: AccountKeys?
+    public let privateKey: String?
+
     enum CodingKeys: String, CodingKey {
+        case accountKeys, privateKey
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
         case expiresIn = "expires_in"
@@ -94,6 +98,14 @@ public struct SyncResponse: Decodable, Sendable {
         /// PKCS#8 RSA private key, encrypted with the user key.
         public let privateKey: String?
         public let organizations: [Organization]?
+        public var accountKeys: AccountKeys? = nil
+
+        public func validate(userKey: SymmetricKeyPair) throws(APIError) {
+            guard userKey.isV2 else { return }
+            guard let accountKeys else { throw .accountVerificationFailed }
+            do { try accountKeys.validate(userKey: userKey, privateKey: privateKey) }
+            catch { throw .accountVerificationFailed }
+        }
     }
 
     public struct Organization: Decodable, Sendable {
@@ -343,6 +355,9 @@ public enum APIError: Error, Sendable, Equatable {
     case newDeviceVerificationRequired
     /// Official cloud asked for a captcha; password login from this client can't continue.
     case captchaRequired
+    /// Server refused the request (`invalid_client_version`): this account's encryption needs a newer client.
+    case invalidClientVersion
+    case accountVerificationFailed
     case unsupportedKDF(Int)
     case missingUserKey
     case crypto(CryptoError)
@@ -374,6 +389,10 @@ extension APIError: LocalizedError {
             return String(localized: "The server emailed a code to verify this Mac. Enter it to continue.", bundle: .main)
         case .captchaRequired:
             return String(localized: "Bitwarden asked for a captcha. Log in once at vault.bitwarden.com from this network, then try again.", bundle: .main)
+        case .accountVerificationFailed:
+            return String(localized: "Triwarden couldn’t verify this account’s encryption keys. Try signing in again or use the Bitwarden web vault.", bundle: .main)
+        case .invalidClientVersion:
+            return String(localized: "This account uses newer encryption. Update Triwarden or use the Bitwarden web vault.", bundle: .main)
         case .unsupportedKDF(let kdf):
             return String(localized: "The server uses a key-derivation setting Triwarden doesn't support (\(kdf)).", bundle: .main)
         case .missingUserKey:
@@ -412,7 +431,7 @@ public struct SealedAttachment: Sendable {
         guard rc == errSecSuccess else { throw CryptoError.commonCrypto(rc) }
         let attachmentKey = try SymmetricKeyPair(combined: raw)
         fileName = try EncString.encrypt(Data(name.utf8), with: itemKey).description
-        key = try EncString.encrypt(raw, with: itemKey).description
+        key = try EncString.wrap(raw, with: itemKey).description
         encrypted = try EncArrayBuffer.encrypt(contents, with: attachmentKey)
     }
 }

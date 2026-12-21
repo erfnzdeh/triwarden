@@ -105,7 +105,7 @@ enum SessionPINBridge {
                 }
                 switch AccountStore.unlockLocalSessionPIN(request.accountID, pin: pin) {
                 case .unlocked(let key)?:
-                    response = Response(outcome: .unlocked, key: key.encryptionKey + key.macKey)
+                    response = Response(outcome: .unlocked, key: key.combined)
                 case .wrong(let left)?:
                     response = Response(outcome: .wrong, left: left)
                 case .erased?:
@@ -128,8 +128,7 @@ enum SessionPINBridge {
     /// App Group root (`pin.sock` for real accounts; short hash suffix for isolated test namespaces).
     static var socketURL: URL {
         let fm = FileManager.default
-        let base = fm.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)
-            ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let base = AccountStore.storageBase
         try? fm.createDirectory(at: base, withIntermediateDirectories: true)
         if AccountStore.namespace == "Accounts" {
             return base.appending(path: "pin.sock")

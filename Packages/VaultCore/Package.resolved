@@ -1,6 +1,33 @@
 {
-  "originHash" : "8a5d74d20b27d9f7b4496e94208db69a03ce7c96cf712a24b106775c695e5362",
+  "originHash" : "5aed8e6a0d4524b5f4ccac61e3138e1bae9ac3c8362b09a060281f4ff1279f1b",
   "pins" : [
+    {
+      "identity" : "asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/leif-ibsen/ASN1",
+      "state" : {
+        "revision" : "e38d1b8b43d8b53ffadde9836f34289176bb7a0c",
+        "version" : "2.7.0"
+      }
+    },
+    {
+      "identity" : "bigint",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/leif-ibsen/BigInt",
+      "state" : {
+        "revision" : "abe159159980c9f5b1a6e061840eb8e6a065a774",
+        "version" : "1.25.0"
+      }
+    },
+    {
+      "identity" : "digest",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/leif-ibsen/Digest",
+      "state" : {
+        "revision" : "95ba89b494aaff5f3cd2933c03b9a890323dbf2c",
+        "version" : "1.13.0"
+      }
+    },
     {
       "identity" : "phc-winner-argon2",
       "kind" : "remoteSourceControl",
@@ -14,8 +41,16 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",
       "state" : {
-        "revision" : "eef1a539a373c1f1a320624b1130fc5de7b2e100",
-        "version" : "2.10.0"
+        "revision" : "bef2743ccad93e1c04e70c44cd80252d90d2637f",
+        "version" : "2.11.0"
+      }
+    },
+    {
+      "identity" : "swiftdilithium",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/leif-ibsen/SwiftDilithium",
+      "state" : {
+        "revision" : "452e507c68879a4a584502e1ef55605efb224e79"
       }
     }
   ],

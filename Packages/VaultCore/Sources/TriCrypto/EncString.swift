@@ -4,7 +4,7 @@ import Foundation
 
 /// A Bitwarden encrypted string: `<type>.<b64 iv>|<b64 ciphertext>|<b64 mac>`.
 ///
-/// Only type 2 (AES-256-CBC + HMAC-SHA256) is supported for symmetric data; the legacy
+/// Supports type 2 (AES-256-CBC + HMAC-SHA256) and V2 type 7 (COSE Encrypt0). Legacy
 /// MAC-less types are rejected on purpose.
 public struct EncString: Sendable, Equatable, CustomStringConvertible {
     public static let aesCbc256HmacSha256 = 2
@@ -18,6 +18,13 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
         guard let dot = string.firstIndex(of: "."), let type = Int(string[..<dot]) else {
             throw .malformedEncString
         }
+        if type == 7 {
+            guard let data = Data(base64Encoded: String(string.dropFirst(2))), data.first == 0x83 else {
+                throw .malformedEncString
+            }
+            self.init(cose: data)
+            return
+        }
         guard type == Self.aesCbc256HmacSha256 else { throw .unsupportedEncType(type) }
         let parts = string[string.index(after: dot)...].split(separator: "|", omittingEmptySubsequences: false)
         guard parts.count == 3,
@@ -26,10 +33,14 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
               let mac = Data(base64Encoded: String(parts[2])),
               iv.count == 16, mac.count == 32
         else { throw .malformedEncString }
-        self.type = type
-        self.iv = iv
-        self.ciphertext = ct
-        self.mac = mac
+        self.init(iv: iv, ciphertext: ct, mac: mac)
+    }
+
+    private init(cose: Data) {
+        type = 7
+        iv = Data()
+        ciphertext = cose
+        mac = Data()
     }
 
     init(iv: Data, ciphertext: Data, mac: Data) {
@@ -40,10 +51,13 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
     }
 
     public var description: String {
-        "\(type).\(iv.base64EncodedString())|\(ciphertext.base64EncodedString())|\(mac.base64EncodedString())"
+        if type == 7 { return "7." + ciphertext.base64EncodedString() }
+        return "\(type).\(iv.base64EncodedString())|\(ciphertext.base64EncodedString())|\(mac.base64EncodedString())"
     }
 
     public func decrypt(with key: SymmetricKeyPair) throws(CryptoError) -> Data {
+        if type == 7 { return try VaultV2.open(ciphertext, key: key).0 }
+        guard !key.isV2 else { throw .malformedEncString }
         let expected = Self.hmac(key: key.macKey, iv: iv, ciphertext: ciphertext)
         // Constant-time comparison before touching the ciphertext.
         guard Self.constantTimeEqual(expected, mac) else { throw .macMismatch }
@@ -56,11 +70,22 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
     }
 
     public static func encrypt(_ plaintext: Data, with key: SymmetricKeyPair) throws(CryptoError) -> EncString {
+        if key.isV2 { return try EncString(cose: VaultV2.seal(plaintext, key: key, format: .text)) }
         var iv = Data(count: 16)
         let rc = iv.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }
         guard rc == errSecSuccess else { throw .commonCrypto(rc) }
         let ct = try aesCBC(CCOperation(kCCEncrypt), key: key.encryptionKey, iv: iv, input: plaintext)
         return EncString(iv: iv, ciphertext: ct, mac: hmac(key: key.macKey, iv: iv, ciphertext: ct))
+    }
+
+    public static func encryptBytes(_ data: Data, with key: SymmetricKeyPair) throws(CryptoError) -> EncString {
+        guard key.isV2 else { return try encrypt(data, with: key) }
+        return try EncString(cose: VaultV2.seal(data, key: key, format: .binary))
+    }
+
+    public static func wrap(_ data: Data, with key: SymmetricKeyPair) throws(CryptoError) -> EncString {
+        guard key.isV2 else { return try encrypt(data, with: key) }
+        return try EncString(cose: VaultV2.seal(data, key: key, format: .legacyKey))
     }
 
     static func constantTimeEqual(_ a: Data, _ b: Data) -> Bool {
@@ -101,11 +126,14 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
 /// `[type: 1 byte][iv: 16][mac: 32][ciphertext]`.
 public enum EncArrayBuffer {
     public static func encrypt(_ plaintext: Data, with key: SymmetricKeyPair) throws(CryptoError) -> Data {
+        if key.isV2 { return try Data([7]) + VaultV2.seal(plaintext, key: key, format: .binary) }
         let e = try EncString.encrypt(plaintext, with: key)
         return Data([UInt8(EncString.aesCbc256HmacSha256)]) + e.iv + e.mac + e.ciphertext
     }
 
     public static func decrypt(_ buffer: Data, with key: SymmetricKeyPair) throws(CryptoError) -> Data {
+        if buffer.first == 7 { return try VaultV2.open(Data(buffer.dropFirst()), key: key).0 }
+        guard !key.isV2 else { throw .malformedEncString }
         let b = Data(buffer) // rebase indices to 0
         guard b.count > 49, Int(b[0]) == EncString.aesCbc256HmacSha256 else { throw .malformedEncString }
         let iv = b[1..<17], mac = b[17..<49], ct = b[49...]

@@ -2103,7 +2103,7 @@ enum SelfTest {
                             let response = try await asker.signInResponse(id: requestID, accessCode: accessCode)
                             let unwrapped = try response.key.map { try askerKey.decrypt($0) }
                             let mine = AccountStore.unlock(id2, password: password2)
-                            check(response.approved == true && unwrapped == mine.map { $0.encryptionKey + $0.macKey }
+                            check(response.approved == true && unwrapped == mine.map { $0.combined }
                                   && s2.fingerprint(of: request).count == 5,
                                   "approve a sign-in from another device (it unwraps the same user key)")
                             // …and that device finishes signing in with the approved request (no master password).
@@ -2111,7 +2111,7 @@ enum SelfTest {
                             // The master-password-wrapped copy it got opens with the master password, to the same user key.
                             let master = try KDF.masterKey(password: password2, email: email2, config: finished.kdf)
                             let opened = try EncString(finished.protectedUserKey).decrypt(with: SymmetricKeyPair.stretched(masterKey: master))
-                            check(finished.refreshToken != nil && opened == mine.map { $0.encryptionKey + $0.macKey },
+                            check(finished.refreshToken != nil && opened == mine.map { $0.combined },
                                   "log in with another device: signed in with the approved request")
                         } else {
                             check(false, "approve a sign-in from another device: request not listed")
