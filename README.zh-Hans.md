@@ -68,6 +68,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - 管理登录信息、安全笔记、银行卡、身份信息、SSH 密钥、银行账户、驾照和护照，并支持文件夹、收藏、自定义字段、附件、归档和回收站。
 - 同时使用多个 Vaultwarden 或 Bitwarden 账户，包括共享密码库和集合；通过 WebSocket 实时同步。支持密码、双重验证和单点登录（SSO）。
+- 从 v0.15.1 起，Triwarden 支持 Bitwarden V1 和 V2 加密格式。你可以继续使用原来的服务器和主密码，无需手动迁移密码库。
 - 搜索所有密码库，并按类型、文件夹、收藏、一次性密码、通行密钥及 Watchtower 问题筛选结果。
 - 在项目编辑器中添加、下载或移除附件；从当前浏览器标签页新建登录信息时，自动预填网站信息。
 
@@ -122,7 +123,9 @@ make run
 
 ## 安全性、辅助功能与语言
 
-你的主密码和密钥不会离开这台 Mac；服务器只会收到加密数据。详情与漏洞报告方式请参阅 [SECURITY.md](SECURITY.md)。
+使用主密码登录或同步 V2 账户时，Triwarden 会验证账户安全版本和公钥的数字签名。如果验证失败，Triwarden 会停止登录或拒绝本次同步。
+
+你的主密码不会离开这台 Mac。上传前，Triwarden 会在 Mac 上加密密码库内容。详情与漏洞报告方式请参阅 [SECURITY.md](SECURITY.md)。
 
 Triwarden 提供 VoiceOver 标签、键盘快捷键、增强对比度和减弱动态效果支持。App 支持 English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski 和ไทย；已知限制请参阅 [ACCESSIBILITY.md](ACCESSIBILITY.md)。
 

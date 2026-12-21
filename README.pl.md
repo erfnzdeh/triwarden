@@ -65,6 +65,7 @@ Przyciskiem powyżej pobierzesz najnowszy podpisany i poświadczony notarialnie 
 
 - Zarządzaj danymi logowania, bezpiecznymi notatkami, kartami, tożsamościami, kluczami SSH, kontami bankowymi, prawami jazdy i paszportami, z folderami, ulubionymi, polami własnymi, załącznikami, archiwum i koszem.
 - Korzystaj z wielu kont Vaultwarden lub Bitwarden jednocześnie, łącznie z sejfami współdzielonymi i kolekcjami, z bieżącą synchronizacją przez WebSocket. Obsługiwane jest logowanie hasłem, logowanie dwuetapowe i jednokrotne logowanie (SSO).
+- Od wersji 0.15.1 Triwarden obsługuje szyfrowanie Bitwarden V1 i V2. Możesz nadal korzystać z tego samego serwera i hasła głównego bez ręcznej migracji danych.
 - Przeszukuj wszystkie sejfy i filtruj według typu, folderu, ulubionych, kodów jednorazowych, kluczy dostępu lub problemów wykrytych przez Watchtower.
 - Dodawaj, pobieraj i usuwaj załączniki w edytorze elementu. Nowy login utworzony z aktywnej karty przeglądarki od razu dostaje jej nazwę i adres.
 
@@ -119,7 +120,9 @@ make run
 
 ## Bezpieczeństwo, dostępność i języki
 
-Hasło główne i odszyfrowane klucze sejfu nigdy nie opuszczają Maca. Serwer otrzymuje wyłącznie zaszyfrowane dane sejfu. Szczegóły, model zagrożeń i zasady poufnego zgłaszania podatności znajdziesz w [SECURITY.md](SECURITY.md).
+Hasło główne i odszyfrowane klucze sejfu nigdy nie opuszczają Maca. Triwarden szyfruje zawartość sejfu na Macu przed wysłaniem jej na serwer. Szczegóły, model zagrożeń i zasady poufnego zgłaszania podatności znajdziesz w [SECURITY.md](SECURITY.md).
+
+Przy logowaniu hasłem i synchronizacji kont V2 Triwarden weryfikuje podpisy wersji bezpieczeństwa konta i klucza publicznego. Jeśli weryfikacja się nie powiedzie, Triwarden przerywa logowanie lub synchronizację.
 
 Triwarden ma etykiety VoiceOver i skróty klawiszowe oraz obsługuje ustawienia macOS „Zwiększ kontrast” i „Ogranicz ruch”. Aplikacja jest dostępna w językach: English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski i ไทย. Znane ograniczenia opisuje [ACCESSIBILITY.md](ACCESSIBILITY.md).
 

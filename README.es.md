@@ -68,6 +68,7 @@ El botón superior descarga directamente el DMG más reciente, firmado y notariz
 
 - Gestiona inicios de sesión, notas seguras, tarjetas, identidades, claves SSH, cuentas bancarias, licencias de conducir y pasaportes, además de carpetas, favoritos, campos personalizados, archivos adjuntos, archivo y papelera.
 - Usa varias cuentas de Vaultwarden o Bitwarden a la vez, incluidas bóvedas compartidas y colecciones, con sincronización en directo mediante WebSocket. Admite inicio de sesión con contraseña, verificación en dos pasos y SSO.
+- Desde la versión 0.15.1, Triwarden admite el cifrado V1 y V2 de Bitwarden. Puedes seguir usando el mismo servidor y la misma contraseña maestra sin migrar los datos manualmente.
 - Busca en todas las bóvedas y filtra por tipo, carpeta, favorito, código de un solo uso, llave de acceso o problema de Watchtower.
 - Añade, descarga o elimina archivos adjuntos desde el editor. Al crear un inicio de sesión desde la pestaña activa, los datos del sitio se rellenan automáticamente.
 
@@ -122,7 +123,9 @@ Ejecuta `make` para ver todos los comandos. Los más habituales son `make test`,
 
 ## Seguridad, accesibilidad e idiomas
 
-Tu contraseña maestra y tus claves nunca salen del Mac; el servidor solo recibe datos cifrados. Consulta [SECURITY.md](SECURITY.md) para conocer los detalles y cómo informar de una vulnerabilidad de forma privada.
+Tu contraseña maestra nunca sale del Mac. Triwarden cifra el contenido de la bóveda en tu Mac antes de subirlo. Consulta [SECURITY.md](SECURITY.md) para conocer los detalles y cómo informar de una vulnerabilidad de forma privada.
+
+Al iniciar sesión con contraseña y al sincronizar cuentas V2, Triwarden verifica las firmas de la versión de seguridad de la cuenta y de la clave pública. Si la verificación falla, Triwarden interrumpe el inicio de sesión o la sincronización.
 
 Triwarden incluye etiquetas de VoiceOver, atajos de teclado y compatibilidad con Aumentar contraste y Reducir movimiento. La aplicación está disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski y ไทย. Las limitaciones conocidas están documentadas en [ACCESSIBILITY.md](ACCESSIBILITY.md).
 

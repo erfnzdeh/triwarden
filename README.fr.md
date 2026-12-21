@@ -68,6 +68,7 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 - Gérez identifiants, notes sécurisées, cartes, identités, clés SSH, comptes bancaires, permis de conduire et passeports, avec dossiers, favoris, champs personnalisés, pièces jointes, archives et corbeille.
 - Utilisez plusieurs comptes Vaultwarden ou Bitwarden à la fois, y compris les coffres partagés et collections, avec synchronisation WebSocket en direct. Connexion par mot de passe, double authentification et authentification unique (SSO).
+- Depuis la version 0.15.1, Triwarden prend en charge le chiffrement V1 et V2 de Bitwarden. Vous pouvez conserver votre serveur et votre mot de passe principal sans migrer vos données manuellement.
 - Recherchez dans tous les coffres et filtrez par type, dossier, favori, code à usage unique, clé d’accès ou problème Watchtower.
 - Ajoutez, téléchargez et supprimez des pièces jointes depuis l’éditeur. La création d’un identifiant depuis l’onglet actif préremplit les informations du site.
 
@@ -122,7 +123,9 @@ Exécutez `make` pour afficher toutes les commandes. Les plus courantes sont `ma
 
 ## Sécurité, accessibilité et langues
 
-Votre mot de passe principal et vos clés ne quittent jamais le Mac ; le serveur ne reçoit que des données chiffrées. Consultez [SECURITY.md](SECURITY.md) pour les détails et le signalement privé des vulnérabilités.
+Votre mot de passe principal ne quitte jamais votre Mac. Triwarden chiffre le contenu du coffre sur votre Mac avant de l’envoyer. Consultez [SECURITY.md](SECURITY.md) pour les détails et le signalement privé des vulnérabilités.
+
+Lors de la connexion par mot de passe et de la synchronisation des comptes V2, Triwarden vérifie les signatures de la version de sécurité du compte et de la clé publique. Si la vérification échoue, Triwarden interrompt la connexion ou la synchronisation.
 
 Triwarden fournit des libellés VoiceOver, des raccourcis clavier et prend en charge Augmenter le contraste et Réduire les animations. L’app est disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski et ไทย. Les limites connues sont documentées dans [ACCESSIBILITY.md](ACCESSIBILITY.md).
 

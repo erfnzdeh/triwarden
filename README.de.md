@@ -67,6 +67,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - Verwalte Logins, sichere Notizen, Karten, Identitäten, SSH-Schlüssel, Bankkonten, Führerscheine und Reisepässe mit Ordnern, Favoriten, benutzerdefinierten Feldern, Anhängen, Archiv und Papierkorb.
 - Nutze mehrere Vaultwarden- oder Bitwarden-Konten gleichzeitig, einschließlich gemeinsamer Tresore und Sammlungen, mit direkter Synchronisierung über WebSocket. Die Anmeldung per Passwort, Zwei-Schritt-Anmeldung und Single Sign-On (SSO) werden unterstützt.
+- Seit v0.15.1 unterstützt Triwarden sowohl die Bitwarden-Verschlüsselung V1 als auch V2. Du kannst deinen bisherigen Server und dein Master-Passwort weiterverwenden. Eine manuelle Migration ist nicht nötig.
 - Durchsuche alle Tresore und filtere nach Typ, Ordner, Favoriten, Einmalcodes, Passkeys oder Watchtower-Problemen.
 - Füge im Eintragseditor Anhänge hinzu, lade sie herunter oder entferne sie. Beim Erstellen eines Logins aus dem aktiven Browser-Tab werden Name und Website automatisch übernommen.
 
@@ -121,7 +122,9 @@ Mit `make` erhältst du eine Übersicht aller Befehle. Häufig verwendet werden 
 
 ## Sicherheit, Bedienungshilfen und Sprachen
 
-Dein Master-Passwort und die entschlüsselten Tresorschlüssel verlassen den Mac nie. Der Server erhält ausschließlich verschlüsselte Tresordaten. Details, das Bedrohungsmodell und Informationen zur vertraulichen Meldung von Schwachstellen findest du in [SECURITY.md](SECURITY.md).
+Dein Master-Passwort und die entschlüsselten Tresorschlüssel verlassen den Mac nie. Triwarden verschlüsselt die Tresorinhalte vor dem Hochladen auf deinem Mac. Details, das Bedrohungsmodell und Informationen zur vertraulichen Meldung von Schwachstellen findest du in [SECURITY.md](SECURITY.md).
+
+Bei der Anmeldung mit Passwort und bei der Synchronisierung von V2-Konten prüft Triwarden die Signaturen der Sicherheitsversion des Kontos und des öffentlichen Schlüssels. Schlägt die Prüfung fehl, bricht Triwarden die Anmeldung oder Synchronisierung ab.
 
 Triwarden bietet VoiceOver-Beschriftungen und Tastaturkurzbefehle und unterstützt die macOS-Einstellungen „Kontrast erhöhen“ und „Bewegung reduzieren“. Die App ist auf Englisch, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski und ไทย verfügbar. Bekannte Einschränkungen sind in [ACCESSIBILITY.md](ACCESSIBILITY.md) dokumentiert.
 

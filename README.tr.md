@@ -77,6 +77,7 @@ kişi başına bir ücretli anahtar gerektirir. Bkz. [ücretli lisans koşullar�
   parola geçmişi, klonlama ve hassas öğelerde "ana parolayı sor" seçeneği. Öğe düzenleyicide ekleri ekleyin, yeniden adlandırın, değiştirin, indirin ve kaldırın.
 - Sunucular arasında aynı anda birden fazla hesap: kendi barındırdığınız Vaultwarden veya Bitwarden ve Bitwarden bulutu (US ve EU).
   Parola, iki adımlı doğrulama ve tek oturum açma (SSO) ile giriş desteklenir.
+- v0.15.1 sürümünden itibaren Triwarden hem Bitwarden V1 hem de V2 şifrelemesini destekler. Verilerinizi elle taşımanıza gerek kalmadan mevcut sunucunuzu ve ana parolanızı kullanmaya devam edebilirsiniz.
 - Paylaşılan kasalar (Bitwarden kuruluşları) ve paylaşılan klasörleri (koleksiyonlar): bir Kasalar bölümü (Kasam ve
   her paylaşılan kasa; birkaçını birlikte görmek için ⌘-tıklama), kendi klasörleriniz gibi iç içe paylaşılan klasörler, öğeleri paylaşılan bir kasaya taşıma, paylaşılan klasörleri değiştirme, yöneticiler için olay günlükleri; WebSocket üzerinden canlı
   senkronizasyon.
@@ -233,9 +234,11 @@ Komutlar için [Terminal kılavuzuna](docs/local-secrets-dx.md) ve güvenlik sı
 
 ## Güvenlik
 
-Ana parolanız ve şifresi çözülmüş kasa anahtarlarınız asla Mac'ten çıkmaz; sunucu yalnızca şifreli kasa verilerini görür.
+Ana parolanız ve şifresi çözülmüş kasa anahtarlarınız asla Mac'ten çıkmaz. Triwarden, kasa içeriğini sunucuya yüklemeden önce Mac’inizde şifreler.
 Touch ID, kasa anahtarının yerel şifreli bir kopyasını bir Secure Enclave anahtarıyla korurken, yenileme belirteçleri ve özel
 sunucu üstbilgileri Keychain'de saklanır. Ayrıntılar, tehdit modeli ve bir güvenlik açığının özel olarak nasıl bildirileceği için [SECURITY.md](SECURITY.md) dosyasına bakın.
+
+Triwarden, V2 hesaplarında parolayla oturum açarken ve eşzamanlama sırasında hesabın güvenlik sürümüne ve açık anahtarına ait imzaları doğrular. Doğrulama başarısız olursa ilgili işlemi durdurur.
 
 ## Erişilebilirlik ve diller
 
