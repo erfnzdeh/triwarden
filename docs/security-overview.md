@@ -23,7 +23,7 @@ flowchart LR
     subgraph mac["Your Mac"]
         pw["Master password<br/>(memory only)"] -->|"PBKDF2 or Argon2id"| mk["Master key"]
         mk -->|"decrypts"| uk["Vault key"]
-        uk -->|"decrypts"| items["Your logins, notes,<br/>cards, passkeys"]
+        uk -->|"directly or via other keys"| items["Your logins, notes,<br/>cards, passkeys"]
     end
     subgraph server["Your Vaultwarden / Bitwarden server"]
         hash["Password hash<br/>(for sign-in)"]
@@ -35,11 +35,18 @@ flowchart LR
 
 1. When you sign in, Triwarden turns your master password into a **master key** using the server's key-derivation
    settings (PBKDF2-SHA256 or Argon2id). It checks those settings, so a hostile server can't make them weak.
-2. The master key unlocks your **vault key**, and the vault key decrypts each item. All of this happens in memory.
-3. The server only receives a hash of the master key, for sign-in, plus items that are already encrypted
-   (AES-256 with HMAC-SHA256).
+2. The master key unlocks your **vault key**. Triwarden uses it to decrypt personal items or to unlock
+   other keys that protect individual items. Decryption happens in memory on your Mac.
+3. Triwarden sends a password hash for sign-in and encrypts your items before uploading them.
 4. **Locking** drops the keys and decrypted items from memory. By default the vault locks after inactivity, when
    the Mac sleeps or the screen locks, and on a user switch.
+
+**Bitwarden V2 accounts.** Starting with 0.15.1, Triwarden supports both V1 and V2 accounts. Updating
+Triwarden leaves your existing keys in place. Keep using the same server and master password.
+
+When you sign in with a password or sync a V2 vault, Triwarden checks the signatures on your account’s
+security version and public key. If those checks fail, Triwarden stops the sign-in or rejects that sync.
+A V2 vault can still contain items protected by older keys. See [how the two formats work](../SECURITY.md#cryptography).
 
 **Touch ID** doesn't store your password. It keeps a copy of the vault key encrypted under a key that lives in your
 Mac's **Secure Enclave** and only works with your current fingerprints. If you add or remove a fingerprint, you need
@@ -128,10 +135,11 @@ checks are off until you turn them on.
 example `v0.15.0-3-gabc1234`), and you update them by pulling and building again. See
 [Build from source](../README.md#build-from-source).
 
-**Testing.** The cryptography (PBKDF2, Argon2id, key stretching, encrypted strings, TOTP and passkey signatures) is
-checked against known-answer test vectors in `Packages/VaultCore`. Integration tests run against real Vaultwarden
-servers. All primitives come from Apple CryptoKit and CommonCrypto, except Argon2id, which uses the pinned reference
-implementation.
+**Testing.** The cryptography (PBKDF2, Argon2id, key stretching, encrypted strings, V2 account key verification,
+TOTP and passkey signatures) is checked against known-answer test vectors in `Packages/VaultCore`. V2 account key
+tests use public Bitwarden SDK test fixtures. Integration tests run against real Vaultwarden servers. Apple
+primitives come from CryptoKit, CommonCrypto and Security. Argon2id uses the pinned reference implementation, and
+ML-DSA-44 signature verification uses SwiftDilithium.
 
 ## What Triwarden can't protect against
 

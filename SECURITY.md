@@ -19,7 +19,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 |---|---|---|
 | Master password | Memory only, during unlock | Never stored or sent. Only the derived *master password hash* goes to the server, at login. |
 | Master key / stretched key | Memory only, during unlock | Derived with PBKDF2-SHA256 or Argon2id, using the KDF settings the server reports (bounds-checked so a hostile server can't make them trivially weak). |
-| User key (vault key) | Memory while unlocked | On disk only as the server's *protected user key*: encrypted with the stretched master key (AES-256-CBC + HMAC-SHA256). |
+| User key (vault key) | Memory while unlocked | For password unlock, the server and local cache hold the user key encrypted with the stretched master key (AES-256-CBC + HMAC-SHA256) for both V1 and V2. |
 | User key for Touch ID | `Accounts/<id>/biometric.json` | AES-GCM under a key from ECDH with a **Secure Enclave** P-256 key that requires `biometryCurrentSet`. Enrolling a new finger or removing Touch ID makes it unusable, and you then need the master password. |
 | Organization keys, per-item keys | Memory while unlocked | Arrive RSA-OAEP or AES encrypted in the sync payload. |
 | Vault cache | `Accounts/<id>/vault.json` | The sync payload exactly as the server sent it: every name, username, password, URI, note and field is still an EncString. Item ids, types, dates and folder/collection ids are visible. |
@@ -30,9 +30,11 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Send contents | On the server, encrypted | Each Send has 16 random bytes of key material. They are stored under your user key and put in the share link's `#fragment`, which browsers never send to the server. HKDF-SHA256 turns them into the key for the name, text and file. An optional password is checked by the server as PBKDF2-SHA256 of the password, salted with the key material. |
 | Passkeys | Inside the login item (`login.fido2Credentials`) | Encrypted with the item's key like any other field, and synced to your server. |
 
-Files live in the App Group container
+Official builds store account files in the App Group container
 `~/Library/Group Containers/FX3VR69P5K.io.github.sinhong2011.triwarden/`. They are written atomically
 with `completeUntilFirstUserAuthentication` file protection, and both the app and the extension are sandboxed.
+Builds without the App Group entitlement keep separate account files under
+`~/Library/Application Support/Triwarden-Local/LocalAccounts/`.
 
 ## What the app does to limit exposure
 
@@ -154,11 +156,42 @@ Formats match Bitwarden's official clients, so files move between them.
 
 ## Cryptography
 
-All primitives come from Apple CryptoKit / CommonCrypto, except Argon2id, which uses the reference
-implementation ([P-H-C/phc-winner-argon2](https://github.com/P-H-C/phc-winner-argon2), pinned by commit).
-The VaultCore test suite checks known-answer vectors for PBKDF2, Argon2id, HKDF stretching, EncString, TOTP
-(RFC 6238) and passkey signatures. Integration tests run against real Vaultwarden servers (see `DevServer/`).
+### Bitwarden V1 and V2
 
+Since 0.15.1, Triwarden reads the format of the user key it unlocks. Updating the app does not rotate
+your keys or convert a V1 vault to V2. You can keep your existing master password and server.
+
+- **V1** uses a 64-byte key pair for AES-256-CBC and HMAC-SHA256 (type 2 encrypted strings).
+- **V2** uses a COSE key with a key identifier and [XAES-256-GCM](https://c2sp.org/XAES-256-GCM)
+  in a COSE Encrypt0 message (type 7). Triwarden checks the protected header and key identifier and
+  authenticates the ciphertext before returning plaintext.
+
+The key protecting a value determines its format. For example, a V2 user key can protect a per-item
+key that still uses type 2 for the item's fields. The password-protected user key and password-protected
+JSON exports continue to use AES-256-CBC with HMAC-SHA256.
+
+### Account verification
+
+During V2 password sign-in and normal vault sync, Triwarden decrypts the account's signing key
+with the user key. It checks that the server's verification key matches the one inside that protected
+key, then verifies ML-DSA-44 signatures over the account security state and the RSA public key.
+It requires security version 2 and checks that the public key matches the decrypted RSA private key.
+Missing or invalid proofs stop V2 sign-in or reject the incoming sync. V1 accounts do not require
+these proofs. The signatures cover account keys and state. They do not establish the freshness of
+individual items or prevent a server from returning an older vault.
+
+### Implementation and tests
+
+Triwarden uses Apple CryptoKit and CommonCrypto for symmetric encryption. VaultCore pins the
+[reference Argon2id implementation](https://github.com/P-H-C/phc-winner-argon2) and
+[SwiftDilithium](https://github.com/leif-ibsen/SwiftDilithium) for ML-DSA-44 verification in
+[Package.swift](Packages/VaultCore/Package.swift).
+
+[VaultV2Tests](Packages/VaultCore/Tests/TriCryptoTests/VaultV2Tests.swift) checks public Bitwarden SDK
+fixtures, altered signatures and ciphertext, and key and data round trips.
+[DecodingTests](Packages/VaultCore/Tests/VaultwardenAPITests/DecodingTests.swift) covers incomplete
+account proofs on both V1 and V2. VaultCore also tests PBKDF2, Argon2id, HKDF stretching, encrypted
+strings, TOTP (RFC 6238) and passkey signatures. Integration tests run against Vaultwarden servers.
 
 ## Local Secrets Agent
 
