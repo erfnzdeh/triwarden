@@ -168,6 +168,8 @@ extension View {
 private struct AccountsSettings: View {
     @Environment(AppModel.self) private var model
     @State private var shown: SavedAccount?
+    /// "account:<id>" (the palette's "Unlock with PIN"): open that account's details, then settle on Accounts.
+    @AppStorage(SettingsView.paneKey) private var paneRaw = SettingsView.Pane.accounts.rawValue
 
     var body: some View {
         Form {
@@ -196,6 +198,12 @@ private struct AccountsSettings: View {
         .scrollContentBackground(.hidden)
         .thinScroller()
         .sheet(item: $shown) { account in AccountDetailsSheet(accountId: account.id) }
+        .onChange(of: paneRaw, initial: true) { _, raw in
+            guard raw.hasPrefix("account:") else { return }
+            let id = String(raw.dropFirst("account:".count))
+            if let account = model.accounts.first(where: { $0.id == id }) { shown = account }
+            paneRaw = SettingsView.Pane.accounts.rawValue
+        }
     }
 }
 

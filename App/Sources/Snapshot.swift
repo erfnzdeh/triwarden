@@ -696,10 +696,11 @@ enum Snapshot {
                    to: dir.appending(path: "menubar-locked-\(name).png"))
         }
         // The palette's states: ranked and loose matches, an item's actions, the generator, a new login from the query,
-        // a type scope, commands only, and a locked vault.
+        // a type scope, commands only, settings found by name or by another word for them, and a locked vault.
         for (slug, query, actions) in [("query", "git", false), ("fuzzy", "gthb", false), ("actions", "git", true),
                                        ("gen", "gen 24", false), ("create", "acme.com", false), ("scope", "card: ", false),
-                                       ("commands", ">account", false)] {
+                                       ("commands", ">account", false), ("setting-pin", "unlock with pin", false),
+                                       ("setting-quick-open", "quick open", false)] {
             render(desktop(CommandPalette(close: {}, initialQuery: query, initialActions: actions).environment(vault).tint(.brand), dark: true),
                    size: CGSize(width: 760, height: 720), appearance: .darkAqua,
                    to: dir.appending(path: "palette-\(slug)-dark.png"))

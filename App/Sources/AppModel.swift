@@ -837,9 +837,10 @@ final class AppModel {
     /// SwiftUI's `openSettings`, captured by the main window (it only exists inside a scene).
     @ObservationIgnored var openSettingsAction: () -> Void = {}
 
-    /// Brings the app forward and opens Settings (from the menu bar, the palette, the account menu).
-    func showSettings(_ pane: SettingsView.Pane? = nil) {
-        UserDefaults.standard.set((pane ?? .general).rawValue, forKey: SettingsView.paneKey)
+    /// Brings the app forward and opens Settings (from the menu bar, the palette, the account menu). With an account,
+    /// Settings › Accounts opens on that account's details.
+    func showSettings(_ pane: SettingsView.Pane? = nil, account: String? = nil) {
+        UserDefaults.standard.set(account.map { "account:\($0)" } ?? (pane ?? .general).rawValue, forKey: SettingsView.paneKey)
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate()
         openSettingsAction()

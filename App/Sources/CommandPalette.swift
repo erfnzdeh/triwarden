@@ -131,6 +131,8 @@ struct PaletteCommand: Identifiable {
     let symbol: String
     var shortcut: String?
     var keywords: [String] = []
+    /// Where it leads, beside the title ("Settings › Accounts"): for commands named after something elsewhere.
+    var detail: String?
     let run: @MainActor () -> Void
 
     func matches(_ q: String) -> Bool {
@@ -291,13 +293,14 @@ struct CommandPalette: View {
             if pq.scopes.isEmpty { commands = all.filter { ["new-login", "generator", "watchtower", "lock"].contains($0.id) } }
         } else {
             commands = Array(all.filter { $0.matches(pq.text) }.prefix(5))
-            // Nothing in the vault by that name: offer to make it.
+            // Nothing in the vault by that name: offer to make it. First only when no command matches either, so Return on
+            // "unlock with pin" opens that setting rather than saving a login with that name.
             if model.isUnlocked, totalItems == 0, generateRequest == nil, let prefill = PaletteCreate.prefill(pq.text) {
                 commands.insert(PaletteCommand(id: "create-typed", title: String(localized: "New Login “\(prefill.name)”"),
                                                symbol: "plus.circle", shortcut: nil) {
                     model.bringToFront()
                     model.beginEditing(EditRequest(mode: .create(.login), prefill: prefill))
-                }, at: 0)
+                }, at: commands.isEmpty ? 0 : commands.count)
             }
         }
         if !commands.isEmpty { out.append(Section(title: String(localized: "Commands"), entries: commands.map(Entry.command))) }
@@ -719,7 +722,7 @@ struct CommandPalette: View {
             guard let detail = item.username ?? item.host, !detail.isEmpty else { return item.name }
             return "\(item.name), \(detail)"
         case .command(let command):
-            return command.title
+            return command.detail.map { "\(command.title), \($0)" } ?? command.title
         case .generated(let request):
             return String(localized: "New password, \(request.title)")
         case .ssh(let choice):
@@ -1085,7 +1088,7 @@ struct CommandPalette: View {
             model.showingShortcuts = true
         })
         list.append(PaletteCommand(id: "settings", title: String(localized: "Settings…"), symbol: "gearshape", shortcut: "⌘,",
-                                   keywords: ["preferences"]) {
+                                   keywords: ["preferences", "options"]) {
             model.showSettings()
         })
         #if DEBUG
@@ -1096,6 +1099,8 @@ struct CommandPalette: View {
             list.append(PaletteCommand(id: "tools-guide", title: String(localized: "API Key Setup Guide"), symbol: "questionmark.circle",
                 keywords: ["learn", "tools", "start", "tutorial"]) { model.showToolGuide() })
         }
+        // Individual settings come after every action, so a shared word ("lock") still lists the action first.
+        list += PaletteSettings.commands(model: model)
         return model.showsAPIKeyTools ? list : list.filter { !["new-api-key", "tools-projects", "install-tw", "go-apiKeys"].contains($0.id) }
     }
 }
@@ -1462,8 +1467,11 @@ private struct CommandLine: View {
                 .font(.system(size: 14))
                 .foregroundStyle(selected ? Color.primary : .secondary)
                 .frame(width: 32)
-            Text(command.title).font(.system(size: 14))
-            Spacer()
+            Text(command.title).font(.system(size: 14)).lineLimit(1)
+            Spacer(minLength: 8)
+            if let detail = command.detail {
+                Text(verbatim: detail).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
             if let shortcut = command.shortcut { Keycap(keys: shortcut) }
         }
         .padding(.horizontal, 10).frame(height: 36)
