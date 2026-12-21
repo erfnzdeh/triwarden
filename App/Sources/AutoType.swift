@@ -95,8 +95,6 @@ extension AppModel {
     /// is missing), copies `fallback` instead and goes back there so it can be pasted.
     func autoType(_ steps: [AutoType.Step], into context: ForegroundContext, fallback: (value: String, label: String)?) {
         Task {
-            // Called from the palette: keystrokes would reach it while it's still closing.
-            await paletteClosed()
             await handFocus(to: context.pid)
             let outcome = await AutoType.type(steps, into: context.pid)
             noteActivity()

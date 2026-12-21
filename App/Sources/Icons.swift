@@ -5,11 +5,20 @@ import SwiftUI
 // Production wiring lives outside the cache so its tests never access the user's Keychain or preferences.
 @MainActor
 extension IconStore {
-    static let shared = IconStore(
-        cacheDir: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "Icons", directoryHint: .isDirectory),
-        key: cacheKey(), iconsEnabled: { enabled }
-    )
+    static let shared: IconStore = {
+        #if DEBUG
+        // Offline compatibility checks render the palette without accessing the user's icon cache or Keychain.
+        if CommandLine.arguments.contains("--selftest-compatibility") {
+            return IconStore(cacheDir: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString),
+                             key: SymmetricKey(size: .bits256), iconsEnabled: { false })
+        }
+        #endif
+        return IconStore(
+            cacheDir: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                .appending(path: "Icons", directoryHint: .isDirectory),
+            key: cacheKey(), iconsEnabled: { enabled }
+        )
+    }()
 
     static var enabled: Bool { UserDefaults.standard.object(forKey: Pref.showIcons) as? Bool ?? true }
 

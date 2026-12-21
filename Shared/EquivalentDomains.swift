@@ -42,4 +42,15 @@ struct EquivalentDomains: Sendable {
         if Self.within(a, b) || Self.within(b, a) { return true }
         return groups.contains { group in group.contains { Self.within(a, $0) } && group.contains { Self.within(b, $0) } }
     }
+
+    /// Prepared `matches(itemHost:site:)` for one `site` against many item hosts (`related(to:)` once; no transitivity).
+    func matcher(for site: String) -> (String) -> Bool {
+        let b = site.lowercased()
+        let related = related(to: b)
+        return { itemHost in
+            let a = itemHost.lowercased()
+            if Self.within(a, b) || Self.within(b, a) { return true }
+            return related.contains { Self.within(a, $0) }
+        }
+    }
 }

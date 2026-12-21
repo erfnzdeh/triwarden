@@ -55,17 +55,32 @@ struct ForegroundContext: Equatable {
     /// The vault's items for this context: logins for the site (equivalent domains count), or for another app,
     /// items named after it ("Discord" in Discord).
     @MainActor func items(in model: AppModel) -> [VaultItem] {
-        let live = model.items.filter { !$0.isDeleted && !$0.isArchived && $0.kind == .login }
         if let host {
+            // Read both observable inputs on cache hits too. AppModel invalidates the offsets
+            // on every items mutation, including account switches and lock.
+            let items = model.items
             let equivalents = model.equivalentDomains
-            return Array(live.filter { item in
-                return item.hosts.contains { equivalents.matches(itemHost: $0, site: host) }
-            }.prefix(6))
+            if let cached = model.frontTabMatches, cached.host == host, cached.groups == equivalents.groups {
+                return cached.indices.map { items[$0] }
+            }
+            let matches = equivalents.matcher(for: host)
+            var indices: [Int] = []
+            for i in items.indices {
+                let item = items[i]
+                guard item.kind == .login, !item.isDeleted, !item.isArchived,
+                      item.hosts.contains(where: matches) else { continue }
+                indices.append(i)
+                if indices.count == 6 { break }
+            }
+            model.frontTabMatches = (host, equivalents.groups, indices)
+            return indices.map { items[$0] }
         }
         guard !isBrowser, app.count >= 3 else { return [] }
         let name = app.lowercased()
-        return Array(live.filter { item in
-            item.name.lowercased().contains(name) || (item.host?.lowercased().contains(name.replacingOccurrences(of: " ", with: "")) ?? false)
+        let compactName = name.replacingOccurrences(of: " ", with: "")
+        return Array(model.items.lazy.filter { item in
+            item.kind == .login && !item.isDeleted && !item.isArchived &&
+                (item.name.lowercased().contains(name) || item.host?.lowercased().contains(compactName) == true)
         }.prefix(6))
     }
 
@@ -91,13 +106,9 @@ extension AppModel {
         guard !foregroundPinned else { return }
         let front = NSWorkspace.shared.frontmostApplication
         guard let app = (front == .current ? lastOtherApp : front), !app.isTerminated else { foreground = nil; return }
-        var context = ForegroundContext(app)
-        guard context.isBrowser else { foreground = context; return }
-        if foreground?.bundleID == context.bundleID, foreground?.pid == context.pid {
-            context.host = foreground?.host
-            context.pageURL = foreground?.pageURL
-        }
-        foreground = context
+        // The same browser process may now be showing a different site. Never offer or
+        // automatically type the previous tab's login while this read is outstanding.
+        foreground = ForegroundContext(app)
         readFrontTab()
     }
 
@@ -109,6 +120,7 @@ extension AppModel {
             readFrontTab()
         } else {
             UserDefaults.standard.set(true, forKey: Pref.matchFrontTabDismissed)
+            frontTabRead?.cancel()
             foreground?.host = nil
             foreground?.pageURL = nil
         }
@@ -120,11 +132,13 @@ extension AppModel {
 
     /// The front tab's host, when matching is on. This is the call that makes macOS show its Automation prompt.
     private func readFrontTab() {
+        frontTabRead?.cancel()
+        frontTabRead = nil
         guard UserDefaults.standard.bool(forKey: Pref.matchFrontTab), let context = foreground, context.isBrowser else { return }
-        Task {
+        frontTabRead = Task { [weak self] in
             let pageURL = await ForegroundContext.pageURL(bundleID: context.bundleID)
             let host = pageURL?.host()?.lowercased()
-            guard foreground?.pid == context.pid else { return }
+            guard !Task.isCancelled, let self, foreground?.pid == context.pid else { return }
             foreground?.pageURL = pageURL
             foreground?.host = host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }
         }
@@ -135,6 +149,7 @@ extension AppModel {
     func fillForeground() {
         guard isUnlocked else { openPalette(); return }
         captureForeground()
+        let read = frontTabRead
         Task {
             if UserDefaults.standard.bool(forKey: Pref.matchFrontTab),
                let context = foreground, context.isBrowser, context.host == nil {
@@ -143,6 +158,7 @@ extension AppModel {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
             }
+            guard read?.isCancelled != true, isUnlocked else { return }
             guard let context = foreground else { openPalette(); return }
             let logins = context.items(in: self).filter { $0.password != nil }
             guard logins.count == 1, let item = logins.first else { openPalette(); return }

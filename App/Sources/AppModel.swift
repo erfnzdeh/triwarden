@@ -286,7 +286,11 @@ final class AppModel {
     var vaultItems: [VaultItem] { vaultFilter == .all && focusedAccountID == nil ? items : items.filter(inVault) }
     /// True while adding another account from an unlocked vault (login screen can be cancelled).
     var addingAccount = false
-    var items: [VaultItem] = []
+    var items: [VaultItem] = [] {
+        didSet { frontTabMatches = nil }
+    }
+    /// Only offsets into the current vault. Never keep a second copy of credentials after lock.
+    @ObservationIgnored var frontTabMatches: (host: String, groups: [Set<String>], indices: [Int])?
     /// Items picked together in the list (⌘-click, ⇧-click, ⌘A) for one action on all of them.
     var multiSelection: Set<String> = []
 
@@ -754,10 +758,13 @@ final class AppModel {
 
     /// Bumped each time Quick Search opens, so the panel resets and focuses.
     var quickSearchNonce = 0
-    /// Bumped when Quick Search closes, so the palette plays its way out before the panel hides.
+    /// Identifies the opening that closed, so an old dismissal cannot clear a new opening’s focus.
     var quickSearchDismissNonce = 0
     /// Where the palette or the menu bar panel was called from (see ForegroundContext).
-    var foreground: ForegroundContext?
+    var foreground: ForegroundContext? {
+        didSet { if foreground?.host != oldValue?.host { frontTabMatches = nil } }
+    }
+    @ObservationIgnored var frontTabRead: Task<Void, Never>?
     /// The last app the user was in other than Triwarden.
     @ObservationIgnored var lastOtherApp: NSRunningApplication?
     /// Snapshots: keep the context they set instead of reading the real front app.
@@ -771,7 +778,6 @@ final class AppModel {
         palette = controller
         controller.prepare()
         openPalette = { controller.show() }
-        paletteClosed = { await controller.waitUntilClosed() }
         let keys = HotKeys.shared
         keys.install(.palette) { controller.toggle() }
         keys.install(.fill) { [weak self] in self?.fillForeground() }
@@ -828,8 +834,6 @@ final class AppModel {
             withAnimation(.easeOut(duration: 0.22)) { helpScrim = on }
         }
     }
-    /// Waits for the palette to finish closing: it holds the keyboard until then, even over another app.
-    @ObservationIgnored var paletteClosed: () async -> Void = {}
     /// SwiftUI's `openSettings`, captured by the main window (it only exists inside a scene).
     @ObservationIgnored var openSettingsAction: () -> Void = {}
 

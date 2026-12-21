@@ -146,8 +146,39 @@ enum CompatibilitySelfTest {
                 check(AccountStore.loadCache(account.id) == data, "rejected operations leave encrypted cache unchanged")
 
                 let model = AppModel()
+                let browser = ForegroundContext(app: "Safari", bundleID: "com.apple.Safari", pid: 0, host: "example.com")
+                model.items = (0..<9).map { i in
+                    VaultItem(id: "site-\(i)", name: "Example", username: nil, host: nil, password: nil,
+                              totp: nil, notes: nil, uris: ["https://other.test", "https://login.example.com"],
+                              favorite: false, isDeleted: i == 0, archived: i == 1 ? .now : nil)
+                }
+                let expectedIDs = (2...7).map { "site-\($0)" }
+                check(browser.items(in: model).map(\.id) == expectedIDs, "first six live logins match a secondary URI")
+                check(browser.items(in: model).map(\.id) == expectedIDs, "cached front-tab matches preserve order")
+                model.items[2].isDeleted = true
+                check(browser.items(in: model).first?.id == "site-3", "deleting an item invalidates front-tab matches")
+                var other = browser
+                other.host = nil
+                check(other.items(in: model).isEmpty, "pending tab lookup offers no stale logins")
+                other.host = "unrelated.test"
+                check(other.items(in: model).isEmpty, "another site cannot reuse front-tab matches")
+                model.items = []
+                check(model.frontTabMatches == nil && browser.items(in: model).isEmpty, "clearing the vault drops matches")
                 model.items = decoded.items
                 model.previewUnlocked = true
+                model.foreground = browser
+                model.foregroundPinned = true
+                let palette = QuickSearchController(model: model)
+                palette.show()
+                let panel = NSApp.windows.first { $0 is QuickSearchPanel && $0.isVisible }
+                palette.close()
+                check(panel?.isVisible == false, "palette releases the window synchronously")
+                palette.show()
+                try await Task.sleep(for: .milliseconds(150))
+                check(panel?.isVisible == true, "a rapid reopen survives the previous dismissal")
+                palette.close()
+                model.foregroundPinned = false
+                model.foreground = nil
                 model.beginEditing(EditRequest(mode: .edit(item)))
                 check(model.editing == nil, "edit form cannot open")
                 model.beginEditing(EditRequest(mode: .clone(item)))

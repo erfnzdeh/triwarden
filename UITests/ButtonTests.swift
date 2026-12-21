@@ -103,7 +103,7 @@ final class ButtonTests: XCTestCase {
             NSPasteboard.general.clearContents()
             openPalette("cloudflare")
             paletteField.typeKey("c", modifierFlags: [.command, modifier])
-            // The palette says what it copied for a moment, then closes.
+            // The palette closes immediately. Clipboard delivery may still be asynchronous.
             let deadline = Date.now.addingTimeInterval(4)
             while Date.now < deadline, (clipboard() ?? "").isEmpty { usleep(50_000) }
             let value = clipboard()

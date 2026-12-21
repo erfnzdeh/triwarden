@@ -183,7 +183,7 @@ final class QuickSearchController {
     private var panel: QuickSearchPanel?
     private let model: AppModel
     private var resignObserver: NSObjectProtocol?
-    private var closing: Task<Void, Never>?
+    private var closing = false
     /// Waiting to see whether losing the keyboard was the system Fill a password sheet.
     private var resignWatch: Task<Void, Never>?
     /// The palette stays up under that sheet, then takes the keyboard back when the sheet goes.
@@ -204,7 +204,7 @@ final class QuickSearchController {
 
     func toggle() {
         if passwordFillOnScreen() { return }
-        if let panel, panel.isVisible, closing == nil { close() } else { show() }
+        if let panel, panel.isVisible, !closing { close() } else { show() }
     }
 
     /// Builds the panel ahead of time, so the first shortcut opens it as fast as every later one.
@@ -227,7 +227,6 @@ final class QuickSearchController {
         // Follow the app's Appearance setting, not just the system's.
         panel.appearance = AppearanceSetting.current.nsAppearance
         place(panel)
-        closing?.cancel(); closing = nil
         panel.ignoresMouseEvents = false
         // Over another app the panel takes the keyboard without activating Triwarden (it's a non-activating panel,
         // like Spotlight): activating would be slower and would bring the vault window forward too.
@@ -235,31 +234,30 @@ final class QuickSearchController {
         panel.makeKeyAndOrderFront(nil)
         model.quickSearchNonce += 1 // resets query and focuses the field
         // If the reset left the card's height unchanged, no fit arrives; don't let the first keystroke recenter it.
+        let opening = model.quickSearchNonce
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
+            guard self?.model.quickSearchNonce == opening else { return }
             self?.openingArea = nil
         }
     }
 
-    /// Returns once the panel is gone (now, if it isn't closing).
-    func waitUntilClosed() async { await closing?.value }
-
-    /// The palette shrinks back to the top and fades (see CommandPalette), then the panel hides.
+    /// Return the keyboard to the calling app immediately. Ordering out can itself cause a resign notification.
     func close() {
-        guard let panel, panel.isVisible, closing == nil else { return }
+        guard let panel, panel.isVisible, !closing else { return }
+        closing = true
+        defer { closing = false }
+        frameTimer?.invalidate()
+        frameTimer = nil
+        frameTarget = nil
         rememberDraggedPosition(of: panel)
         resignWatch?.cancel(); resignWatch = nil
         fillWatch?.cancel(); fillWatch = nil
         holdingForFill = false
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         panel.ignoresMouseEvents = true
-        model.quickSearchDismissNonce += 1
-        closing = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(110)) // the palette's fade-out (0.1 s), then gone
-            guard !Task.isCancelled, let self else { return }
-            self.panel?.orderOut(nil)
-            self.closing = nil
-        }
+        model.quickSearchDismissNonce = model.quickSearchNonce
+        panel.orderOut(nil)
     }
 
     private func makePanel() -> QuickSearchPanel {
@@ -267,6 +265,7 @@ final class QuickSearchController {
                                      styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
                                      backing: .buffered, defer: false)
         panel.isFloatingPanel = true
+        panel.animationBehavior = .none
         // Above menu bar extras (status-bar level) so it never opens underneath one, like Spotlight.
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -275,7 +274,7 @@ final class QuickSearchController {
         panel.hasShadow = true // the native shadow follows the tightly fitted, rounded content
         panel.isMovableByWindowBackground = true
         // Not hidesOnDeactivate: that hides it at once. Losing key to another window, the desktop, or another app
-        // closes it through close(), so it plays its way out. The system Fill a password sheet is the exception:
+        // closes it through close(). The system Fill a password sheet is the exception:
         // choosing Triwarden… or Passwords… on the master-password field opens that sheet, and the palette stays.
         panel.hidesOnDeactivate = false
         resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel,
@@ -409,7 +408,7 @@ final class QuickSearchController {
 
     /// Give the system sheet time to attach before treating focus loss as dismissal.
     private func notePaletteResignKey() {
-        guard let panel, panel.isVisible, !panel.isKeyWindow, closing == nil, !holdingForFill else { return }
+        guard let panel, panel.isVisible, !panel.isKeyWindow, !closing, !holdingForFill else { return }
         if passwordFillOnScreen() {
             holdWhilePasswordFillIsUp()
             return
@@ -420,7 +419,7 @@ final class QuickSearchController {
             for _ in 0..<8 {
                 try? await Task.sleep(for: .milliseconds(80))
                 guard !Task.isCancelled,
-                      let panel = self.panel, panel.isVisible, !panel.isKeyWindow, self.closing == nil else { return }
+                      let panel = self.panel, panel.isVisible, !panel.isKeyWindow, !self.closing else { return }
                 if self.passwordFillOnScreen() {
                     self.holdWhilePasswordFillIsUp()
                     return
@@ -444,7 +443,7 @@ final class QuickSearchController {
                 guard !Task.isCancelled else { return }
             }
             self.holdingForFill = false
-            guard let panel = self.panel, panel.isVisible, self.closing == nil else { return }
+            guard let panel = self.panel, panel.isVisible, !self.closing else { return }
             panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
             if let size = self.preferredSize { self.resizePanel(to: size) }
             // A nonactivating panel returns to its original foreground app when the sheet closes.
