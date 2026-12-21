@@ -88,6 +88,11 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
         return try EncString(cose: VaultV2.seal(data, key: key, format: .legacyKey))
     }
 
+    public static func wrapCoseKey(_ data: Data, with key: SymmetricKeyPair) throws(CryptoError) -> EncString {
+        guard key.isV2 else { return try encrypt(data, with: key) }
+        return try EncString(cose: VaultV2.seal(data, key: key, format: .coseKey))
+    }
+
     static func constantTimeEqual(_ a: Data, _ b: Data) -> Bool {
         guard a.count == b.count else { return false }
         var diff: UInt8 = 0

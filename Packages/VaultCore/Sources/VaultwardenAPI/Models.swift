@@ -159,9 +159,13 @@ public struct SyncResponse: Decodable, Sendable {
         public let folderId: String?
         public let collectionIds: [String]?
         public let name: String
-        /// A null or absent field-level name can signal a sealed blob or a restricted item.
+        /// Sealed V2 cipher blob JSON (`{"format_version":1,"wrapped_cek":…,"envelope":…}`), when present.
+        public let data: String?
+        /// True when `data` holds a supported Bitwarden V2 `SealedCipherBlob`.
+        public var isSealedBlob: Bool { CipherBlob.isSealedBlob(data) }
+        /// A null or absent field-level name can signal an unsupported sealed blob or a restricted item.
         /// Keep it in the raw sync without interpreting any fields as credentials.
-        public var hasFieldData: Bool { !name.isEmpty }
+        public var hasFieldData: Bool { !name.isEmpty || isSealedBlob }
         public let notes: String?
         public let login: Login?
         public let card: Card?
@@ -182,7 +186,7 @@ public struct SyncResponse: Decodable, Sendable {
         public var passwordHistory: [PasswordHistoryEntry]? = nil
 
         enum CodingKeys: String, CodingKey {
-            case id, type, organizationId, key, folderId, collectionIds, name, notes, login, card, identity, sshKey
+            case id, type, organizationId, key, folderId, collectionIds, name, data, notes, login, card, identity, sshKey
             case bankAccount, driversLicense, passport
             case fields, attachments, favorite, deletedDate, revisionDate, creationDate, archivedDate, reprompt, passwordHistory
         }
@@ -192,6 +196,8 @@ public struct SyncResponse: Decodable, Sendable {
             id = try c.decode(String.self, forKey: .id)
             type = try c.decode(Int.self, forKey: .type)
             name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+            // Older servers (e.g. Vaultwarden 1.30.5) send `data` as a legacy JSON object rather than a sealed string.
+            data = (try? c.decodeIfPresent(String.self, forKey: .data)) ?? nil
             organizationId = try c.decodeIfPresent(String.self, forKey: .organizationId)
             key = try c.decodeIfPresent(String.self, forKey: .key)
             folderId = try c.decodeIfPresent(String.self, forKey: .folderId)
@@ -204,21 +210,23 @@ public struct SyncResponse: Decodable, Sendable {
             reprompt = try c.decodeIfPresent(Int.self, forKey: .reprompt)
             // Unknown payloads are opaque even if they reuse one of today's property names with a new shape.
             // Keep them in the raw sync data without making the rest of the vault fail to decode.
-            let supported = !name.isEmpty && CipherEditor.Kind(rawValue: type) != nil
-            notes = supported ? try c.decodeIfPresent(String.self, forKey: .notes) : nil
-            login = supported ? try c.decodeIfPresent(Login.self, forKey: .login) : nil
-            card = supported ? try c.decodeIfPresent(Card.self, forKey: .card) : nil
-            identity = supported ? try c.decodeIfPresent(Identity.self, forKey: .identity) : nil
-            sshKey = supported ? try c.decodeIfPresent(SSHKey.self, forKey: .sshKey) : nil
-            document = switch supported ? CipherEditor.Kind(rawValue: type) : nil {
+            let knownType = CipherEditor.Kind(rawValue: type) != nil
+            let legacyFields = !name.isEmpty && knownType
+            let supported = (legacyFields || CipherBlob.isSealedBlob(data)) && knownType
+            notes = legacyFields ? try c.decodeIfPresent(String.self, forKey: .notes) : nil
+            login = legacyFields ? try c.decodeIfPresent(Login.self, forKey: .login) : nil
+            card = legacyFields ? try c.decodeIfPresent(Card.self, forKey: .card) : nil
+            identity = legacyFields ? try c.decodeIfPresent(Identity.self, forKey: .identity) : nil
+            sshKey = legacyFields ? try c.decodeIfPresent(SSHKey.self, forKey: .sshKey) : nil
+            document = switch legacyFields ? CipherEditor.Kind(rawValue: type) : nil {
             case .bankAccount: try c.decodeIfPresent(DocumentProperties.self, forKey: .bankAccount)
             case .driversLicense: try c.decodeIfPresent(DocumentProperties.self, forKey: .driversLicense)
             case .passport: try c.decodeIfPresent(DocumentProperties.self, forKey: .passport)
             default: nil
             }
-            fields = supported ? try c.decodeIfPresent([Field].self, forKey: .fields) : nil
+            fields = legacyFields ? try c.decodeIfPresent([Field].self, forKey: .fields) : nil
             attachments = supported ? try c.decodeIfPresent([Attachment].self, forKey: .attachments) : nil
-            passwordHistory = supported ? try c.decodeIfPresent([PasswordHistoryEntry].self, forKey: .passwordHistory) : nil
+            passwordHistory = legacyFields ? try c.decodeIfPresent([PasswordHistoryEntry].self, forKey: .passwordHistory) : nil
         }
     }
 

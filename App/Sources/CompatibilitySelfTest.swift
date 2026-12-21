@@ -32,6 +32,41 @@ enum CompatibilitySelfTest {
                 let blobVault = try VaultDecoder.decode(blobSync, userKey: key)
                 check(blobVault.items.first?.kind == .unsupported && blobVault.items.first?.password == nil
                       && blobVault.rawCiphers["blob"] != nil, "opaque sync item stays read-only and out of credentials")
+                let sealedBlob = try DataEnvelope.sealBlob(.map([
+                    (.text("version"), .text("1")),
+                    (.text("content"), .map([
+                        (.text("name"), .text("Sealed EU Login")),
+                        (.text("notes"), .text("V2 note")),
+                        (.text("typeData"), .map([
+                            (.text("type"), .text("login")),
+                            (.text("username"), .text("eu@example.com")),
+                            (.text("password"), .text("s3cr3t")),
+                            (.text("uris"), .array([.map([(.text("uri"), .text("https://eu.example.com")), (.text("match"), .null)])])),
+                        ])),
+                    ])),
+                ]), wrappingKey: key)
+                let sealedSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [["id": "sealed-1", "type": 1, "name": NSNull(), "data": sealedBlob, "favorite": false]] as [[String: Any]]
+                ] as [String: Any])
+                let sealedVault = try VaultDecoder.decode(sealedSync, userKey: key)
+                let sealedItem = sealedVault.items.first
+                check(sealedItem?.kind == .login && sealedItem?.name == "Sealed EU Login"
+                      && sealedItem?.username == "eu@example.com" && sealedItem?.password == "s3cr3t"
+                      && sealedItem?.host == "eu.example.com" && sealedItem?.notes == "V2 note",
+                      "V2 sealed cipher blob decodes into a readable login item")
+                let editedRaw = try CipherEditor.updatedCipher(raw: sealedVault.rawCiphers["sealed-1"]!,
+                                                               edit: CipherEdit(name: "Sealed EU Login 2", password: "new-secret"),
+                                                               key: key)
+                let editedCipher = try JSONSerialization.jsonObject(with: editedRaw) as! [String: Any]
+                let editedSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [editedCipher]
+                ] as [String: Any])
+                let editedItem = try VaultDecoder.decode(editedSync, userKey: key).items.first
+                check(editedCipher["name"] is NSNull && editedItem?.name == "Sealed EU Login 2"
+                      && editedItem?.password == "new-secret" && editedItem?.passwordHistory.first?.password == "s3cr3t",
+                      "editing a V2 sealed cipher re-seals data and keeps history")
                 let preset = APIKeyTemplate.fields
                 check(preset.contains { $0.name == APIKeyTemplate.environmentField && $0.kind == .text && $0.value == "API_KEY" },
                       "new API keys include an explicit default variable")

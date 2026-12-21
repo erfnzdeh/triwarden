@@ -53,7 +53,14 @@ enum VaultDecoder {
             func dec(_ s: String?) -> String? {
                 s.flatMap { try? EncString($0).decryptString(with: key) }.flatMap { $0.isEmpty ? nil : $0 }
             }
-            let kind = cipher.hasFieldData ? (VaultItem.Kind(rawValue: cipher.type) ?? .unsupported) : .unsupported
+            let blob: CipherBlob? = cipher.isSealedBlob ? cipher.data.flatMap { try? CipherBlob.unseal($0, key: key) } : nil
+            let kind: VaultItem.Kind = if let blob {
+                blob.kind.flatMap { VaultItem.Kind(rawValue: $0.rawValue) } ?? .unsupported
+            } else if !cipher.name.isEmpty {
+                VaultItem.Kind(rawValue: cipher.type) ?? .unsupported
+            } else {
+                .unsupported
+            }
             if kind == .unsupported {
                 // Only interpret shared metadata. Unknown payloads must never become login credentials,
                 // custom fields, attachments or editable forms. The encrypted sync/raw cipher stays intact.
@@ -70,24 +77,25 @@ enum VaultDecoder {
                 item.reprompt = cipher.reprompt == 1
                 return item
             }
-            let uris = (cipher.login?.uris ?? []).compactMap { dec($0.uri) }
+            let uris: [String] = blob?.login?.uris ?? (cipher.login?.uris ?? []).compactMap { dec($0.uri) }
             let fullURI = uris.first
-            let totpSecret = dec(cipher.login?.totp)
+            let totpSecret = blob != nil ? blob?.login?.totp : dec(cipher.login?.totp)
+            let itemName = blob.map { $0.name.isEmpty ? "—" : $0.name } ?? (dec(cipher.name) ?? "—")
             var item = VaultItem(
                 id: cipher.id,
                 accountId: accountId,
                 kind: kind,
-                name: dec(cipher.name) ?? "—",
-                username: dec(cipher.login?.username),
+                name: itemName,
+                username: blob != nil ? blob?.login?.username : dec(cipher.login?.username),
                 host: fullURI.flatMap { URL(string: $0)?.host() },
-                password: dec(cipher.login?.password),
+                password: blob != nil ? blob?.login?.password : dec(cipher.login?.password),
                 totp: totpSecret.flatMap(TOTP.init),
-                notes: dec(cipher.notes),
+                notes: blob != nil ? blob?.notes : dec(cipher.notes),
                 totpSecret: totpSecret,
                 uri: fullURI,
                 uris: uris,
                 favorite: cipher.favorite ?? false,
-                hasPasskey: !(cipher.login?.fido2Credentials ?? []).isEmpty,
+                hasPasskey: blob != nil ? (blob?.login?.hasPasskeys ?? false) : !(cipher.login?.fido2Credentials ?? []).isEmpty,
                 folderId: cipher.folderId,
                 isDeleted: cipher.deletedDate != nil,
                 organizationId: cipher.organizationId,
@@ -96,11 +104,17 @@ enum VaultDecoder {
             item.revised = Self.date(cipher.revisionDate)
             item.deleted = Self.date(cipher.deletedDate)
             item.created = Self.date(cipher.creationDate)
-            item.passwordRevised = Self.date(cipher.login?.passwordRevisionDate)
+            item.passwordRevised = Self.date(blob != nil ? blob?.login?.passwordRevisionDate : cipher.login?.passwordRevisionDate)
             item.archived = Self.date(cipher.archivedDate)
             item.reprompt = cipher.reprompt == 1
-            item.passwordHistory = (cipher.passwordHistory ?? []).compactMap { entry in
-                dec(entry.password).map { VaultItem.PastPassword(password: $0, date: Self.date(entry.lastUsedDate)) }
+            if let blob {
+                item.passwordHistory = blob.passwordHistory.map {
+                    VaultItem.PastPassword(password: $0.password, date: Self.date($0.lastUsedDate))
+                }
+            } else {
+                item.passwordHistory = (cipher.passwordHistory ?? []).compactMap { entry in
+                    dec(entry.password).map { VaultItem.PastPassword(password: $0, date: Self.date(entry.lastUsedDate)) }
+                }
             }
             // Raw values for the editor, by API name.
             func raw(_ pairs: [(String, String?)]) -> [String: String] {
@@ -109,58 +123,106 @@ enum VaultDecoder {
             switch kind {
             case .unsupported: break
             case .card:
-                let c = cipher.card
-                item.properties = raw([("cardholderName", c?.cardholderName), ("brand", c?.brand), ("number", c?.number),
-                                       ("expMonth", c?.expMonth), ("expYear", c?.expYear), ("code", c?.code)])
-                let number = dec(c?.number)
-                let month = dec(c?.expMonth), year = dec(c?.expYear)
-                item.username = number.map { "•••• " + $0.suffix(4) } ?? dec(c?.brand)
-                item.fields = [
-                    number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
-                    dec(c?.cardholderName).map { ItemField(label: String(localized: "Cardholder"), value: $0) },
-                    (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
-                    dec(c?.code).map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
-                ].compactMap { $0 }
+                if let blob {
+                    let props = blob.stringProperties
+                    item.properties = props
+                    let number = props["number"], month = props["expMonth"], year = props["expYear"]
+                    item.username = number.map { "•••• " + $0.suffix(4) } ?? props["brand"]
+                    item.fields = [
+                        number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
+                        props["cardholderName"].map { ItemField(label: String(localized: "Cardholder"), value: $0) },
+                        (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
+                        props["code"].map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
+                    ].compactMap { $0 }
+                } else {
+                    let c = cipher.card
+                    item.properties = raw([("cardholderName", c?.cardholderName), ("brand", c?.brand), ("number", c?.number),
+                                           ("expMonth", c?.expMonth), ("expYear", c?.expYear), ("code", c?.code)])
+                    let number = dec(c?.number)
+                    let month = dec(c?.expMonth), year = dec(c?.expYear)
+                    item.username = number.map { "•••• " + $0.suffix(4) } ?? dec(c?.brand)
+                    item.fields = [
+                        number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
+                        dec(c?.cardholderName).map { ItemField(label: String(localized: "Cardholder"), value: $0) },
+                        (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
+                        dec(c?.code).map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
+                    ].compactMap { $0 }
+                }
             case .identity:
-                let i = cipher.identity
-                item.properties = raw([
-                    ("title", i?.title), ("firstName", i?.firstName), ("middleName", i?.middleName), ("lastName", i?.lastName),
-                    ("company", i?.company), ("email", i?.email), ("phone", i?.phone), ("username", i?.username),
-                    ("address1", i?.address1), ("address2", i?.address2), ("city", i?.city), ("state", i?.state),
-                    ("postalCode", i?.postalCode), ("country", i?.country), ("ssn", i?.ssn),
-                    ("passportNumber", i?.passportNumber), ("licenseNumber", i?.licenseNumber),
-                ])
-                let name = [dec(i?.title), dec(i?.firstName), dec(i?.middleName), dec(i?.lastName)].compactMap { $0 }.joined(separator: " ")
-                item.username = name.isEmpty ? dec(i?.email) : name
-                item.fields = [
-                    name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
-                    dec(i?.email).map { ItemField(label: String(localized: "Email"), value: $0) },
-                    dec(i?.phone).map { ItemField(label: String(localized: "Phone"), value: $0) },
-                    dec(i?.company).map { ItemField(label: String(localized: "Company"), value: $0) },
-                    dec(i?.username).map { ItemField(label: String(localized: "Username"), value: $0) },
-                    [dec(i?.address1), dec(i?.address2), dec(i?.city), dec(i?.state), dec(i?.postalCode), dec(i?.country)]
-                        .compactMap { $0 }.joined(separator: ", ")
-                        .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
-                    dec(i?.ssn).map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
-                    dec(i?.passportNumber).map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
-                    dec(i?.licenseNumber).map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
-                ].compactMap { $0 }
+                if let blob {
+                    let props = blob.stringProperties
+                    item.properties = props
+                    let name = [props["title"], props["firstName"], props["middleName"], props["lastName"]].compactMap { $0 }.joined(separator: " ")
+                    item.username = name.isEmpty ? props["email"] : name
+                    item.fields = [
+                        name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
+                        props["email"].map { ItemField(label: String(localized: "Email"), value: $0) },
+                        props["phone"].map { ItemField(label: String(localized: "Phone"), value: $0) },
+                        props["company"].map { ItemField(label: String(localized: "Company"), value: $0) },
+                        props["username"].map { ItemField(label: String(localized: "Username"), value: $0) },
+                        [props["address1"], props["address2"], props["city"], props["state"], props["postalCode"], props["country"]]
+                            .compactMap { $0 }.joined(separator: ", ")
+                            .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
+                        props["ssn"].map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
+                        props["passportNumber"].map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
+                        props["licenseNumber"].map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
+                    ].compactMap { $0 }
+                } else {
+                    let i = cipher.identity
+                    item.properties = raw([
+                        ("title", i?.title), ("firstName", i?.firstName), ("middleName", i?.middleName), ("lastName", i?.lastName),
+                        ("company", i?.company), ("email", i?.email), ("phone", i?.phone), ("username", i?.username),
+                        ("address1", i?.address1), ("address2", i?.address2), ("city", i?.city), ("state", i?.state),
+                        ("postalCode", i?.postalCode), ("country", i?.country), ("ssn", i?.ssn),
+                        ("passportNumber", i?.passportNumber), ("licenseNumber", i?.licenseNumber),
+                    ])
+                    let name = [dec(i?.title), dec(i?.firstName), dec(i?.middleName), dec(i?.lastName)].compactMap { $0 }.joined(separator: " ")
+                    item.username = name.isEmpty ? dec(i?.email) : name
+                    item.fields = [
+                        name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
+                        dec(i?.email).map { ItemField(label: String(localized: "Email"), value: $0) },
+                        dec(i?.phone).map { ItemField(label: String(localized: "Phone"), value: $0) },
+                        dec(i?.company).map { ItemField(label: String(localized: "Company"), value: $0) },
+                        dec(i?.username).map { ItemField(label: String(localized: "Username"), value: $0) },
+                        [dec(i?.address1), dec(i?.address2), dec(i?.city), dec(i?.state), dec(i?.postalCode), dec(i?.country)]
+                            .compactMap { $0 }.joined(separator: ", ")
+                            .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
+                        dec(i?.ssn).map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
+                        dec(i?.passportNumber).map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
+                        dec(i?.licenseNumber).map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
+                    ].compactMap { $0 }
+                }
             case .sshKey:
-                let k = cipher.sshKey
-                item.properties = raw([("privateKey", k?.privateKey), ("publicKey", k?.publicKey), ("keyFingerprint", k?.keyFingerprint)])
-                item.username = dec(k?.keyFingerprint)
-                item.fields = [
-                    dec(k?.publicKey).map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
-                    dec(k?.keyFingerprint).map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
-                    dec(k?.privateKey).map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
-                ].compactMap { $0 }
+                if let blob {
+                    let props = blob.stringProperties
+                    item.properties = props
+                    item.username = props["keyFingerprint"]
+                    item.fields = [
+                        props["publicKey"].map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
+                        props["keyFingerprint"].map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
+                        props["privateKey"].map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
+                    ].compactMap { $0 }
+                } else {
+                    let k = cipher.sshKey
+                    item.properties = raw([("privateKey", k?.privateKey), ("publicKey", k?.publicKey), ("keyFingerprint", k?.keyFingerprint)])
+                    item.username = dec(k?.keyFingerprint)
+                    item.fields = [
+                        dec(k?.publicKey).map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
+                        dec(k?.keyFingerprint).map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
+                        dec(k?.privateKey).map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
+                    ].compactMap { $0 }
+                }
             case .bankAccount, .driversLicense, .passport:
                 // Every string property the server sent, known or not, so an edit never loses one.
-                item.setDocumentProperties((cipher.document?.values ?? [:]).compactMapValues { dec($0) })
+                if let blob {
+                    item.setDocumentProperties(blob.stringProperties)
+                } else {
+                    item.setDocumentProperties((cipher.document?.values ?? [:]).compactMapValues { dec($0) })
+                }
             case .note:
                 item.username = item.notes.map { String($0.prefix(60)) }
             case .login:
-                item.passkeys = (cipher.login?.fido2Credentials ?? []).compactMap { $0.decrypted(with: key) }
+                item.passkeys = blob?.login?.passkeys ?? (cipher.login?.fido2Credentials ?? []).compactMap { $0.decrypted(with: key) }
             }
             item.attachments = (cipher.attachments ?? []).compactMap { a in
                 guard let fileKey = try? a.fileKey(itemKey: key) else { return nil }
@@ -169,8 +231,14 @@ enum VaultDecoder {
                                             sizeName: a.sizeName ?? ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file),
                                             url: a.url, fileKey: fileKey)
             }
-            item.customFields = (cipher.fields ?? []).map { f in
-                CustomField(name: dec(f.name) ?? "", value: dec(f.value) ?? "", kind: CustomField.Kind(rawValue: f.type) ?? .text)
+            if let blob {
+                item.customFields = blob.fields.map { f in
+                    CustomField(name: f.name ?? "", value: f.value ?? "", kind: CustomField.Kind(rawValue: f.type) ?? .text)
+                }
+            } else {
+                item.customFields = (cipher.fields ?? []).map { f in
+                    CustomField(name: dec(f.name) ?? "", value: dec(f.value) ?? "", kind: CustomField.Kind(rawValue: f.type) ?? .text)
+                }
             }
             item.fields += item.customFields.filter { $0.kind != .linked }.enumerated().map { index, f in
                 let id = "custom-\(index)"

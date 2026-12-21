@@ -74,8 +74,13 @@ public enum VaultExport {
         for cipher in sync.ciphers where cipher.organizationId == nil && cipher.deletedDate == nil {
             try CipherEditor.requireSupportedType(cipher.type, hasFieldData: cipher.hasFieldData)
             guard let data = raw[cipher.id], let key = keyring.key(for: cipher),
-                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let plain = CipherFields.decrypt(dict, key: key) as? [String: Any] else { continue }
+                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            let plain: [String: Any]
+            if cipher.isSealedBlob, let sealed = cipher.data, let blob = try? CipherBlob.unseal(sealed, key: key) {
+                plain = blob.plainDictionary(metadata: dict)
+            } else if let decrypted = CipherFields.decrypt(dict, key: key) as? [String: Any] {
+                plain = decrypted
+            } else { continue }
             items.append(exportItem(plain))
         }
         return (folders, items)
@@ -97,8 +102,13 @@ public enum VaultExport {
         for cipher in sync.ciphers where cipher.organizationId == organizationId && cipher.deletedDate == nil {
             try CipherEditor.requireSupportedType(cipher.type, hasFieldData: cipher.hasFieldData)
             guard let data = raw[cipher.id], let key = keyring.key(for: cipher),
-                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let plain = CipherFields.decrypt(dict, key: key) as? [String: Any] else { continue }
+                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            let plain: [String: Any]
+            if cipher.isSealedBlob, let sealed = cipher.data, let blob = try? CipherBlob.unseal(sealed, key: key) {
+                plain = blob.plainDictionary(metadata: dict)
+            } else if let decrypted = CipherFields.decrypt(dict, key: key) as? [String: Any] {
+                plain = decrypted
+            } else { continue }
             var item = exportItem(plain)
             item["organizationId"] = organizationId
             item["folderId"] = NSNull()
