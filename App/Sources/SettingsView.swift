@@ -1600,7 +1600,7 @@ private struct AboutSettings: View {
             Section {
                 link("What's New in \(version)", "sparkles", Self.repo.appending(path: "releases/tag/v\(version)"))
                 link("Source Code", "chevron.left.forwardslash.chevron.right", Self.repo)
-                link("Report a Problem", "exclamationmark.bubble", Self.repo.appending(path: "issues/new"))
+                link("Report a Problem", "exclamationmark.bubble", Self.repo.appending(path: "issues/new/choose"))
                 Link(destination: Self.support) {
                     HStack {
                         Label("Contact", systemImage: "envelope").labelStyle(SecondaryIconLabelStyle())

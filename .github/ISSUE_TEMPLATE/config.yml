@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/sinhong2011/triwarden/security/advisories/new
+    about: Use this private channel if a Triwarden bug could expose data or bypass a security check.

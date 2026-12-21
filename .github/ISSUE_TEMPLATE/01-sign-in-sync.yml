@@ -1,0 +1,70 @@
+name: Sign-in, unlock or sync problem
+description: Report a rejected login, a verification loop, missing items or a vault that won't sync.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Use made-up examples. Remove personal details from errors and screenshots.
+        Never include emails, passwords, verification or recovery codes, tokens, keys, private URLs, vault contents, raw logs or server responses.
+        [Report a suspected security vulnerability privately](https://github.com/sinhong2011/triwarden/security/advisories/new).
+  - type: dropdown
+    id: server
+    attributes:
+      label: Which server did you select?
+      options:
+        - Bitwarden US (bitwarden.com)
+        - Bitwarden EU (bitwarden.eu)
+        - Self-hosted Bitwarden
+        - Self-hosted Vaultwarden
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did it go wrong?
+      options:
+        - Connecting to the server
+        - Signing in with a master password
+        - Signing in with SSO or another device
+        - Entering a verification code or approving a sign-in
+        - Loading the vault just after sign-in
+        - Unlocking an existing account
+        - Syncing changes or finding missing items
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: What happened?
+      description: Include the steps you took, what you expected and the exact error text with private details removed. A short description is fine.
+      placeholder: |
+        I entered the verification code and expected my vault to open.
+        Instead I returned to the sign-in screen with “Unexpected sync payload … Path: ciphers[0].name”.
+        This happens every time.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Triwarden and macOS versions
+      description: Click the version number in Settings → About to copy both. If you can't open Settings, enter what you know or “unknown”.
+      placeholder: Triwarden 0.15.2, macOS 26.2
+    validations:
+      required: true
+  - type: dropdown
+    id: web-vault
+    attributes:
+      label: Does the same account work in the web vault on that server?
+      options:
+        - "Yes"
+        - "No"
+        - Haven't tried or not applicable
+  - type: input
+    id: context
+    attributes:
+      label: Server version or last working Triwarden version
+      description: If visible, copy the version next to “reachable” on the sign-in screen. Leave out the server address.
+      placeholder: Vaultwarden 1.37.5, last worked in Triwarden 0.15.0

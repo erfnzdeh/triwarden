@@ -230,7 +230,7 @@ change `DEVELOPMENT_TEAM`, the bundle identifiers and the App Group in `project.
 - **The installed app opens instead of your build** — `make run` quits other copies first; if `/Applications`
   still wins, quit it and run `make run` again.
 - **Anything else** — the full log is in `build/build.log`. Please
-  [open an issue](https://github.com/sinhong2011/triwarden/issues/new) with the last error lines.
+  [open an issue](https://github.com/sinhong2011/triwarden/issues/new/choose) with only the relevant error lines, after removing personal details.
 
 </details>
 

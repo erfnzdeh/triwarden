@@ -1,0 +1,42 @@
+name: Other bug
+description: Report a crash, slowdown, AutoFill, browser, build or other problem.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Use made-up examples. Remove personal details from errors and screenshots.
+        Never include emails, passwords, verification or recovery codes, tokens, keys, private URLs, vault contents, raw logs or server responses.
+        [Report a suspected security vulnerability privately](https://github.com/sinhong2011/triwarden/security/advisories/new).
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Start with where you were in the app. If it happened only once, tell us what you did just before it happened.
+      placeholder: |
+        1. Open Quick Access with the browser running.
+        2. Type the first few letters of a test item.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: Include any error text with private details removed. For crashes or build failures, share only the relevant error lines.
+      placeholder: I expected results immediately, but the list froze for 5 seconds on every search.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Triwarden and macOS versions
+      description: Click the version number in Settings → About to copy both. If you can't open Settings, enter what you know or “unknown”.
+      placeholder: Triwarden 0.15.2, macOS 26.2
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Anything else that helps narrow it down?
+      description: For browser issues, include browser and extension versions. If this started after an update, mention the last working version.
+      placeholder: Safari 26.2, worked in Triwarden 0.15.0
