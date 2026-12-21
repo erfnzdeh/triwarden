@@ -232,7 +232,7 @@ public indirect enum CBORValue: Sendable, Equatable {
                 case 22, 23: return .null
                 case 25:
                     let bits = try UInt16(readArgument(25))
-                    return .float(Double(Float16(bitPattern: bits)))
+                    return .float(Self.decodeFloat16(bits))
                 case 26:
                     let bits = try UInt32(readArgument(26))
                     return .float(Double(Float(bitPattern: bits)))
@@ -244,6 +244,16 @@ public indirect enum CBORValue: Sendable, Equatable {
                 }
             default:
                 throw .malformedEncString
+            }
+        }
+        private static func decodeFloat16(_ bits: UInt16) -> Double {
+            let sign: Double = (bits & 0x8000) != 0 ? -1.0 : 1.0
+            let exp = Int((bits >> 10) & 0x1F)
+            let frac = Int(bits & 0x03FF)
+            switch exp {
+            case 0: return sign * scalbn(Double(frac), -24)
+            case 0x1F: return frac == 0 ? sign * .infinity : .nan
+            default: return sign * scalbn(Double(frac + 1024), exp - 25)
             }
         }
     }
