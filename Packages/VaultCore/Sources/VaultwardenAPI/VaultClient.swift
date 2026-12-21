@@ -52,6 +52,7 @@ public actor VaultClient {
         public let userKey: SymmetricKeyPair
         public let protectedUserKey: String
         public let kdf: KDFConfig
+        public let salt: String?
         public let refreshToken: String?
     }
 
@@ -84,9 +85,10 @@ public actor VaultClient {
     public func loginDetailed(email: String, password: String,
                               twoFactor: (provider: String, token: String)? = nil,
                               newDeviceOTP: String? = nil) async throws(APIError) -> LoginResult {
-        let config = try await prelogin(email: email).config()
+        let parameters = try await prelogin(email: email)
+        let config = try parameters.config()
         do {
-            let masterKey = try KDF.masterKey(password: password, email: email, config: config)
+            let masterKey = try KDF.masterKey(password: password, email: email, config: config, salt: parameters.salt)
             var form = [
                 "grant_type": "password",
                 "username": KDF.normalizedEmail(email),
@@ -117,7 +119,7 @@ public actor VaultClient {
             }
             accessToken = token.accessToken
             refreshToken = token.refreshToken
-            return LoginResult(userKey: userKey, protectedUserKey: protected, kdf: config, refreshToken: token.refreshToken)
+            return LoginResult(userKey: userKey, protectedUserKey: protected, kdf: config, salt: parameters.salt, refreshToken: token.refreshToken)
         } catch let error as CryptoError {
             throw .crypto(error)
         } catch let error as APIError {
@@ -131,8 +133,9 @@ public actor VaultClient {
     /// user key itself came wrapped in the approval; the answer carries the master-password-wrapped copy for later
     /// unlocks, and the tokens.
     public func loginWithApprovedRequest(email: String, requestId: String, accessCode: String) async throws(APIError)
-        -> (protectedUserKey: String, kdf: KDFConfig, refreshToken: String?) {
-        let config = try await prelogin(email: email).config()
+        -> (protectedUserKey: String, kdf: KDFConfig, salt: String?, refreshToken: String?) {
+        let parameters = try await prelogin(email: email)
+        let config = try parameters.config()
         let form = [
             "grant_type": "password", "username": KDF.normalizedEmail(email), "password": accessCode,
             "authRequest": requestId, "scope": "api offline_access", "client_id": Self.clientName,
@@ -144,7 +147,7 @@ public actor VaultClient {
         accessToken = token.accessToken
         refreshToken = token.refreshToken
         guard let protected = token.key else { throw .missingUserKey }
-        return (protected, config, token.refreshToken)
+        return (protected, config, parameters.salt, token.refreshToken)
     }
 
     // MARK: Single sign-on (OpenID Connect)
@@ -164,6 +167,7 @@ public actor VaultClient {
     public struct SSOSession: Sendable {
         public let email: String
         public let kdf: KDFConfig
+        public let salt: String?
         public let protectedUserKey: String
         public let refreshToken: String?
     }
@@ -215,6 +219,10 @@ public actor VaultClient {
             let kdfIterations: Int?
             let kdfMemory: Int?
             let kdfParallelism: Int?
+            struct Unlock: Decodable { let salt: String? }
+            struct DecryptionOptions: Decodable { let masterPasswordUnlock: Unlock? }
+            let userDecryptionOptions: DecryptionOptions?
+            let masterPasswordUnlock: Unlock?
         }
         var form = [
             "grant_type": "authorization_code", "code": code, "code_verifier": start.verifier,
@@ -241,13 +249,14 @@ public actor VaultClient {
         default: kdf = .pbkdf2(iterations: token.kdfIterations ?? 600_000)
         }
         do { try kdf.validate() } catch { throw .crypto(error) }
-        return SSOSession(email: email, kdf: kdf, protectedUserKey: key, refreshToken: token.refresh_token)
+        let salt = token.userDecryptionOptions?.masterPasswordUnlock?.salt ?? token.masterPasswordUnlock?.salt
+        return SSOSession(email: email, kdf: kdf, salt: salt, protectedUserKey: key, refreshToken: token.refresh_token)
     }
 
     /// Step 3: the master password decrypts the user key (offline; nothing is sent).
     public nonisolated func unlockSSO(_ session: SSOSession, password: String) throws(APIError) -> SymmetricKeyPair {
         do {
-            let masterKey = try KDF.masterKey(password: password, email: session.email, config: session.kdf)
+            let masterKey = try KDF.masterKey(password: password, email: session.email, config: session.kdf, salt: session.salt)
             let stretched = try SymmetricKeyPair.stretched(masterKey: masterKey)
             return try SymmetricKeyPair(combined: EncString(session.protectedUserKey).decrypt(with: stretched))
         } catch .macMismatch {

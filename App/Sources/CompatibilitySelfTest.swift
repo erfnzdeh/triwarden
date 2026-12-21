@@ -24,6 +24,14 @@ enum CompatibilitySelfTest {
                 func enc(_ value: String) throws -> String {
                     try EncString.encrypt(Data(value.utf8), with: key).description
                 }
+                let blobSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [["id": "blob", "type": 1, "name": NSNull(), "data": #"{"format_version":1}"#,
+                                 "login": ["password": try enc("not usable")]]] as [[String: Any]]
+                ] as [String: Any])
+                let blobVault = try VaultDecoder.decode(blobSync, userKey: key)
+                check(blobVault.items.first?.kind == .unsupported && blobVault.items.first?.password == nil
+                      && blobVault.rawCiphers["blob"] != nil, "opaque sync item stays read-only and out of credentials")
                 let preset = APIKeyTemplate.fields
                 check(preset.contains { $0.name == APIKeyTemplate.environmentField && $0.kind == .text && $0.value == "API_KEY" },
                       "new API keys include an explicit default variable")
@@ -166,6 +174,15 @@ enum CompatibilitySelfTest {
                 // AutoFill PIN unlock (persistent + session bridge).
                 let pinAccount = SavedAccount(id: "autofill-pin", email: "pin@example.com", serverKind: "selfHosted",
                                               serverURL: "https://example.invalid", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")
+                for salt in [nil, "CaseSensitiveABcd1234"] as [String?] {
+                    var saved = pinAccount
+                    saved.passwordSalt = salt
+                    saved.protectedUserKey = try MasterPasswordChange(email: saved.email, newPassword: "fixture",
+                                                                      kdf: saved.kdf, userKey: key, salt: salt).protectedUserKey
+                    try AccountStore.saveForLogin(saved)
+                    check(AccountStore.unlock(saved.id, password: "fixture")?.combined == key.combined,
+                          salt == nil ? "offline unlock with legacy email" : "offline unlock with saved server salt")
+                }
                 try AccountStore.saveForLogin(pinAccount)
                 check(AppModel().accounts.contains { $0.id == pinAccount.id },
                       "Settings lists the signed-in account after reloading from disk")

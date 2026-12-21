@@ -35,15 +35,17 @@ public enum KDFConfig: Sendable, Equatable, Codable {
 }
 
 public enum KDF {
-    /// Derives the 32-byte master key from the master password and account email.
-    public static func masterKey(password: String, email: String, config: KDFConfig) throws(CryptoError) -> Data {
+    /// Only the legacy fallback is normalized. Server-provided salts are case-sensitive.
+    public static func masterKey(password: String, email: String, config: KDFConfig, salt: String? = nil) throws(CryptoError) -> Data {
         try config.validate()
-        let salt = Data(normalizedEmail(email).utf8)
+        let value = salt ?? normalizedEmail(email)
+        guard !value.isEmpty, value.utf8.count <= 1024 else { throw .kdfOutOfBounds("Invalid salt length") }
+        let salt = Data(value.utf8)
         switch config {
         case .pbkdf2(let iterations):
             return try pbkdf2SHA256(password: Data(password.utf8), salt: salt, iterations: iterations, length: 32)
         case .argon2id(let iterations, let memoryMiB, let parallelism):
-            // Bitwarden salts Argon2 with SHA-256(email).
+            // Bitwarden salts Argon2 with SHA-256 of the salt.
             let saltHash = Data(SHA256.hash(data: salt))
             return try argon2id(password: Data(password.utf8), salt: saltHash,
                                 iterations: iterations, memoryKiB: memoryMiB * 1024, parallelism: parallelism)

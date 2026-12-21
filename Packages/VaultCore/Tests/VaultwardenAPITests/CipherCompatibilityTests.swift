@@ -22,7 +22,7 @@ import TriCrypto
     @Test(arguments: [1, 2, 3, 4, 5, 6, 7, 8])
     func knownTypesRetainFutureFieldsWhenPatched(_ type: Int) throws {
         let raw = Data("""
-        {"id":"known","type":\(type),"revisionDate":"2026-10-12T00:00:00Z",
+        {"id":"known","name":"encrypted","type":\(type),"revisionDate":"2026-10-12T00:00:00Z",
          "future":{"nested":[null,false,0,"",{"token":"opaque"}],"unicode":"測試"},
          "login":{"future":{"enabled":false}},"favorite":false}
         """.utf8)
@@ -40,7 +40,7 @@ import TriCrypto
     /// sending it back answered 200 while keeping the old password and passkey.
     @Test func editsNeverSendTheServersDataBlobBack() throws {
         let raw = Data("""
-        {"id":"known","type":1,"revisionDate":"2026-10-12T00:00:00Z","favorite":false,
+        {"id":"known","name":"encrypted","type":1,"revisionDate":"2026-10-12T00:00:00Z","favorite":false,
          "login":{"username":"u","password":"old"},
          "data":"{\\"Username\\":\\"u\\",\\"Password\\":\\"old\\"}"}
         """.utf8)
@@ -78,7 +78,7 @@ import TriCrypto
         {"profile":{"id":"user","email":"synthetic@example.com","key":""},
          "ciphers":[{"id":"future","type":99,"name":"opaque","notes":{"new":"shape"},
                      "login":"opaque","fields":false,"attachments":42,"passwordHistory":{}},
-                    {"id":"known","type":1,"name":"opaque","login":{"username":"opaque"}}]}
+                    {"id":"known","name":"encrypted","type":1,"name":"opaque","login":{"username":"opaque"}}]}
         """.utf8)
         let decoded = try SyncResponse.decode(sync)
         #expect(decoded.ciphers.count == 2)
@@ -87,6 +87,40 @@ import TriCrypto
         let raw = try #require(CipherEditor.rawCiphers(fromSync: sync)["future"])
         let future = try #require(JSONSerialization.jsonObject(with: raw) as? [String: Any])
         #expect(future["login"] as? String == "opaque" && future["attachments"] as? Int == 42)
+    }
+
+    @Test func nullableCipherNameDoesNotBlockOtherItems() throws {
+        let data = Data(#"""
+        {"profile":{"id":"u","email":"u@example.com","key":""},"ciphers":[
+          {"id":"opaque","type":1,"name":null,"data":"{\"format_version\":1}","login":{"username":"unavailable"}},
+          {"Id":"limited","Type":1,"PartialData":"restricted"},
+          {"id":"other","type":1,"name":"encrypted","login":{"username":"usable"}}]}
+        """#.utf8)
+        let sync = try SyncResponse.decode(data)
+        #expect(sync.ciphers.map(\.id) == ["opaque", "limited", "other"])
+        #expect(sync.ciphers.last?.login?.username == "usable")
+        let raw = CipherEditor.rawCiphers(fromSync: data)
+        for cipher in sync.ciphers.prefix(2) {
+            #expect(!cipher.hasFieldData && cipher.login == nil)
+            let item = try #require(raw[cipher.id])
+            #expect(throws: CipherEditor.CompatibilityError.unavailableFields) {
+                try CipherEditor.updatedCipher(raw: item, edit: CipherEdit(favorite: true), key: key)
+            }
+            #expect(throws: CipherEditor.CompatibilityError.unavailableFields) {
+                try CipherEditor.sharedCipher(raw: item, key: key, organizationKey: key, organizationId: "org")
+            }
+        }
+        let opaque = try #require(raw["opaque"])
+        let blob = try #require(JSONSerialization.jsonObject(with: opaque) as? [String: Any])
+        #expect(blob["name"] is NSNull && blob["data"] as? String == #"{"format_version":1}"#)
+        #expect(throws: CipherEditor.CompatibilityError.unavailableFields) {
+            try VaultExport.plainVault(syncData: data, userKey: key)
+        }
+    }
+
+    @Test func invalidNameTypeRemainsAnError() {
+        let raw = Data(#"{"id":"bad","type":1,"name":42}"#.utf8)
+        #expect(throws: DecodingError.self) { try JSONDecoder.vaultwarden.decode(SyncResponse.Cipher.self, from: raw) }
     }
 }
 

@@ -53,7 +53,7 @@ enum VaultDecoder {
             func dec(_ s: String?) -> String? {
                 s.flatMap { try? EncString($0).decryptString(with: key) }.flatMap { $0.isEmpty ? nil : $0 }
             }
-            let kind = VaultItem.Kind(rawValue: cipher.type) ?? .unsupported
+            let kind = cipher.hasFieldData ? (VaultItem.Kind(rawValue: cipher.type) ?? .unsupported) : .unsupported
             if kind == .unsupported {
                 // Only interpret shared metadata. Unknown payloads must never become login credentials,
                 // custom fields, attachments or editable forms. The encrypted sync/raw cipher stays intact.

@@ -22514,6 +22514,70 @@
         }
       }
     },
+    "Check your email, master password, and server. For Bitwarden, choose the same region as your web vault (bitwarden.com or bitwarden.eu).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールアドレス、マスターパスワード、サーバーを確認してください。Bitwarden では、ウェブ保管庫と同じ地域（bitwarden.com または bitwarden.eu）を選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查电子邮件、主密码和服务器。如果使用 Bitwarden，请选择与网页保险库相同的区域（bitwarden.com 或 bitwarden.eu）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請確認電子郵件、主密碼和伺服器。若使用 Bitwarden，請選擇與網頁密碼庫相同的區域（bitwarden.com 或 bitwarden.eu）。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查電郵、主密碼同伺服器。如果用 Bitwarden，請揀返同網頁密碼庫一樣嘅地區（bitwarden.com 或 bitwarden.eu）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이메일, 마스터 비밀번호와 서버를 확인하세요. Bitwarden을 사용한다면 웹 보관함과 같은 지역(bitwarden.com 또는 bitwarden.eu)을 선택하세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez votre adresse e-mail, votre mot de passe principal et le serveur. Pour Bitwarden, choisissez la même région que celle du coffre web (bitwarden.com ou bitwarden.eu)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba el correo, la contraseña maestra y el servidor. Para Bitwarden, elige la misma región que en la bóveda web (bitwarden.com o bitwarden.eu)."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตรวจสอบอีเมล รหัสผ่านหลัก และเซิร์ฟเวอร์ หากใช้ Bitwarden ให้เลือกภูมิภาคเดียวกับคลังบนเว็บ (bitwarden.com หรือ bitwarden.eu)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe deine E-Mail-Adresse, dein Master-Passwort und den Server. Wähle bei Bitwarden dieselbe Region wie für deinen Web-Tresor (bitwarden.com oder bitwarden.eu)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdź adres e-mail, hasło główne i serwer. W przypadku Bitwarden wybierz ten sam region co w sejfie internetowym (bitwarden.com lub bitwarden.eu)."
+          }
+        }
+      }
+    },
     "Checked %@": {
       "localizations": {
         "ja": {

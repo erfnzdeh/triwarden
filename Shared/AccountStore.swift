@@ -14,6 +14,8 @@ struct SavedAccount: Codable, Equatable, Identifiable {
     var serverKind: String
     var serverURL: String
     var kdf: KDFConfig
+    /// Older accounts use the normalized email when no password salt is stored.
+    var passwordSalt: String?
     var protectedUserKey: String
     var addedAt = Date()
     /// Self-hosted "Custom environment" overrides; nil when every service derives from `serverURL`.
@@ -167,7 +169,7 @@ enum AccountStore {
     /// Offline unlock: re-derive the master key; the MAC on the protected user key proves the password.
     static func unlock(_ id: String, password: String) -> SymmetricKeyPair? {
         guard let saved = load(id),
-              let mk = try? KDF.masterKey(password: password, email: saved.email, config: saved.kdf),
+              let mk = try? KDF.masterKey(password: password, email: saved.email, config: saved.kdf, salt: saved.passwordSalt),
               let stretched = try? SymmetricKeyPair.stretched(masterKey: mk),
               let raw = try? EncString(saved.protectedUserKey).decrypt(with: stretched) else { return nil }
         return try? SymmetricKeyPair(combined: raw)

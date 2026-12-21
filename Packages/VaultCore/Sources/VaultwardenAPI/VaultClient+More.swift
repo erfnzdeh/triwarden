@@ -238,13 +238,14 @@ extension VaultClient {
 public struct MasterPasswordChange: Sendable {
     public let email: String
     public let kdf: KDFConfig
+    private let salt: String
     public let newHash: String
     public let protectedUserKey: String
 
-    public init(email: String, newPassword: String, kdf: KDFConfig, userKey: SymmetricKeyPair) throws {
-        let salt = KDF.normalizedEmail(email)
-        let master = try KDF.masterKey(password: newPassword, email: salt, config: kdf)
-        self.email = salt
+    public init(email: String, newPassword: String, kdf: KDFConfig, userKey: SymmetricKeyPair, salt: String? = nil) throws {
+        self.email = KDF.normalizedEmail(email)
+        self.salt = salt ?? self.email
+        let master = try KDF.masterKey(password: newPassword, email: email, config: kdf, salt: self.salt)
         self.kdf = kdf
         newHash = try KDF.masterPasswordHash(masterKey: master, password: newPassword)
         protectedUserKey = try EncString.encrypt(userKey.combined,
@@ -262,8 +263,8 @@ public struct MasterPasswordChange: Sendable {
     func body(currentHash: String) -> [String: Any] {
         [
             "masterPasswordHash": currentHash,
-            "authenticationData": ["salt": email, "kdf": kdfJSON, "masterPasswordAuthenticationHash": newHash] as [String: Any],
-            "unlockData": ["salt": email, "kdf": kdfJSON, "masterKeyWrappedUserKey": protectedUserKey] as [String: Any],
+            "authenticationData": ["salt": salt, "kdf": kdfJSON, "masterPasswordAuthenticationHash": newHash] as [String: Any],
+            "unlockData": ["salt": salt, "kdf": kdfJSON, "masterKeyWrappedUserKey": protectedUserKey] as [String: Any],
             "newMasterPasswordHash": newHash,
             "key": protectedUserKey,
         ]

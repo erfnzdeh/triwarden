@@ -69,11 +69,12 @@ public enum CipherEditor {
             }
         }
     }
-    public enum CompatibilityError: Error, Equatable, Sendable { case unsupportedType(Int) }
+    public enum CompatibilityError: Error, Equatable, Sendable { case unsupportedType(Int), unavailableFields }
 
     /// Unknown cipher types are read-only until their schema is understood, including metadata-only writes.
-    public static func requireSupportedType(_ type: Int) throws {
+    public static func requireSupportedType(_ type: Int, hasFieldData: Bool = true) throws {
         guard Kind(rawValue: type) != nil else { throw CompatibilityError.unsupportedType(type) }
+        guard hasFieldData else { throw CompatibilityError.unavailableFields }
     }
 
     /// The JSON object holding each kind's properties.
@@ -94,7 +95,7 @@ public enum CipherEditor {
         guard var dict = normalize(try JSONSerialization.jsonObject(with: raw)) as? [String: Any] else {
             throw APIError.http(status: -1, message: "Malformed cipher")
         }
-        try requireSupportedType(dict["type"] as? Int ?? 0)
+        try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: (dict["name"] as? String)?.isEmpty == false)
         // Bitwarden's server also returns the item's fields as one `data` blob. Sent back, it wins over the fields we
         // changed: the server answers 200 and keeps the old password and passkey (issue #294). We edit the fields
         // themselves, so the stale copy never goes back.
@@ -113,7 +114,7 @@ public enum CipherEditor {
         guard let dict = normalize(try JSONSerialization.jsonObject(with: raw)) as? [String: Any] else {
             throw APIError.http(status: -1, message: "Malformed cipher")
         }
-        try requireSupportedType(dict["type"] as? Int ?? 0)
+        try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: (dict["name"] as? String)?.isEmpty == false)
         // Attachments keep their files: each one's own key is unwrapped and wrapped again with the organization key
         // (`attachments2`). Very old attachments have no key of their own (the file is encrypted with the item's key);
         // those would need re-uploading, so the move is refused.
@@ -151,7 +152,8 @@ public enum CipherEditor {
         for c in ciphers {
             let type = (c["type"] ?? c["Type"]) as? Int
             // Unknown schemas are opaque: even changing the casing of a nested key can corrupt them.
-            let raw = type.flatMap(Kind.init(rawValue:)) == nil ? c : (normalize(c) as? [String: Any] ?? c)
+            let named = ((c["name"] ?? c["Name"]) as? String)?.isEmpty == false
+            let raw = !named || type.flatMap(Kind.init(rawValue:)) == nil ? c : (normalize(c) as? [String: Any] ?? c)
             if let id = (c["id"] ?? c["Id"]) as? String,
                let d = try? JSONSerialization.data(withJSONObject: raw) { out[id] = d }
         }

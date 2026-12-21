@@ -7,6 +7,31 @@ public struct PreloginResponse: Decodable, Sendable {
     public let kdfMemory: Int?
     public let kdfParallelism: Int?
 
+    public let salt: String?
+
+    public init(from decoder: any Decoder) throws {
+        struct Settings: Decodable {
+            let kdfType: Int
+            let iterations: Int
+            let memory: Int?
+            let parallelism: Int?
+        }
+        enum Keys: CodingKey { case kdfSettings, kdf, kdfIterations, kdfMemory, kdfParallelism, salt }
+        let c = try decoder.container(keyedBy: Keys.self)
+        salt = try c.decodeIfPresent(String.self, forKey: .salt)
+        if let settings = try c.decodeIfPresent(Settings.self, forKey: .kdfSettings) {
+            kdf = settings.kdfType
+            kdfIterations = settings.iterations
+            kdfMemory = settings.memory
+            kdfParallelism = settings.parallelism
+        } else {
+            kdf = try c.decode(Int.self, forKey: .kdf)
+            kdfIterations = try c.decode(Int.self, forKey: .kdfIterations)
+            kdfMemory = try c.decodeIfPresent(Int.self, forKey: .kdfMemory)
+            kdfParallelism = try c.decodeIfPresent(Int.self, forKey: .kdfParallelism)
+        }
+    }
+
     public func config() throws(APIError) -> KDFConfig {
         switch kdf {
         case 0: return .pbkdf2(iterations: kdfIterations)
@@ -134,6 +159,9 @@ public struct SyncResponse: Decodable, Sendable {
         public let folderId: String?
         public let collectionIds: [String]?
         public let name: String
+        /// A null or absent field-level name can signal a sealed blob or a restricted item.
+        /// Keep it in the raw sync without interpreting any fields as credentials.
+        public var hasFieldData: Bool { !name.isEmpty }
         public let notes: String?
         public let login: Login?
         public let card: Card?
@@ -163,7 +191,7 @@ public struct SyncResponse: Decodable, Sendable {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.decode(String.self, forKey: .id)
             type = try c.decode(Int.self, forKey: .type)
-            name = try c.decode(String.self, forKey: .name)
+            name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
             organizationId = try c.decodeIfPresent(String.self, forKey: .organizationId)
             key = try c.decodeIfPresent(String.self, forKey: .key)
             folderId = try c.decodeIfPresent(String.self, forKey: .folderId)
@@ -176,13 +204,13 @@ public struct SyncResponse: Decodable, Sendable {
             reprompt = try c.decodeIfPresent(Int.self, forKey: .reprompt)
             // Unknown payloads are opaque even if they reuse one of today's property names with a new shape.
             // Keep them in the raw sync data without making the rest of the vault fail to decode.
-            let supported = CipherEditor.Kind(rawValue: type) != nil
+            let supported = !name.isEmpty && CipherEditor.Kind(rawValue: type) != nil
             notes = supported ? try c.decodeIfPresent(String.self, forKey: .notes) : nil
             login = supported ? try c.decodeIfPresent(Login.self, forKey: .login) : nil
             card = supported ? try c.decodeIfPresent(Card.self, forKey: .card) : nil
             identity = supported ? try c.decodeIfPresent(Identity.self, forKey: .identity) : nil
             sshKey = supported ? try c.decodeIfPresent(SSHKey.self, forKey: .sshKey) : nil
-            document = switch CipherEditor.Kind(rawValue: type) {
+            document = switch supported ? CipherEditor.Kind(rawValue: type) : nil {
             case .bankAccount: try c.decodeIfPresent(DocumentProperties.self, forKey: .bankAccount)
             case .driversLicense: try c.decodeIfPresent(DocumentProperties.self, forKey: .driversLicense)
             case .passport: try c.decodeIfPresent(DocumentProperties.self, forKey: .passport)

@@ -1449,8 +1449,13 @@ final class AppModel {
             let result = try await client.loginDetailed(email: email, password: password,
                                                         twoFactor: isDeviceCode ? nil : code.map { ("0", $0) },
                                                         newDeviceOTP: isDeviceCode ? code : nil)
-            try await finishLogin(environment: environment, client: client, kdf: result.kdf, protectedUserKey: result.protectedUserKey,
-                                  userKey: result.userKey, refreshToken: result.refreshToken)
+            try await finishLogin(environment: environment, client: client, kdf: result.kdf, salt: result.salt,
+                                  protectedUserKey: result.protectedUserKey, userKey: result.userKey, refreshToken: result.refreshToken)
+        } catch APIError.http(_, let message?) where message.trimmingCharacters(in: .whitespacesAndNewlines)
+            .caseInsensitiveCompare("invalid_username_or_password") == .orderedSame {
+            errorMessage = environment.isOfficialCloud
+                ? String(localized: "Check your email, master password, and server. For Bitwarden, choose the same region as your web vault (bitwarden.com or bitwarden.eu).")
+                : String(localized: "Wrong email or master password.")
         } catch {
             handle(error)
         }
@@ -1499,7 +1504,7 @@ final class AppModel {
                         self.deviceLogin = nil
                         self.isBusy = true
                         defer { self.isBusy = false }
-                        try await self.finishLogin(environment: environment, client: client, kdf: login.kdf,
+                        try await self.finishLogin(environment: environment, client: client, kdf: login.kdf, salt: login.salt,
                                                    protectedUserKey: login.protectedUserKey, userKey: userKey,
                                                    refreshToken: login.refreshToken)
                         return
@@ -1540,7 +1545,8 @@ final class AppModel {
     }
 
     /// Saves the account, opens its session and syncs — shared by password and SSO login.
-    private func finishLogin(environment: ServerEnvironment, client: VaultClient, kdf: KDFConfig, protectedUserKey: String,
+    private func finishLogin(environment: ServerEnvironment, client: VaultClient, kdf: KDFConfig, salt: String?,
+                             protectedUserKey: String,
                              userKey: SymmetricKeyPair, refreshToken: String?) async throws {
         UserDefaults.standard.set(serverKind.rawValue, forKey: "serverKind")
         UserDefaults.standard.set(serverURL, forKey: "serverURL")
@@ -1548,7 +1554,7 @@ final class AppModel {
         let custom: CustomURLs? = if case .custom(let urls) = environment { urls } else { nil }
         let id = SavedAccount.makeID(serverKind: serverKind.rawValue, serverURL: serverURL, email: email, customURLs: custom)
         let account = SavedAccount(id: id, email: email, serverKind: serverKind.rawValue, serverURL: serverURL,
-                                   kdf: kdf, protectedUserKey: protectedUserKey, customURLs: custom)
+                                   kdf: kdf, passwordSalt: salt, protectedUserKey: protectedUserKey, customURLs: custom)
         // Verify the first V2 sync before saving any credentials or sharing the session with AutoFill.
         let session = makeAccountSession(account, key: userKey, client: client)
         do {
@@ -1624,7 +1630,7 @@ final class AppModel {
         defer { isBusy = false }
         do {
             let key = try await Task.detached { try pending.client.unlockSSO(pending.session, password: password) }.value
-            try await finishLogin(environment: pending.environment, client: pending.client, kdf: pending.session.kdf,
+            try await finishLogin(environment: pending.environment, client: pending.client, kdf: pending.session.kdf, salt: pending.session.salt,
                                   protectedUserKey: pending.session.protectedUserKey, userKey: key,
                                   refreshToken: pending.session.refreshToken)
             pendingSSO = nil
