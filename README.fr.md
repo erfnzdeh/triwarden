@@ -74,7 +74,7 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 **Un accès rapide**
 
-- Depuis n’importe quelle app, utilisez la palette de commandes pour trouver un élément, le copier ou saisir automatiquement le nom d’utilisateur et le mot de passe.
+- Depuis n’importe quelle app, utilisez la palette de commandes pour trouver un élément ou un réglage, le copier ou saisir automatiquement le nom d’utilisateur et le mot de passe.
 - Configurez des raccourcis globaux et utilisez la barre des menus pour retrouver les identifiants associés, codes à usage unique et générateur.
 - L’extension de navigateur remplit et enregistre les identifiants après approbation dans l’app : Safari, Chrome, Edge, Brave, Arc et Firefox, ainsi que Vivaldi, Opera, Helium, Zen, LibreWolf et la plupart des autres navigateurs basés sur Chromium ou Firefox (à connecter dans les réglages). Sur les formulaires d’inscription, elle propose un mot de passe robuste et votre e-mail ou une adresse privée `vous+tag@`, puis demande « Enregistrer cet identifiant ? » directement dans la page. Les clés d’accès utilisent le remplissage automatique de macOS ; l’extension de navigateur ne gère pas encore leur connexion.
 
@@ -82,9 +82,9 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 - Le remplissage automatique du système prend en charge les mots de passe, clés d’accès et codes à usage unique. Déverrouillez avec Touch ID ou un code PIN.
 - Les secrets copiés sont automatiquement effacés du presse-papiers. L’agent SSH peut signer des commits Git avec les clés SSH du coffre.
-- Triwarden peut être masqué des captures, enregistrements et partages d’écran. Les serveurs auto-hébergés peuvent utiliser une autorité de certification privée et des en-têtes supplémentaires tels que Cloudflare Access.
+- Triwarden peut être masqué des captures, enregistrements et partages d’écran, et propose dans « Réglages › Général » des modes intégrés « Réduire les animations » et « Réduire la transparence ». Les serveurs auto-hébergés peuvent utiliser une autorité de certification privée et des en-têtes supplémentaires tels que Cloudflare Access.
 - Watchtower détecte les mots de passe faibles, réutilisés, compromis ou non sécurisés, ainsi que les sites où la double authentification n’est pas activée. Les mots de passe réutilisés font l’objet d’un nettoyage guidé : choisissez l’identifiant à conserver, puis modifiez ou supprimez les autres.
-- Double authentification, gestion des appareils, accès d’urgence, Send, générateurs de mots de passe et de noms d’utilisateur, et nombreux formats d’importation et d’exportation, dont une base KeePass (.kdbx) protégée par mot de passe, qui s’ouvre dans KeePassXC, KeePassium et Strongbox.
+- Double authentification, gestion des appareils, accès d’urgence, Send (texte, fichiers et éléments du coffre), générateurs de mots de passe et de noms d’utilisateur, et nombreux formats d’importation et d’exportation, dont une base KeePass (.kdbx) protégée par mot de passe, qui s’ouvre dans KeePassXC, KeePassium et Strongbox.
 
 Consultez le [README anglais](README.md) et la [feuille de route](docs/ROADMAP.md) pour la liste exhaustive et les limitations.
 

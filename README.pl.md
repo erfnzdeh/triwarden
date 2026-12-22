@@ -71,7 +71,7 @@ Przyciskiem powyżej pobierzesz najnowszy podpisany i poświadczony notarialnie 
 
 **Szybki dostęp**
 
-- Paleta poleceń działa z każdej aplikacji: znajdziesz w niej elementy, skopiujesz ich dane albo automatycznie wpiszesz nazwę użytkownika i hasło.
+- Paleta poleceń działa z każdej aplikacji: znajdziesz w niej elementy lub ustawienia, skopiujesz ich dane albo automatycznie wpiszesz nazwę użytkownika i hasło.
 - Ustaw globalne skróty klawiszowe i sięgaj z paska menu po pasujące loginy, kody jednorazowe i generator.
 - Rozszerzenie przeglądarki wypełnia loginy i po twojej zgodzie zapisuje je w aplikacji. Obsługuje Safari, Chrome, Edge, Brave, Arc i Firefox, a także Vivaldi, Opera, Helium, Zen, LibreWolf i większość innych przeglądarek opartych na Chromium lub Firefoksie (połączysz je w Ustawieniach). Przy formularzach rejestracji proponuje silne hasło oraz twój adres e-mail lub adres prywatny, np. `ty+tag@`. Potem pyta bezpośrednio na stronie, czy zapisać login. Logowanie kluczami dostępu odbywa się przez systemowe Autouzupełnianie macOS. Rozszerzenie przeglądarki jeszcze go nie obsługuje.
 
@@ -79,9 +79,9 @@ Przyciskiem powyżej pobierzesz najnowszy podpisany i poświadczony notarialnie 
 
 - Systemowe Autouzupełnianie obsługuje hasła, klucze dostępu i kody jednorazowe. Sejf odblokujesz przez Touch ID lub kod PIN.
 - Skopiowane poufne dane są automatycznie usuwane ze schowka. Agent SSH może podpisywać commity Git kluczami SSH z twojego sejfu.
-- Triwarden można ukryć na zrzutach ekranu, nagraniach i podczas udostępniania ekranu. Serwery hostowane samodzielnie mogą używać prywatnych urzędów certyfikacji i dodatkowych nagłówków HTTP, np. Cloudflare Access.
+- Triwarden można ukryć na zrzutach ekranu, nagraniach i podczas udostępniania ekranu; w **Ustawienia › Ogólne** dostępne są też wbudowane tryby „Ogranicz ruch” i „Ogranicz przezroczystość”. Serwery hostowane samodzielnie mogą używać prywatnych urzędów certyfikacji i dodatkowych nagłówków HTTP, np. Cloudflare Access.
 - Watchtower wykrywa słabe, powtórzone i ujawnione hasła, loginy przez nieszyfrowane HTTP oraz strony, na których nie masz jeszcze logowania dwuetapowego. Porządkowanie powtórzonych haseł prowadzi cię krok po kroku: wybierasz login, który zostaje, a pozostałe zmieniasz lub usuwasz.
-- Logowanie dwuetapowe, zarządzanie urządzeniami, dostęp awaryjny, Send, generatory haseł i nazw użytkowników oraz wiele formatów importu i eksportu, w tym chroniona hasłem baza KeePass (.kdbx), którą otworzysz w KeePassXC, KeePassium i Strongbox.
+- Logowanie dwuetapowe, zarządzanie urządzeniami, dostęp awaryjny, Send (tekst, pliki i elementy sejfu), generatory haseł i nazw użytkowników oraz wiele formatów importu i eksportu, w tym chroniona hasłem baza KeePass (.kdbx), którą otworzysz w KeePassXC, KeePassium i Strongbox.
 
 Pełną listę funkcji i znane ograniczenia znajdziesz w [angielskim README](README.md) i w [planie rozwoju](docs/ROADMAP.md).
 

@@ -74,7 +74,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 **快速取用**
 
-- 在任何 App 中使用指令面板尋找項目、複製資料或自動輸入使用者名稱與密碼。
+- 在任何 App 中使用指令面板尋找項目、跳轉設定、複製資料或自動輸入使用者名稱與密碼。
 - 自訂全域快速鍵，從選單列面板查看相關登入資料、一次性密碼及密碼產生器。
 - 瀏覽器擴充功能可在 App 內核准後填寫及儲存登入資料，支援 Safari、Chrome、Edge、Brave、Arc 與 Firefox，以及 Vivaldi、Opera、Helium、Zen、LibreWolf 等大多數以 Chromium 或 Firefox 為基礎的瀏覽器（在設定中連接）。在註冊表單上，它會建議高強度密碼與你的電子郵件或私人地址（`you+tag@`），並在頁面內詢問「要儲存此登入資料嗎？」。通行密鑰登入使用 macOS 系統自動填寫；瀏覽器擴充功能目前尚未處理通行密鑰登入。
 
@@ -82,9 +82,9 @@ brew install --cask sinhong2011/tap/triwarden
 
 - 系統自動填寫支援密碼、通行密鑰與一次性密碼；可使用 Touch ID 或 PIN 解鎖。
 - 已複製的機密資料會自動從剪貼簿清除；SSH agent 可使用密碼庫中的 SSH 金鑰簽署 Git 提交。
-- 可在螢幕分享、錄影與截圖時隱藏 Triwarden；自架伺服器可使用私人 CA 與 Cloudflare Access 等額外請求標頭。
+- 可在螢幕分享、錄影與截圖時隱藏 Triwarden，並可在「設定 › 一般」開啟 App 內減少動態效果與減少透明度模式；自架伺服器可使用私人 CA 與 Cloudflare Access 等額外請求標頭。
 - Watchtower 會找出弱密碼、重複使用、外洩及不安全的密碼，並提示尚未啟用雙重驗證的網站。重複使用的密碼可依引導整理：選出要保留的登入資料，再變更或刪除其餘項目。
-- 支援雙重驗證、裝置管理、緊急存取、Send、密碼與使用者名稱產生器，以及多種匯入／匯出格式；也可匯出為受密碼保護的 KeePass（.kdbx）資料庫，以 KeePassXC、KeePassium 與 Strongbox 開啟。
+- 支援雙重驗證、裝置管理、緊急存取、Send（文字、檔案與密碼庫項目）、密碼與使用者名稱產生器，以及多種匯入／匯出格式；也可匯出為受密碼保護的 KeePass（.kdbx）資料庫，以 KeePassXC、KeePassium 與 Strongbox 開啟。
 
 完整功能與限制請參閱[英文 README](README.md)及[產品路線圖](docs/ROADMAP.md)。
 

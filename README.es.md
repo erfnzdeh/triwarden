@@ -74,7 +74,7 @@ El botón superior descarga directamente el DMG más reciente, firmado y notariz
 
 **Acceso rápido**
 
-- Usa la paleta de comandos desde cualquier aplicación para buscar un elemento, copiarlo o escribir automáticamente el nombre de usuario y la contraseña.
+- Usa la paleta de comandos desde cualquier aplicación para buscar un elemento o ajuste, copiarlo o escribir automáticamente el nombre de usuario y la contraseña.
 - Configura atajos globales y usa la barra de menús para acceder a inicios de sesión relacionados, códigos de un solo uso y el generador.
 - La extensión del navegador rellena y guarda inicios de sesión después de aprobarlos en la aplicación: Safari, Chrome, Edge, Brave, Arc y Firefox, además de Vivaldi, Opera, Helium, Zen, LibreWolf y la mayoría de los navegadores basados en Chromium o Firefox (se conectan desde Ajustes). En los formularios de registro sugiere una contraseña segura y tu correo o una dirección privada `tu+etiqueta@`, y luego pregunta «¿Guardar este inicio de sesión?» en la propia página. Las llaves de acceso usan el autorrelleno del sistema de macOS; la extensión del navegador aún no gestiona el inicio con llaves de acceso.
 
@@ -82,9 +82,9 @@ El botón superior descarga directamente el DMG más reciente, firmado y notariz
 
 - El autorrelleno del sistema admite contraseñas, llaves de acceso y códigos de un solo uso. Desbloquea con Touch ID o PIN.
 - Los secretos copiados se borran automáticamente del portapapeles. El agente SSH puede firmar commits de Git con las claves SSH de la bóveda.
-- Triwarden puede ocultarse de capturas, grabaciones y pantalla compartida. Los servidores autohospedados pueden usar una CA privada y encabezados adicionales como los de Cloudflare Access.
+- Triwarden puede ocultarse de capturas, grabaciones y pantalla compartida, e incluye modos integrados de «Reducir movimiento» y «Reducir transparencia» en «Ajustes › General». Los servidores autohospedados pueden usar una CA privada y encabezados adicionales como los de Cloudflare Access.
 - Watchtower detecta contraseñas débiles, reutilizadas, filtradas o inseguras, y sitios donde aún no has activado la verificación en dos pasos. Las contraseñas reutilizadas se resuelven con una limpieza guiada: eliges el inicio de sesión que conservas y cambias o eliminas los demás.
-- Verificación en dos pasos, gestión de dispositivos, acceso de emergencia, Send, generadores de contraseñas y nombres de usuario, y numerosos formatos de importación y exportación, incluida una base de datos KeePass (.kdbx) protegida con contraseña que se abre en KeePassXC, KeePassium y Strongbox.
+- Verificación en dos pasos, gestión de dispositivos, acceso de emergencia, Send (texto, archivos y elementos de la bóveda), generadores de contraseñas y nombres de usuario, y numerosos formatos de importación y exportación, incluida una base de datos KeePass (.kdbx) protegida con contraseña que se abre en KeePassXC, KeePassium y Strongbox.
 
 Consulta el [README en inglés](README.md) y la [hoja de ruta](docs/ROADMAP.md) para ver todas las funciones y limitaciones.
 

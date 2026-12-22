@@ -83,7 +83,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
 - Shared vaults (Bitwarden organizations) and their shared folders (collections): a Vaults section (My vault and
   each shared vault; ⌘-click to see several together), shared folders nested like your own, move items into a shared vault, change shared folders, event logs for admins; live
   sync over WebSocket.
-- Pick many items (⌘-click, ⇧-click, ⌘A) to move, archive, trash or restore them at once.
+- Pick many items (⌘-click, ⇧-click, ⌘A) to move (or drag into a folder), archive, trash or restore them at once.
 - Item history: when it was created and last edited, when its password changed, and its earlier passwords.
 - Works offline from the encrypted cache; edits go straight to the server.
 - Future item types remain visible and read-only, with their encrypted data preserved. Writes and exports
@@ -94,7 +94,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
   one-time code, passkey and Watchtower issue. Pick them from the filter menu or type them — `type:card`, `has:otp`,
   `#Work` — with suggestions as you type; ⌫ takes the last one off. See [Search](docs/search.md).
 - Every shortcut on one page: Help › Keyboard Shortcuts (⌃⇧/).
-- A command palette from anywhere (⇧⌘Space in any app, Triwarden included, or a shortcut you choose) to find any item or run any
+- A command palette from anywhere (⇧⌘Space in any app, Triwarden included, or a shortcut you choose) to find any item, jump to a setting, or run any
   command. Called over a browser or an app, it puts that page's (or app's) logins first, and ↵ types the username
   and password in, like KeePass auto-type (⌃↵ username, ⌥↵ password, ⇧ also submits). The menu bar panel shows the
   page's logins too.
@@ -116,7 +116,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
   (connect them in Settings). On sign-up forms it suggests a strong password and your email or a private
   `you+tag@` address, then asks "Save this login?" in the page.
   Passkey sign-in uses macOS System AutoFill; it is not yet handled by the browser extension.
-- App Intents and Shortcuts; a `tw` command-line tool; and an option to hide Triwarden from screenshots, recordings and screen sharing.
+- App Intents and Shortcuts; a `tw` command-line tool; in-app Reduce motion and Reduce transparency modes in Settings › General; and an option to hide Triwarden from screenshots, recordings and screen sharing.
 
 **Security tools**
 - Watchtower: weak, reused, breached and unsecured (http://) passwords, and sites that offer two-step login you
@@ -127,7 +127,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
   password or KDF, devices, sign out everywhere, and approve sign-ins from your other devices.
 - Emergency access: trusted contacts who can view or take over your vault after a wait you choose.
 - A generator for passwords, passphrases (EFF wordlist) and usernames, with history.
-- Send: share text or files with an encrypted link; edit it later and keep the same link.
+- Send: share text, files or vault items with an encrypted link; edit it later and keep the same link.
 - Self-hosted-server support for private certificate authorities and extra request headers such as Cloudflare Access tokens.
 - Import from Bitwarden, 1Password, LastPass, KeePass, Proton Pass, Dashlane, Apple Passwords, Chrome and Firefox;
   export in Bitwarden's formats, including password-protected JSON, or as a password-protected KeePass (.kdbx)

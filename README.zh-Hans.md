@@ -74,7 +74,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 **快速访问**
 
-- 在任何 App 中使用命令面板查找项目、复制信息或自动输入用户名和密码。
+- 在任何 App 中使用命令面板查找项目、跳转设置、复制信息或自动输入用户名和密码。
 - 自定义全局快捷键，从菜单栏面板查看相关登录信息、一次性密码和密码生成器。
 - 浏览器扩展可在 App 内批准后填充和保存登录信息，支持 Safari、Chrome、Edge、Brave、Arc 和 Firefox，以及 Vivaldi、Opera、Helium、Zen、LibreWolf 等大多数基于 Chromium 或 Firefox 的浏览器（在设置中连接）。在注册表单上，它会建议强密码和你的邮箱或私密地址（`you+tag@`），并在页面内询问“保存此登录信息？”。通行密钥登录使用 macOS 系统自动填充；浏览器扩展目前尚未处理通行密钥登录。
 
@@ -82,9 +82,9 @@ brew install --cask sinhong2011/tap/triwarden
 
 - 系统自动填充支持密码、通行密钥和一次性密码；可使用 Touch ID 或 PIN 解锁。
 - 已复制的机密信息会自动从剪贴板清除；SSH agent 可使用密码库中的 SSH 密钥签署 Git 提交。
-- 可在屏幕共享、录制和截图时隐藏 Triwarden；自托管服务器可使用私有 CA 和 Cloudflare Access 等额外请求标头。
+- 可在屏幕共享、录制和截图时隐藏 Triwarden，并可在“设置 › 通用”开启应用内减弱动态效果与降低透明度模式；自托管服务器可使用私有 CA 和 Cloudflare Access 等额外请求标头。
 - Watchtower 会找出弱密码、重复使用、泄露和不安全的密码，并提示尚未启用双重验证的网站。重复使用的密码可按引导清理：选出要保留的登录信息，再更改或删除其余项目。
-- 支持双重验证、设备管理、紧急访问、Send、密码与用户名生成器，以及多种导入／导出格式；还可导出为受密码保护的 KeePass（.kdbx）数据库，在 KeePassXC、KeePassium 和 Strongbox 中打开。
+- 支持双重验证、设备管理、紧急访问、Send（文本、文件与密码库项目）、密码与用户名生成器，以及多种导入／导出格式；还可导出为受密码保护的 KeePass（.kdbx）数据库，在 KeePassXC、KeePassium 和 Strongbox 中打开。
 
 完整功能与限制请参阅[英文 README](README.md)和[产品路线图](docs/ROADMAP.md)。
 
