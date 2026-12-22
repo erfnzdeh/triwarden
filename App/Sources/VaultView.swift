@@ -1086,23 +1086,11 @@ struct AccountSwitcher: View {
     private static let stackSize: CGFloat = 22
     private static let rowAvatarSize: CGFloat = 30
 
-    /// Shared leading column: wide enough for the "All accounts" stack *and* a single 30pt row avatar,
-    /// so every row's text lines up. Stack width comes from `AccountAvatarStack` (still caps at 3 circles
-    /// when there are many accounts — 2 avatars + "+N").
-    private var leadingWidth: CGFloat {
-        max(
-            Self.rowAvatarSize,
-            AccountAvatarStack.width(forAccountCount: model.accounts.count, size: Self.stackSize)
-        )
-    }
-
     var body: some View {
-        let leading = leadingWidth
         VStack(alignment: .leading, spacing: 2) {
             if model.accounts.count > 1 {
                 row(selected: model.focusedAccountID == nil, action: { focus(nil) }) {
                     AccountAvatarStack(accounts: model.accounts, size: Self.stackSize)
-                        .frame(width: leading, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("All accounts").font(.system(size: 13, weight: .semibold))
                         Text("\(model.sessions.count) of \(model.accounts.count) unlocked")
@@ -1115,7 +1103,6 @@ struct AccountSwitcher: View {
                 let open = model.isUnlocked(account.id)
                 row(selected: model.focusedAccountID == account.id || model.accounts.count == 1, action: { focus(account.id) }) {
                     AccountAvatar(account: account, size: Self.rowAvatarSize, showsLock: true)
-                        .frame(width: leading, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: account.email).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                         HStack(spacing: 4) {
