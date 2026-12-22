@@ -514,6 +514,18 @@ final class GlassWindow {
 private final class KeyGlassWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    override func cancelOperation(_ sender: Any?) {
+        close()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+            close()
+            return
+        }
+        super.keyDown(with: event)
+    }
 }
 
 /// When this window becomes key, move the keyboard into the search field. Focus set at appear is too early: the window is not key yet.
