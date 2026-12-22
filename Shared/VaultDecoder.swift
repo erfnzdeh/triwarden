@@ -282,9 +282,36 @@ enum VaultDecoder {
             guard let accessId = send.accessId, let material = send.key.flatMap({ try? EncString($0).decrypt(with: userKey) }),
                   let key = try? SendCrypto.key(from: material) else { return nil }
             func dec(_ s: String?) -> String? { s.flatMap { try? EncString($0).decryptString(with: key) } }
-            var item = SendItem(id: send.id, accountId: accountId, accessId: accessId, kind: send.type == 1 ? .file : .text,
+            let kind: SendItem.Kind = send.type == 1 ? .file : send.type == 2 ? .item : .text
+            var itemFields: [ItemField] = []
+            if kind == .item, let sealed = send.data?.data, CipherBlob.isSealedBlob(sealed),
+               let blob = try? CipherBlob.unseal(sealed, key: key) {
+                if !blob.name.isEmpty { itemFields.append(ItemField(label: String(localized: "Name"), value: blob.name)) }
+                if let login = blob.login {
+                    if let u = login.username { itemFields.append(ItemField(label: String(localized: "Username"), value: u)) }
+                    if let p = login.password { itemFields.append(ItemField(label: String(localized: "Password"), value: p, secret: true, monospaced: true)) }
+                    if let t = login.totp { itemFields.append(ItemField(label: String(localized: "Authenticator key"), value: t, secret: true, monospaced: true)) }
+                    for (idx, uri) in login.uris.enumerated() {
+                        itemFields.append(ItemField(label: String(localized: "Website"), value: uri, id: "uri-\(idx)"))
+                    }
+                } else {
+                    for (k, v) in blob.stringProperties.sorted(by: { $0.key < $1.key }) {
+                        let isSecret = ["number", "code", "pin", "privateKey", "ssn", "passportNumber", "licenseNumber"].contains(k)
+                        itemFields.append(ItemField(label: k, value: v, secret: isSecret, monospaced: isSecret, id: "prop-\(k)"))
+                    }
+                }
+                if let n = blob.notes { itemFields.append(ItemField(label: String(localized: "Notes"), value: n)) }
+                for (idx, f) in blob.fields.enumerated() where f.type != CustomField.Kind.linked.rawValue {
+                    if let val = f.value, !val.isEmpty {
+                        itemFields.append(ItemField(label: f.name ?? String(localized: "Field"), value: val,
+                                                    secret: f.type == CustomField.Kind.hidden.rawValue, id: "custom-\(idx)"))
+                    }
+                }
+            }
+            var item = SendItem(id: send.id, accountId: accountId, accessId: accessId, kind: kind,
                             name: dec(send.name) ?? "—", notes: dec(send.notes), text: dec(send.text?.text),
                             hideText: send.text?.hidden ?? false, fileName: dec(send.file?.fileName), sizeName: send.file?.sizeName,
+                            itemFields: itemFields,
                             keyMaterial: material, accessCount: send.accessCount ?? 0, maxAccessCount: send.maxAccessCount,
                             hasPassword: send.password != nil,
                             authType: SendAuthType.stored(reported: send.authType, hasPassword: send.password != nil),

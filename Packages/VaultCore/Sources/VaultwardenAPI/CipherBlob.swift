@@ -63,6 +63,90 @@ public struct CipherBlob: Sendable, Equatable {
         self.content = contentMap
     }
 
+    /// Creates a brand-new `CipherBlobV1` for `kind` populated with `edit`.
+    public init(kind: CipherEditor.Kind, edit: CipherEdit, now: Date = .now) {
+        let typeData: [(CBORValue, CBORValue)]
+        switch kind {
+        case .login:
+            typeData = [
+                (.text("type"), .text("login")),
+                (.text("username"), .null),
+                (.text("password"), .null),
+                (.text("passwordRevisionDate"), .null),
+                (.text("totp"), .null),
+                (.text("autofillOnPageLoad"), .null),
+                (.text("httpAuthenticationEnabled"), .bool(false)),
+            ]
+        case .secureNote:
+            typeData = [
+                (.text("type"), .text("secureNote")),
+                (.text("secureNoteType"), .int(0)),
+            ]
+        case .card:
+            typeData = [
+                (.text("type"), .text("card")),
+                (.text("cardholderName"), .null),
+                (.text("expMonth"), .null),
+                (.text("expYear"), .null),
+                (.text("code"), .null),
+                (.text("brand"), .null),
+                (.text("number"), .null),
+            ]
+        case .identity:
+            typeData = [
+                (.text("type"), .text("identity")),
+                (.text("title"), .null), (.text("firstName"), .null), (.text("middleName"), .null),
+                (.text("lastName"), .null), (.text("address1"), .null), (.text("address2"), .null),
+                (.text("address3"), .null), (.text("city"), .null), (.text("state"), .null),
+                (.text("postalCode"), .null), (.text("country"), .null), (.text("company"), .null),
+                (.text("email"), .null), (.text("phone"), .null), (.text("ssn"), .null),
+                (.text("username"), .null), (.text("passportNumber"), .null), (.text("licenseNumber"), .null),
+            ]
+        case .sshKey:
+            typeData = [
+                (.text("type"), .text("sshKey")),
+                (.text("privateKey"), .text("")),
+                (.text("publicKey"), .text("")),
+                (.text("fingerprint"), .text("")),
+            ]
+        case .bankAccount:
+            typeData = [
+                (.text("type"), .text("bankAccount")),
+                (.text("bankName"), .null), (.text("nameOnAccount"), .null), (.text("accountType"), .null),
+                (.text("accountNumber"), .null), (.text("routingNumber"), .null), (.text("branchNumber"), .null),
+                (.text("pin"), .null), (.text("swiftCode"), .null), (.text("iban"), .null),
+                (.text("bankContactPhone"), .null),
+            ]
+        case .driversLicense:
+            typeData = [
+                (.text("type"), .text("driversLicense")),
+                (.text("firstName"), .null), (.text("middleName"), .null), (.text("lastName"), .null),
+                (.text("dateOfBirth"), .null), (.text("licenseNumber"), .null), (.text("issuingCountry"), .null),
+                (.text("issuingState"), .null), (.text("issueDate"), .null), (.text("expirationDate"), .null),
+                (.text("issuingAuthority"), .null), (.text("licenseClass"), .null),
+            ]
+        case .passport:
+            typeData = [
+                (.text("type"), .text("passport")),
+                (.text("surname"), .null), (.text("givenName"), .null), (.text("dateOfBirth"), .null),
+                (.text("sex"), .null), (.text("birthPlace"), .null), (.text("nationality"), .null),
+                (.text("issuingCountry"), .null), (.text("passportNumber"), .null), (.text("passportType"), .null),
+                (.text("nationalIdentificationNumber"), .null), (.text("issuingAuthority"), .null),
+                (.text("issueDate"), .null), (.text("expirationDate"), .null),
+            ]
+        }
+        let base = CipherBlob(content: [
+            (.text("name"), .text("")),
+            (.text("notes"), .null),
+            (.text("typeData"), .map(typeData)),
+        ])
+        self = base.applying(edit, now: now)
+    }
+
+    private init(content: [(CBORValue, CBORValue)]) {
+        self.content = content
+    }
+
     /// Seals this `CipherBlob` into a `SealedCipherBlob` v1 JSON string using a fresh AES-256-GCM CEK wrapped under `key`.
     public func seal(key: SymmetricKeyPair) throws -> String {
         let root = CBORValue.map([

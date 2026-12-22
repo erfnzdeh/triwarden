@@ -23,6 +23,12 @@ public struct SendResponse: Decodable, Sendable {
         enum CodingKeys: String, CodingKey { case id, fileName, size, sizeName }
     }
 
+    /// Item Send payload (`type == 2`): `data` holds a `SealedCipherBlob` sealed directly under the Send key.
+    public struct ItemData: Decodable, Sendable {
+        public let encryptionVersion: Int?
+        public let data: String?
+    }
+
     public let id: String
     public let accessId: String?
     public let type: Int
@@ -31,6 +37,7 @@ public struct SendResponse: Decodable, Sendable {
     public let key: String?
     public let text: Text?
     public let file: File?
+    public let data: ItemData?
     public let maxAccessCount: Int?
     public let accessCount: Int?
     public let password: String?
@@ -41,6 +48,33 @@ public struct SendResponse: Decodable, Sendable {
     public let revisionDate: String?
     public let expirationDate: String?
     public let deletionDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, accessId, type, name, notes, key, text, file, data, maxAccessCount, accessCount
+        case password, authType, disabled, hideEmail, revisionDate, expirationDate, deletionDate
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        accessId = try c.decodeIfPresent(String.self, forKey: .accessId)
+        type = try c.decode(Int.self, forKey: .type)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        notes = try c.decodeIfPresent(String.self, forKey: .notes)
+        key = try c.decodeIfPresent(String.self, forKey: .key)
+        text = try c.decodeIfPresent(Text.self, forKey: .text)
+        file = try c.decodeIfPresent(File.self, forKey: .file)
+        data = (try? c.decodeIfPresent(ItemData.self, forKey: .data)) ?? nil
+        maxAccessCount = try c.decodeIfPresent(Int.self, forKey: .maxAccessCount)
+        accessCount = try c.decodeIfPresent(Int.self, forKey: .accessCount)
+        password = try c.decodeIfPresent(String.self, forKey: .password)
+        authType = try c.decodeIfPresent(Int.self, forKey: .authType)
+        disabled = try c.decodeIfPresent(Bool.self, forKey: .disabled)
+        hideEmail = try c.decodeIfPresent(Bool.self, forKey: .hideEmail)
+        revisionDate = try c.decodeIfPresent(String.self, forKey: .revisionDate)
+        expirationDate = try c.decodeIfPresent(String.self, forKey: .expirationDate)
+        deletionDate = try c.decodeIfPresent(String.self, forKey: .deletionDate)
+    }
 }
 
 /// How a recipient proves they may open a Send. Vaultwarden 1.38 requires this integer on create and edit

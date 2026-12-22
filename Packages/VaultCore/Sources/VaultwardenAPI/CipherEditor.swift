@@ -80,13 +80,25 @@ public enum CipherEditor {
     /// The JSON object holding each kind's properties.
     static func propertyObject(for type: Int) -> String? { Kind(rawValue: type)?.propertyObject }
 
-    /// A brand-new personal item.
-    public static func newCipher(kind: Kind, edit: CipherEdit, key: SymmetricKeyPair) throws -> Data {
-        var dict: [String: Any] = ["type": kind.rawValue, "favorite": false, "reprompt": 0]
+    /// A brand-new personal (or organization) item.
+    /// Personal items on V2 accounts (`key.isV2 == true`) use Bitwarden's `SealedCipherBlob` format with a fresh
+    /// per-item cipher key; legacy V1 accounts and organization vaults (`key.isV2 == false`) use field-level encryption.
+    public static func newCipher(kind: Kind, edit: CipherEdit, key: SymmetricKeyPair, now: Date = .now) throws -> Data {
+        var dict: [String: Any] = ["type": kind.rawValue, "favorite": edit.favorite ?? false, "reprompt": edit.reprompt == true ? 1 : 0]
+        if let folder = edit.folderId { dict["folderId"] = folder ?? NSNull() }
+        if key.isV2 {
+            var rawItemKey = Data(count: 64)
+            let rc = rawItemKey.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 64, $0.baseAddress!) }
+            guard rc == errSecSuccess else { throw CryptoError.commonCrypto(rc) }
+            let itemKey = try SymmetricKeyPair(combined: rawItemKey)
+            dict["key"] = try EncString.wrap(rawItemKey, with: key).description
+            dict["data"] = try CipherBlob(kind: kind, edit: edit, now: now).seal(key: itemKey)
+            return try JSONSerialization.data(withJSONObject: dict)
+        }
         if kind == .login { dict["login"] = [String: Any]() }
         if kind == .secureNote { dict["secureNote"] = ["type": 0] }
         if let object = propertyObject(for: kind.rawValue) { dict[object] = [String: Any]() }
-        try apply(edit, to: &dict, key: key, now: .now)
+        try apply(edit, to: &dict, key: key, now: now)
         return try JSONSerialization.data(withJSONObject: dict)
     }
 

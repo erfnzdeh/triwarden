@@ -180,4 +180,75 @@ import TriCrypto
         #expect(!cipher.isSealedBlob)
         #expect(cipher.hasFieldData)
     }
+
+    @Test func importsAccountEncryptedJSONWithSealedBlobItems() throws {
+        let userKey = try SymmetricKeyPair(combined: #require(Data(base64Encoded: "pQEEAlBcLO74Lj6v02+vjmsx1IAPAzoAARF5BIQDBAUGIFggeDlEntPLFFRHT/PS5U+YWWkRRFZEyYCDvBc2+o25PMAB")))
+        let cipherKeyWrapped = "7.g1g+owE6AAEReQN4ImFwcGxpY2F0aW9uL3guYml0d2FyZGVuLmxlZ2FjeS1rZXkEUFws7vguPq/Tb6+OazHUgA+hBVgYJWjHNUkTqmryOruVTi5nlKq+Q182I3MoWFDw5m+RnQ/HtXlFOpLmO73AUSw2pxN5cy4F/d9hh8hoxOvnhmkWdVZvCcrz36LuhHIQ1/CstbUmwYUp4ToP3hRytkGHc5BYp9blhAfgzAr5Tg=="
+        let sealedData = #"{"format_version":1,"wrapped_cek":"2.8YXq5HtxoT/FrFlIS8KHXQ==|EG2S7vYD5RPKIAWjJaGWR9H8+Dzjo2saiuiDucwfQL9g8I45KQ8M3xrqW4ni2sTfkIi5Ry5zJYegY9AMXDX/0HUkr2iHMR3lm7tFGbTyn6o=|aU26UHtdmNnOZkFuWiuhQlDflfJ/odaI8fIIHY3AGWE=","envelope":"g1hHpQEDA3gjYXBwbGljYXRpb24veC5iaXR3YXJkZW4uY2Jvci1wYWRkZWQEUH81AkTPpwFiJLUZVtvCRWU6AAE4gQI6AAE4gAGhBUyJPVd1LLjDXwrXc5RY25O68B9oOzDu1pqeBAByglnmdukvicoJ50TWB5DIv6+VYd5fnmP+HoWHJJwUqrs7FnYrGo3s5cDpqcaNmHNYParQetLz6G8AlMqJ7RV47E0KAXq/1tP/STW0sQcia2/mSM09e0hLfMnw4BnYmkXGf+FyH4AxsYyaDSrNVqkhHpt5L3d6g0oPB1Sn5ty/IRcLmHuUHZAo5Ig0OeEJB/KD6tqsK2SpQZtERx5C3p+QmmOC/lKmvcGgQWzttvKjT8hka2pI8eq2sVjJo6xXiAcFvO5LuMJCTniej+dbfg=="}"#
+        let check = try EncString.encrypt(Data("validation".utf8), with: userKey).description
+        let exportJSON: [String: Any] = [
+            "encrypted": true,
+            "encKeyValidation_DO_NOT_EDIT": check,
+            "folders": [] as [Any],
+            "items": [[
+                "id": "bc020600-0000-4000-8000-000000000000",
+                "type": 1,
+                "name": NSNull(),
+                "key": cipherKeyWrapped,
+                "data": sealedData,
+                "favorite": true,
+            ] as [String: Any]],
+        ]
+        let preview = try VaultImport.preview(JSONSerialization.data(withJSONObject: exportJSON), accountKey: userKey)
+        #expect(preview.format == .bitwardenAccountEncrypted)
+        #expect(preview.items.count == 1)
+        let item = try #require(preview.items.first?.json)
+        #expect(item["name"] as? String == "Keyed Login")
+        #expect((item["login"] as? [String: Any])?["username"] as? String == "keyed@example.com")
+        #expect((item["login"] as? [String: Any])?["password"] as? String == "keyed-password")
+    }
+
+    @Test func newCipherUsesSealedBlobForV2AndLegacyForV1() throws {
+        let v2Key = try SymmetricKeyPair(combined: #require(Data(base64Encoded: "pQEEAlBcLO74Lj6v02+vjmsx1IAPAzoAARF5BIQDBAUGIFggeDlEntPLFFRHT/PS5U+YWWkRRFZEyYCDvBc2+o25PMAB")))
+        let v1Key = try SymmetricKeyPair(combined: Data((0..<64).map(UInt8.init)))
+        let edit = CipherEdit(name: "New V2 Login", notes: "hello", username: "alice", password: "pw1", uri: "https://example.com", favorite: true)
+
+        let v2Body = try CipherEditor.newCipher(kind: .login, edit: edit, key: v2Key)
+        let v2Obj = try #require(JSONSerialization.jsonObject(with: v2Body) as? [String: Any])
+        #expect(v2Obj["name"] == nil)
+        #expect(v2Obj["login"] == nil)
+        #expect(v2Obj["favorite"] as? Bool == true)
+        let wrappedKey = try #require(v2Obj["key"] as? String)
+        let itemKey = try SymmetricKeyPair(combined: EncString(wrappedKey).decrypt(with: v2Key))
+        let blob = try CipherBlob.unseal(try #require(v2Obj["data"] as? String), key: itemKey)
+        #expect(blob.name == "New V2 Login")
+        #expect(blob.login?.username == "alice")
+        #expect(blob.login?.password == "pw1")
+        #expect(blob.login?.uris == ["https://example.com"])
+
+        let v1Body = try CipherEditor.newCipher(kind: .login, edit: edit, key: v1Key)
+        let v1Obj = try #require(JSONSerialization.jsonObject(with: v1Body) as? [String: Any])
+        #expect(v1Obj["data"] == nil)
+        #expect(try EncString(try #require(v1Obj["name"] as? String)).decryptString(with: v1Key) == "New V2 Login")
+    }
+
+    @Test func decodesItemSendSealedBlob() throws {
+        let material = try SendCrypto.newKeyMaterial()
+        let sendKey = try SendCrypto.key(from: material)
+        let blob = CipherBlob(kind: .login, edit: CipherEdit(name: "Shared Login", username: "bob", password: "secret"))
+        let sealed = try blob.seal(key: sendKey)
+        let sendJSON: [String: Any] = [
+            "id": "send-1",
+            "accessId": "acc-1",
+            "type": 2,
+            "name": try EncString.encrypt(Data("Shared Login".utf8), with: sendKey).description,
+            "data": ["encryptionVersion": 1, "data": sealed],
+        ]
+        let response = try JSONDecoder.vaultwarden.decode(SendResponse.self, from: JSONSerialization.data(withJSONObject: sendJSON))
+        #expect(response.type == 2)
+        let unsealed = try CipherBlob.unseal(try #require(response.data?.data), key: sendKey)
+        #expect(unsealed.name == "Shared Login")
+        #expect(unsealed.login?.username == "bob")
+        #expect(unsealed.login?.password == "secret")
+    }
 }

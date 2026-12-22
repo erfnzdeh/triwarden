@@ -67,6 +67,23 @@ enum CompatibilitySelfTest {
                 check(editedCipher["name"] is NSNull && editedItem?.name == "Sealed EU Login 2"
                       && editedItem?.password == "new-secret" && editedItem?.passwordHistory.first?.password == "s3cr3t",
                       "editing a V2 sealed cipher re-seals data and keeps history")
+                let sendMaterial = try SendCrypto.newKeyMaterial()
+                let sendKey = try SendCrypto.key(from: sendMaterial)
+                let itemSendBlob = try CipherBlob(kind: .login, edit: CipherEdit(name: "Shared Item", username: "bob", password: "pw")).seal(key: sendKey)
+                let itemSendSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [] as [Any],
+                    "sends": [[
+                        "id": "send-item-1", "accessId": "acc1", "type": 2,
+                        "name": try EncString.encrypt(Data("Shared Item".utf8), with: sendKey).description,
+                        "key": try EncString.encryptBytes(sendMaterial, with: key).description,
+                        "data": ["encryptionVersion": 1, "data": itemSendBlob],
+                    ] as [String: Any]]
+                ] as [String: Any])
+                let decodedSend = try VaultDecoder.decode(itemSendSync, userKey: key).sends.first
+                check(decodedSend?.kind == .item && decodedSend?.itemFields.contains { $0.value == "bob" } == true
+                      && decodedSend?.itemFields.contains { $0.secret && $0.value == "pw" } == true,
+                      "Item Send unseals its V2 cipher blob into readable fields")
                 let preset = APIKeyTemplate.fields
                 check(preset.contains { $0.name == APIKeyTemplate.environmentField && $0.kind == .text && $0.value == "API_KEY" },
                       "new API keys include an explicit default variable")

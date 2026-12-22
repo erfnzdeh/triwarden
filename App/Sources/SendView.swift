@@ -297,7 +297,7 @@ enum SendFilter: String, CaseIterable, Identifiable {
     func matches(_ send: SendItem) -> Bool {
         switch self {
         case .all: true
-        case .text: send.kind != .file
+        case .text: send.kind == .text
         case .file: send.kind == .file
         case .password: send.hasPassword
         case .expiring: !send.isExpired && !send.isUsedUp
@@ -465,7 +465,7 @@ private struct SendRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: send.kind == .file ? "doc" : "text.alignleft")
+            Image(systemName: send.kind == .file ? "doc" : send.kind == .item ? "key" : "text.alignleft")
                 .font(.system(size: 14)).foregroundStyle(.secondary)
                 .frame(width: 30, height: 30)
                 .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 8, style: .continuous))
@@ -507,7 +507,7 @@ private struct SendDetail: View {
                 // Header: the same card language as an item's — tile, name, status, then the link and its actions.
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 14) {
-                        Image(systemName: send.kind == .file ? "doc.fill" : "paperplane.fill")
+                        Image(systemName: send.kind == .file ? "doc.fill" : send.kind == .item ? "key.fill" : "paperplane.fill")
                             .font(.system(size: 19, weight: .semibold)).foregroundStyle(.white)
                             .frame(width: 48, height: 48)
                             .background(LinearGradient(colors: [Color.brandFill, Color.brandButton], startPoint: .top, endPoint: .bottom),
@@ -598,6 +598,33 @@ private struct SendDetail: View {
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
                 }
 
+                if send.kind == .item, !send.itemFields.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(send.itemFields) { field in
+                            DetailRow(symbol: field.secret ? "key" : "text.alignleft", title: LocalizedStringKey(field.label)) {
+                                HStack(spacing: 6) {
+                                    Text(verbatim: field.secret && !revealText ? String(repeating: "•", count: min(field.value.count, 16)) : field.value)
+                                        .font(.system(size: 13, design: field.monospaced || (field.secret && !revealText) ? .monospaced : .default))
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                    if field.secret {
+                                        Button { withAnimation(.snappy) { revealText.toggle() } } label: {
+                                            Image(systemName: revealText ? "eye.slash" : "eye").font(.system(size: 12))
+                                        }
+                                        .buttonStyle(HeaderIconStyle())
+                                    }
+                                    Button { model.copy(field.value, label: field.label) } label: {
+                                        Image(systemName: "doc.on.doc").font(.system(size: 12))
+                                    }
+                                    .buttonStyle(HeaderIconStyle())
+                                }
+                            }
+                        }
+                    }
+                    .background(Color.panelStrong, in: .rect(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
+                }
+
                 // Details.
                 VStack(spacing: 0) {
                     if send.kind == .file {
@@ -630,8 +657,10 @@ private struct SendDetail: View {
 
                 HStack(spacing: 8) {
                     Spacer()
-                    Button("Edit", systemImage: "pencil") { model.editSend(send) }
-                        .buttonStyle(.appSecondary)
+                    if send.kind != .item {
+                        Button("Edit", systemImage: "pencil") { model.editSend(send) }
+                            .buttonStyle(.appSecondary)
+                    }
                     Button("Delete Send", systemImage: "trash", role: .destructive) { confirmDelete = true }
                         .buttonStyle(.appSecondary)
                 }

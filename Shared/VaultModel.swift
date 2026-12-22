@@ -215,7 +215,7 @@ extension String {
 
 /// A decrypted Send owned by one of the accounts.
 struct SendItem: Identifiable, Hashable, Sendable {
-    enum Kind: Sendable { case text, file }
+    enum Kind: Sendable { case text, file, item }
     var id: String
     var accountId: String
     var accessId: String
@@ -226,6 +226,8 @@ struct SendItem: Identifiable, Hashable, Sendable {
     var hideText: Bool
     var fileName: String?
     var sizeName: String?
+    /// Decrypted fields for an Item Send (`type == 2`), unsealed from `send.data.data`.
+    var itemFields: [ItemField] = []
     /// Goes in the link's fragment; derives the Send key.
     var keyMaterial: Data
     var accessCount: Int

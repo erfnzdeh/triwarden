@@ -323,6 +323,10 @@ public enum VaultImport {
                 var key = accountKey
                 if let wrapped = item["key"] as? String, let raw = try? EncString(wrapped).decrypt(with: accountKey),
                    let itemKey = try? SymmetricKeyPair(combined: raw) { key = itemKey }
+                if let sealed = item["data"] as? String, CipherBlob.isSealedBlob(sealed),
+                   let blob = try? CipherBlob.unseal(sealed, key: key) {
+                    return blob.plainDictionary(metadata: item)
+                }
                 return CipherFields.decrypt(item, key: key)
             }
             format = .bitwardenAccountEncrypted

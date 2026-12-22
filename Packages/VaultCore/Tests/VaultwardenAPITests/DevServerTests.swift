@@ -57,6 +57,32 @@ struct DevServerTests {
         let local = VaultClient.SSOSession(email: email, kdf: result.kdf, salt: result.salt,
                                            protectedUserKey: result.protectedUserKey, refreshToken: nil)
         #expect(try client.unlockSSO(local, password: DevServer.password) == result.userKey)
+
+        // Create, read, edit, and delete a V2 sealed-blob login against Vaultwarden 1.38.0.
+        let createdId = try await client.createCipher(CipherEditor.newCipher(
+            kind: .login,
+            edit: CipherEdit(name: "V2 Sealed", notes: "note", username: "v2user", password: "pw1", uri: "https://example.com"),
+            key: result.userKey
+        ))
+        let firstSyncData = try await client.syncData()
+        let firstSync = try SyncResponse.decode(firstSyncData)
+        let keyring = Keyring(userKey: result.userKey, profile: firstSync.profile)
+        let created = try #require(firstSync.ciphers.first { $0.id == createdId })
+        #expect(created.isSealedBlob)
+        let itemKey = try #require(keyring.key(for: created))
+        let unsealed = try CipherBlob.unseal(try #require(created.data), key: itemKey)
+        #expect(unsealed.name == "V2 Sealed" && unsealed.login?.password == "pw1")
+
+        let raw = try #require(CipherEditor.rawCiphers(fromSync: firstSyncData)[createdId])
+        try await client.updateCipher(id: createdId, CipherEditor.updatedCipher(
+            raw: raw, edit: CipherEdit(name: "V2 Sealed Edited", password: "pw2"), key: itemKey
+        ))
+        let secondSync = try await client.sync()
+        let edited = try #require(secondSync.ciphers.first { $0.id == createdId })
+        let reopened = try CipherBlob.unseal(try #require(edited.data), key: itemKey)
+        #expect(reopened.name == "V2 Sealed Edited" && reopened.login?.password == "pw2")
+        #expect(reopened.passwordHistory.first?.password == "pw1")
+        try await client.deleteCipher(id: createdId)
     }
 
     /// Sites that share sign-ins: what Settings saves comes back from `settings/domains` and in sync (which matching
