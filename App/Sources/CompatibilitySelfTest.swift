@@ -84,6 +84,13 @@ enum CompatibilitySelfTest {
                 check(decodedSend?.kind == .item && decodedSend?.itemFields.contains { $0.value == "bob" } == true
                       && decodedSend?.itemFields.contains { $0.secret && $0.value == "pw" } == true,
                       "Item Send unseals its V2 cipher blob into readable fields")
+                let multi = Set(["a", "c", "b"])
+                check(VaultItemDrag.itemIDs(dragging: "b", multiSelection: multi, ordered: ["a", "b", "c", "d"]) == ["a", "b", "c"]
+                      && VaultItemDrag.count(dragging: "b", multiSelection: multi) == 3,
+                      "dragging a multi-selected item carries all selected items in list order")
+                check(VaultItemDrag.itemIDs(dragging: "d", multiSelection: multi, ordered: ["a", "b", "c", "d"]) == ["d"]
+                      && VaultItemDrag.count(dragging: "d", multiSelection: multi) == 1,
+                      "dragging an unselected item carries only that item")
                 let preset = APIKeyTemplate.fields
                 check(preset.contains { $0.name == APIKeyTemplate.environmentField && $0.kind == .text && $0.value == "API_KEY" },
                       "new API keys include an explicit default variable")

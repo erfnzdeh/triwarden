@@ -2060,26 +2060,55 @@ final class AppModel {
         do { try await session.deleteFolder(id) } catch { _ = failed(error) }
     }
 
-    /// Moves items into a folder. A folder belongs to one account, so only that account's items move.
+    /// Moves items into a folder using one bulk request per account. A folder belongs to one account, so only that
+    /// account's personal items move.
     func move(itemIDs: [String], toFolderIn folderIds: [String]) async {
-        guard allowMutation(itemIDs) else { return }
+        var seen = Set<String>()
+        let uniqueIDs = itemIDs.filter { seen.insert($0).inserted }
+        guard !uniqueIDs.isEmpty, allowMutation(uniqueIDs) else { return }
         // `--demo` / previews have no server: move the items here, as Trash and Archive do.
         if sessions.isEmpty, previewUnlocked {
             guard let folder = folders.first(where: { folderIds.contains($0.id) }) else { return }
-            for id in itemIDs { optimistic(id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            let movable = items.filter { uniqueIDs.contains($0.id) && $0.organizationId == nil && $0.folderId != folder.id }
+            guard !movable.isEmpty else { return }
+            for item in movable { optimistic(item.id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            clearMovedSelection(movable.map(\.id))
+            flash(String(localized: "Moved \(movable.count) item(s)"))
             return
         }
-        var moved: [VaultItem] = []
-        for id in itemIDs {
-            guard let item = items.first(where: { $0.id == id }), let session = session(for: item),
-                  let folderId = folderIds.first(where: { fid in session.folders.contains { $0.id == fid } }),
-                  item.folderId != folderId else { continue }
-            do { try await session.update(id, edit: CipherEdit(folderId: .some(folderId))); moved.append(item) } catch { _ = failed(error); return }
+        var batches: [(session: AccountSession, folderId: String, folderName: String, items: [VaultItem])] = []
+        for session in sessions {
+            guard let folder = session.folders.first(where: { folderIds.contains($0.id) }) else { continue }
+            let movable = items.filter {
+                uniqueIDs.contains($0.id) && $0.accountId == session.id && $0.organizationId == nil && $0.folderId != folder.id
+            }
+            if !movable.isEmpty { batches.append((session, folder.id, folder.name, movable)) }
         }
-        if !moved.isEmpty {
+        let moved = batches.flatMap(\.items)
+        guard !moved.isEmpty else { return }
+        for batch in batches {
+            for item in batch.items {
+                optimistic(item.id) { $0.folderId = batch.folderId; $0.folderName = batch.folderName }
+            }
+        }
+        do {
+            for batch in batches {
+                try await batch.session.bulk(.move(folderId: batch.folderId), ids: batch.items.map(\.id))
+            }
+            clearMovedSelection(moved.map(\.id))
             offerUndo(String(localized: "Moved \(moved.count) item(s)"), actionName: String(localized: "Move")) { [weak self] in
                 await self?.moveBack(moved)
             }
+        } catch {
+            revert(); _ = failed(error)
+        }
+    }
+
+    private func clearMovedSelection(_ movedIDs: [String]) {
+        guard !multiSelection.isEmpty else { return }
+        withAnimation(.snappy(duration: 0.2)) {
+            multiSelection.subtract(movedIDs)
+            if multiSelection.count <= 1 { multiSelection = [] }
         }
     }
 

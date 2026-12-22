@@ -1341,8 +1341,10 @@ private struct FolderRow: View {
                              tag: destination, count: count(destination))
             }
             .sidebarContextMenu(model.sidebarActions(for: destination), selection: destination)
-            .dropDestination(for: String.self) { ids, _ in
+            .dropDestination(for: VaultItemDrag.self) { payloads, _ in
                 guard !node.folderIds.isEmpty else { return false }
+                let ids = payloads.flatMap(\.itemIDs)
+                guard !ids.isEmpty else { return false }
                 Task { await model.move(itemIDs: ids, toFolderIn: node.folderIds) }
                 return true
             } isTargeted: { targeted = $0 }
@@ -1434,8 +1436,10 @@ private struct NativeFolderRow: View {
             .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
             .sidebarContextMenu(model.sidebarActions(for: destination), selection: destination)
             .background(targeted ? Color.brand.opacity(0.18) : .clear, in: .rect(cornerRadius: 8, style: .continuous))
-            .dropDestination(for: String.self) { ids, _ in
+            .dropDestination(for: VaultItemDrag.self) { payloads, _ in
                 guard !node.folderIds.isEmpty else { return false }
+                let ids = payloads.flatMap(\.itemIDs)
+                guard !ids.isEmpty else { return false }
                 Task { await model.move(itemIDs: ids, toFolderIn: node.folderIds) }
                 return true
             } isTargeted: { targeted = $0 }
@@ -2908,7 +2912,9 @@ private struct ItemColumn: View {
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(item.id == selection ? [.isButton, .isSelected] : .isButton)
                             .accessibilityAction { selection = item.id }
-                            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+                            .draggable(VaultItemDrag(dragging: item.id, multiSelection: model.multiSelection, ordered: items.map(\.id))) {
+                                VaultItemDragPreview(item: item, count: VaultItemDrag.count(dragging: item.id, multiSelection: model.multiSelection))
+                            }
                             .appContextMenu(model.itemContextActions(item))
                             // Trashed, archived or deleted: the row slips out; restored ones fade back in.
                             .transition(.asymmetric(insertion: .opacity,
@@ -3114,8 +3120,68 @@ private struct NativeItemLine: View {
     var body: some View {
         ItemRow(item: item, isSelected: isSelected, highlight: highlight)
             .accessibilityElement(children: .combine)
-            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+            .draggable(VaultItemDrag(dragging: item.id, multiSelection: model.multiSelection)) {
+                VaultItemDragPreview(item: item, count: VaultItemDrag.count(dragging: item.id, multiSelection: model.multiSelection))
+            }
             .appContextMenu(model.itemContextActions(item))
+    }
+}
+
+/// Carries one or more vault item IDs in a single drag gesture onto a sidebar folder.
+struct VaultItemDrag: Codable, Transferable, Sendable, Equatable {
+    let itemIDs: [String]
+
+    init(itemIDs: [String]) {
+        self.itemIDs = itemIDs
+    }
+
+    init(dragging itemID: String, multiSelection: Set<String>, ordered: [String] = []) {
+        self.itemIDs = Self.itemIDs(dragging: itemID, multiSelection: multiSelection, ordered: ordered)
+    }
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .json)
+    }
+
+    static func itemIDs(dragging itemID: String, multiSelection: Set<String>, ordered: [String] = []) -> [String] {
+        guard multiSelection.count > 1, multiSelection.contains(itemID) else { return [itemID] }
+        let inOrder = ordered.filter { multiSelection.contains($0) }
+        return inOrder.count == multiSelection.count ? inOrder : Array(multiSelection)
+    }
+
+    static func count(dragging itemID: String, multiSelection: Set<String>) -> Int {
+        multiSelection.count > 1 && multiSelection.contains(itemID) ? multiSelection.count : 1
+    }
+}
+
+/// Drag preview for one or multiple vault items; shows a compact count badge when dragging a multi-selection.
+private struct VaultItemDragPreview: View {
+    let item: VaultItem
+    let count: Int
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if count > 1 {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(Color.panelStrong.opacity(0.75))
+                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.panelEdge))
+                    .frame(width: 260, height: 54)
+                    .offset(x: 4, y: 4)
+            }
+            ItemRow(item: item, isSelected: true)
+                .frame(width: 260)
+            if count > 1 {
+                Text("\(count)")
+                    .font(.system(size: 11, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 20)
+                    .background(Color.brand, in: .capsule)
+                    .offset(x: 6, y: -6)
+            }
+        }
+        .padding(.top, count > 1 ? 6 : 0)
+        .padding(.trailing, count > 1 ? 6 : 0)
+        .padding(.bottom, count > 1 ? 4 : 0)
     }
 }
 
