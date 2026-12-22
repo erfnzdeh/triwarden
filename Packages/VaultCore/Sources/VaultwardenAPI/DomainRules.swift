@@ -42,10 +42,23 @@ public struct DomainRules: Sendable, Equatable {
         self.init(custom: custom, builtIn: builtIn)
     }
 
+    /// Directly from the already-decoded `SyncResponse.Domains` (avoids re-parsing the sync payload).
+    public init(domains: SyncResponse.Domains) {
+        let custom = (domains.equivalentDomains ?? []).compactMap { group -> [String]? in
+            group.isEmpty ? nil : group.map { $0.lowercased() }
+        }
+        let builtIn = (domains.globalEquivalentDomains ?? []).compactMap { group -> BuiltInGroup? in
+            guard let type = group.type else { return nil }
+            let list = (group.domains ?? []).map { $0.lowercased() }
+            return BuiltInGroup(type: type, domains: list, excluded: group.excluded ?? false)
+        }
+        self.init(custom: custom, builtIn: builtIn)
+    }
+
     /// From a sync payload's `domains`, when it has one.
     public init?(syncData: Data) {
-        guard let root = CipherEditor.normalize(try? JSONSerialization.jsonObject(with: syncData)) as? [String: Any],
-              let domains = root["domains"] as? [String: Any] else { return nil }
+        guard let root = try? JSONSerialization.jsonObject(with: syncData) as? [String: Any],
+              let domains = (root["domains"] ?? root["Domains"]) as? [String: Any] else { return nil }
         self.init(json: domains)
     }
 

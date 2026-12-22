@@ -93,6 +93,33 @@ public struct SyncResponse: Decodable, Sendable {
     public let ciphers: [Cipher]
     public let folders: [Folder]?
     public let collections: [Collection]?
+    /// Decoded tolerantly so a malformed Send never breaks the vault.
+    public let sends: [SendResponse]?
+    /// Decoded tolerantly so malformed domain rules never break the vault.
+    public let domains: Domains?
+
+    public struct Domains: Decodable, Sendable, Equatable {
+        public struct Global: Decodable, Sendable, Equatable {
+            public let type: Int?
+            public let domains: [String]?
+            public let excluded: Bool?
+        }
+
+        public let equivalentDomains: [[String]]?
+        public let globalEquivalentDomains: [Global]?
+    }
+
+    enum CodingKeys: String, CodingKey { case profile, ciphers, folders, collections, sends, domains }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        profile = try c.decode(Profile.self, forKey: .profile)
+        ciphers = try c.decode([Cipher].self, forKey: .ciphers)
+        folders = try c.decodeIfPresent([Folder].self, forKey: .folders)
+        collections = try c.decodeIfPresent([Collection].self, forKey: .collections)
+        sends = try? c.decodeIfPresent([SendResponse].self, forKey: .sends)
+        domains = try? c.decodeIfPresent(Domains.self, forKey: .domains)
+    }
 
     public struct Folder: Decodable, Sendable {
         public let id: String

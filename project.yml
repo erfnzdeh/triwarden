@@ -23,6 +23,7 @@ settings:
     release:
       # The shipped app favours a smaller native binary. Release benchmarks guard launch and unlock performance.
       SWIFT_OPTIMIZATION_LEVEL: "-Osize"
+      DEAD_CODE_STRIPPING: YES
 packages:
   VaultCore:
     path: Packages/VaultCore

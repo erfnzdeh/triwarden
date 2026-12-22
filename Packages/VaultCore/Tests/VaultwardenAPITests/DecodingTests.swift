@@ -46,6 +46,49 @@ import TriCrypto
         #expect(keyring.key(organizationId: nil, itemKey: wrapped) == itemKey)
         #expect(keyring.key(organizationId: "missing", itemKey: nil) == nil)
     }
+
+    @Test func syncDecodesDomainsAndSendsTolerantlyInOnePass() throws {
+        let valid = #"""
+        {"Profile":{"Id":"u1","Email":"u@example.com","Key":""},"Ciphers":[],
+         "Domains":{"EquivalentDomains":[["Apple.com","icloud.com"]],
+                    "GlobalEquivalentDomains":[{"Type":0,"Domains":["Google.com","YouTube.com"],"Excluded":false}]},
+         "Sends":[{"Id":"s1","AccessId":"a1","Type":0,"Name":"2.a|b|c","Key":"2.k|k|k"}]}
+        """#
+        let sync = try SyncResponse.decode(Data(valid.utf8))
+        #expect(sync.sends?.map(\.id) == ["s1"])
+        let rules = try #require(sync.domains.map(DomainRules.init(domains:)))
+        #expect(rules.custom == [["apple.com", "icloud.com"]])
+        #expect(rules.builtIn == [.init(type: 0, domains: ["google.com", "youtube.com"], excluded: false)])
+
+        // Malformed sends or domains must not break vault decoding.
+        let malformed = #"""
+        {"profile":{"id":"u1","email":"u@example.com","key":""},"ciphers":[],
+         "domains":"unexpected","sends":[{"id":123}]}
+        """#
+        let fallback = try SyncResponse.decode(Data(malformed.utf8))
+        #expect(fallback.profile.id == "u1")
+        #expect(fallback.domains == nil)
+        #expect(fallback.sends == nil)
+    }
+
+    @Test func rawCipherExtractsSingleItemLosslessly() throws {
+        let data = Data(#"""
+        {"Profile":{"Id":"u1","Email":"u@example.com","Key":""},
+         "Ciphers":[
+           {"Id":"c1","Type":1,"Name":"2.a|b|c","Login":{"Username":"2.u|u|u"}},
+           {"Id":"future","Type":99,"Name":"2.f|f|f","CustomNested":{"KeepCase":true}}
+         ]}
+        """#.utf8)
+        let known = try #require(CipherEditor.rawCipher(id: "c1", fromSync: data))
+        let knownObj = try #require(JSONSerialization.jsonObject(with: known) as? [String: Any])
+        #expect(knownObj["id"] as? String == "c1")
+        #expect((knownObj["login"] as? [String: Any])?["username"] as? String == "2.u|u|u")
+
+        let unknown = try #require(CipherEditor.rawCipher(id: "future", fromSync: data))
+        let unknownObj = try #require(JSONSerialization.jsonObject(with: unknown) as? [String: Any])
+        #expect((unknownObj["CustomNested"] as? [String: Any])?["KeepCase"] as? Bool == true)
+        #expect(CipherEditor.rawCipher(id: "missing", fromSync: data) == nil)
+    }
 }
 
 @Suite struct SendSealTests {

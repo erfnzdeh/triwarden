@@ -9,13 +9,56 @@ struct DecodedVault {
     var organizations: [Grouping]
     var hiddenCount: Int
     var keyring: Keyring
-    var rawCiphers: [String: Data]
+    /// The raw sync payload; individual raw ciphers are extracted on demand when editing or sharing.
+    var payload: Data
+    var equivalents: EquivalentDomains
+    var domainRules: DomainRules?
+    /// Fingerprints of decoded items keyed by cipher id, for skipping decryption of unchanged items on the next sync.
+    var fingerprints: [String: VaultDecoder.CipherFingerprint] = [:]
     var sends: [SendItem] = []
     /// The payload as parsed, still encrypted.
     var sync: SyncResponse
+
+    func rawCipher(id: String) -> Data? { CipherEditor.rawCipher(id: id, fromSync: payload) }
+    var rawCiphers: [String: Data] { CipherEditor.rawCiphers(fromSync: payload) }
 }
 
 enum VaultDecoder {
+    /// Identifies a cipher's encrypted state and key so a full sync can reuse the already-decrypted item when nothing changed.
+    struct CipherFingerprint: Equatable, Sendable {
+        let revisionDate: String
+        let type: Int
+        let encryptedName: String
+        let sealedData: String?
+        let organizationId: String?
+        let itemKey: String?
+        let folderId: String?
+        let collectionIds: [String]
+        let attachmentIds: [String]
+        let favorite: Bool
+        let deletedDate: String?
+        let archivedDate: String?
+        let reprompt: Int?
+        let key: SymmetricKeyPair
+
+        init?(cipher: SyncResponse.Cipher, key: SymmetricKeyPair) {
+            guard let revisionDate = cipher.revisionDate else { return nil }
+            self.revisionDate = revisionDate
+            self.type = cipher.type
+            self.encryptedName = cipher.name
+            self.sealedData = cipher.data
+            self.organizationId = cipher.organizationId
+            self.itemKey = cipher.key
+            self.folderId = cipher.folderId
+            self.collectionIds = cipher.collectionIds ?? []
+            self.attachmentIds = (cipher.attachments ?? []).map(\.id)
+            self.favorite = cipher.favorite ?? false
+            self.deletedDate = cipher.deletedDate
+            self.archivedDate = cipher.archivedDate
+            self.reprompt = cipher.reprompt
+            self.key = key
+        }
+    }
     /// Server timestamps, with or without fractional seconds (Vaultwarden sends six digits).
     static func date(_ string: String?) -> Date? {
         guard var s = string else { return nil }
@@ -28,11 +71,15 @@ enum VaultDecoder {
 
     /// - Parameter unchanged: items known to be the same as in `data` (after a one-item update); they're kept as they
     ///   are instead of being decrypted again. Reuse counts and folder names are worked out afresh either way.
+    /// - Parameter reusable: previously decoded items keyed by id with their fingerprint; reused on a full sync when
+    ///   the cipher's revision, metadata and key are unchanged.
     static func decode(_ data: Data, userKey: SymmetricKeyPair, accountId: String = "",
-                       unchanged: [String: VaultItem] = [:]) throws -> DecodedVault {
+                       unchanged: [String: VaultItem] = [:],
+                       reusable: [String: (fingerprint: CipherFingerprint, item: VaultItem)] = [:]) throws -> DecodedVault {
         let sync = try SyncResponse.decode(data)
         try sync.profile.validate(userKey: userKey)
-        return try decodeItems(data, sync: sync, userKey: userKey, accountId: accountId, unchanged: unchanged)
+        return try decodeItems(data, sync: sync, userKey: userKey, accountId: accountId,
+                               unchanged: unchanged, reusable: reusable)
     }
 
     /// Emergency access returns personal ciphers only, without the owner's account proof or organization keys.
@@ -40,16 +87,30 @@ enum VaultDecoder {
         let sync = try SyncResponse.decode(data)
         guard sync.profile.privateKey == nil, sync.profile.accountKeys == nil,
               sync.profile.organizations?.isEmpty != false else { throw APIError.accountVerificationFailed }
-        return try decodeItems(data, sync: sync, userKey: userKey, accountId: "", unchanged: [:]).items
+        return try decodeItems(data, sync: sync, userKey: userKey, accountId: "", unchanged: [:], reusable: [:]).items
     }
 
     private static func decodeItems(_ data: Data, sync: SyncResponse, userKey: SymmetricKeyPair,
-                                    accountId: String, unchanged: [String: VaultItem]) throws -> DecodedVault {
+                                    accountId: String, unchanged: [String: VaultItem],
+                                    reusable: [String: (fingerprint: CipherFingerprint, item: VaultItem)]) throws -> DecodedVault {
         let keyring = Keyring(userKey: userKey, profile: sync.profile)
         var hidden = 0
+        var fingerprints: [String: CipherFingerprint] = [:]
+        fingerprints.reserveCapacity(sync.ciphers.count)
         var items: [VaultItem] = sync.ciphers.compactMap { cipher in
-            if let kept = unchanged[cipher.id] { return kept }
+            if let kept = unchanged[cipher.id] {
+                if let key = keyring.key(for: cipher), let fp = CipherFingerprint(cipher: cipher, key: key) {
+                    fingerprints[cipher.id] = fp
+                }
+                return kept
+            }
             guard let key = keyring.key(for: cipher) else { hidden += 1; return nil }
+            if let fp = CipherFingerprint(cipher: cipher, key: key) {
+                fingerprints[cipher.id] = fp
+                if let cached = reusable[cipher.id], cached.fingerprint == fp {
+                    return cached.item
+                }
+            }
             func dec(_ s: String?) -> String? {
                 s.flatMap { try? EncString($0).decryptString(with: key) }.flatMap { $0.isEmpty ? nil : $0 }
             }
@@ -136,16 +197,17 @@ enum VaultDecoder {
                     ].compactMap { $0 }
                 } else {
                     let c = cipher.card
-                    item.properties = raw([("cardholderName", c?.cardholderName), ("brand", c?.brand), ("number", c?.number),
-                                           ("expMonth", c?.expMonth), ("expYear", c?.expYear), ("code", c?.code)])
-                    let number = dec(c?.number)
-                    let month = dec(c?.expMonth), year = dec(c?.expYear)
-                    item.username = number.map { "•••• " + $0.suffix(4) } ?? dec(c?.brand)
+                    let props = raw([("cardholderName", c?.cardholderName), ("brand", c?.brand), ("number", c?.number),
+                                     ("expMonth", c?.expMonth), ("expYear", c?.expYear), ("code", c?.code)])
+                    item.properties = props
+                    let number = props["number"]
+                    let month = props["expMonth"], year = props["expYear"]
+                    item.username = number.map { "•••• " + $0.suffix(4) } ?? props["brand"]
                     item.fields = [
                         number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
-                        dec(c?.cardholderName).map { ItemField(label: String(localized: "Cardholder"), value: $0) },
+                        props["cardholderName"].map { ItemField(label: String(localized: "Cardholder"), value: $0) },
                         (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
-                        dec(c?.code).map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
+                        props["code"].map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
                     ].compactMap { $0 }
                 }
             case .identity:
@@ -169,27 +231,28 @@ enum VaultDecoder {
                     ].compactMap { $0 }
                 } else {
                     let i = cipher.identity
-                    item.properties = raw([
+                    let props = raw([
                         ("title", i?.title), ("firstName", i?.firstName), ("middleName", i?.middleName), ("lastName", i?.lastName),
                         ("company", i?.company), ("email", i?.email), ("phone", i?.phone), ("username", i?.username),
                         ("address1", i?.address1), ("address2", i?.address2), ("city", i?.city), ("state", i?.state),
                         ("postalCode", i?.postalCode), ("country", i?.country), ("ssn", i?.ssn),
                         ("passportNumber", i?.passportNumber), ("licenseNumber", i?.licenseNumber),
                     ])
-                    let name = [dec(i?.title), dec(i?.firstName), dec(i?.middleName), dec(i?.lastName)].compactMap { $0 }.joined(separator: " ")
-                    item.username = name.isEmpty ? dec(i?.email) : name
+                    item.properties = props
+                    let name = [props["title"], props["firstName"], props["middleName"], props["lastName"]].compactMap { $0 }.joined(separator: " ")
+                    item.username = name.isEmpty ? props["email"] : name
                     item.fields = [
                         name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
-                        dec(i?.email).map { ItemField(label: String(localized: "Email"), value: $0) },
-                        dec(i?.phone).map { ItemField(label: String(localized: "Phone"), value: $0) },
-                        dec(i?.company).map { ItemField(label: String(localized: "Company"), value: $0) },
-                        dec(i?.username).map { ItemField(label: String(localized: "Username"), value: $0) },
-                        [dec(i?.address1), dec(i?.address2), dec(i?.city), dec(i?.state), dec(i?.postalCode), dec(i?.country)]
+                        props["email"].map { ItemField(label: String(localized: "Email"), value: $0) },
+                        props["phone"].map { ItemField(label: String(localized: "Phone"), value: $0) },
+                        props["company"].map { ItemField(label: String(localized: "Company"), value: $0) },
+                        props["username"].map { ItemField(label: String(localized: "Username"), value: $0) },
+                        [props["address1"], props["address2"], props["city"], props["state"], props["postalCode"], props["country"]]
                             .compactMap { $0 }.joined(separator: ", ")
                             .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
-                        dec(i?.ssn).map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
-                        dec(i?.passportNumber).map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
-                        dec(i?.licenseNumber).map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
+                        props["ssn"].map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
+                        props["passportNumber"].map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
+                        props["licenseNumber"].map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
                     ].compactMap { $0 }
                 }
             case .sshKey:
@@ -204,12 +267,13 @@ enum VaultDecoder {
                     ].compactMap { $0 }
                 } else {
                     let k = cipher.sshKey
-                    item.properties = raw([("privateKey", k?.privateKey), ("publicKey", k?.publicKey), ("keyFingerprint", k?.keyFingerprint)])
-                    item.username = dec(k?.keyFingerprint)
+                    let props = raw([("privateKey", k?.privateKey), ("publicKey", k?.publicKey), ("keyFingerprint", k?.keyFingerprint)])
+                    item.properties = props
+                    item.username = props["keyFingerprint"]
                     item.fields = [
-                        dec(k?.publicKey).map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
-                        dec(k?.keyFingerprint).map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
-                        dec(k?.privateKey).map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
+                        props["publicKey"].map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
+                        props["keyFingerprint"].map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
+                        props["privateKey"].map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
                     ].compactMap { $0 }
                 }
             case .bankAccount, .driversLicense, .passport:
@@ -270,15 +334,19 @@ enum VaultDecoder {
         let folderNames = Dictionary(folders.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         for i in items.indices { items[i].folderName = items[i].folderId.flatMap { folderNames[$0] } }
         return DecodedVault(items: items, folders: folders, organizations: organizations, hiddenCount: hidden,
-                            keyring: keyring, rawCiphers: CipherEditor.rawCiphers(fromSync: data),
-                            sends: decodeSends(data, userKey: userKey, accountId: accountId), sync: sync)
+                            keyring: keyring, payload: data,
+                            equivalents: EquivalentDomains(domains: sync.domains),
+                            domainRules: sync.domains.map(DomainRules.init(domains:)),
+                            fingerprints: fingerprints,
+                            sends: decodeSends(sync.sends ?? [], userKey: userKey, accountId: accountId), sync: sync)
     }
 
-    static func decodeSends(_ data: Data, userKey: SymmetricKeyPair, accountId: String) -> [SendItem] {
+    static func decodeSends(_ sends: [SendResponse], userKey: SymmetricKeyPair, accountId: String) -> [SendItem] {
+        guard !sends.isEmpty else { return [] }
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         func date(_ s: String?) -> Date? { s.flatMap { iso.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
-        return SyncResponse.sends(data).compactMap { send in
+        return sends.compactMap { send in
             guard let accessId = send.accessId, let material = send.key.flatMap({ try? EncString($0).decrypt(with: userKey) }),
                   let key = try? SendCrypto.key(from: material) else { return nil }
             func dec(_ s: String?) -> String? { s.flatMap { try? EncString($0).decryptString(with: key) } }

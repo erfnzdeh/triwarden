@@ -23,7 +23,8 @@ final class AccountSession {
 
     private let userKey: SymmetricKeyPair
     private(set) var client: VaultClient?
-    private var rawCiphers: [String: Data] = [:]
+    /// Fingerprints of the currently decrypted items, so a full sync skips re-decrypting unchanged ones.
+    private var cipherFingerprints: [String: VaultDecoder.CipherFingerprint] = [:]
     /// The sync payload as last saved (every secret still encrypted), and the parts of it read often.
     private var payload = Data()
     /// Editing needs only the type and key ownership. Do not retain every encrypted field a second time after decode.
@@ -221,11 +222,18 @@ final class AccountSession {
         let unchanged = changed.map { ids in
             Dictionary(items.lazy.filter { !ids.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         } ?? [:]
-        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: account.id, unchanged: unchanged)
+        let reusable: [String: (fingerprint: VaultDecoder.CipherFingerprint, item: VaultItem)] = changed == nil
+            ? Dictionary(items.compactMap { item in
+                cipherFingerprints[item.id].map { (item.id, ($0, item)) }
+            }, uniquingKeysWith: { a, _ in a })
+            : [:]
+        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: account.id,
+                                            unchanged: unchanged, reusable: reusable)
         payload = data
         cipherIndex = Dictionary(vault.sync.ciphers.map {
             ($0.id, CipherMetadata(type: $0.type, hasFieldData: $0.hasFieldData, organizationId: $0.organizationId, itemKey: $0.key))
         }, uniquingKeysWith: { a, _ in a })
+        cipherFingerprints = vault.fingerprints
         profile = vault.sync.profile
         items = vault.items
         folders = vault.folders
@@ -233,9 +241,8 @@ final class AccountSession {
         sends = vault.sends
         hiddenCount = vault.hiddenCount
         keyring = vault.keyring
-        rawCiphers = vault.rawCiphers
-        equivalents = EquivalentDomains(syncData: data)
-        syncedDomainRules = DomainRules(syncData: data)
+        equivalents = vault.equivalents
+        syncedDomainRules = vault.domainRules
         onChange()
     }
 
@@ -321,7 +328,7 @@ final class AccountSession {
 
     func update(_ id: String, edit: CipherEdit) async throws {
         try requireWritableItems([id])
-        guard let client, let raw = rawCiphers[id], let key = itemKey(id) else { throw WriteError.offline }
+        guard let client, let raw = CipherEditor.rawCipher(id: id, fromSync: payload), let key = itemKey(id) else { throw WriteError.offline }
         try await client.updateCipher(id: id, CipherEditor.updatedCipher(raw: raw, edit: edit, key: key))
         try await reload([id])
     }
@@ -514,7 +521,7 @@ final class AccountSession {
     /// Moves a personal item into an organization and its collections.
     func share(_ id: String, organizationId: String, collectionIds: [String]) async throws {
         try requireWritableItems([id])
-        guard let client, let raw = rawCiphers[id], let key = itemKey(id), let orgKey = keyring?.orgKeys[organizationId] else {
+        guard let client, let raw = CipherEditor.rawCipher(id: id, fromSync: payload), let key = itemKey(id), let orgKey = keyring?.orgKeys[organizationId] else {
             throw WriteError.offline
         }
         let cipher = try CipherEditor.sharedCipher(raw: raw, key: key, organizationKey: orgKey, organizationId: organizationId)

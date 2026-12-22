@@ -197,9 +197,7 @@ final class AutoFillState {
             }
         }
         let vaults = opened.values.map(\.vault)
-        equivalents = EquivalentDomains(groups: keys.keys.flatMap { id in
-            AccountStore.loadCache(id).map { EquivalentDomains(syncData: $0).groups } ?? []
-        })
+        equivalents = EquivalentDomains(groups: vaults.flatMap(\.equivalents.groups))
         guard !vaults.isEmpty else {
             error = String(localized: "Open Triwarden once to download your vault.")
             return
@@ -344,7 +342,7 @@ final class AutoFillState {
         await client.restore(refreshToken: token)
         AccountStore.setRefreshToken(try await client.refreshAccessToken(), accountId)
         if let itemId {
-            guard let raw = vault.rawCiphers[itemId], let cache = AccountStore.loadCache(accountId),
+            guard let raw = vault.rawCipher(id: itemId), let cache = AccountStore.loadCache(accountId),
                   let cipher = try SyncResponse.decode(cache).ciphers.first(where: { $0.id == itemId }),
                   let itemKey = vault.keyring.key(for: cipher) else { throw SaveError.vaultOutOfDate }
             try await client.updateCipher(id: itemId, CipherEditor.updatedCipher(raw: raw, edit: edit, key: itemKey))

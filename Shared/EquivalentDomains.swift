@@ -1,4 +1,5 @@
 import Foundation
+import VaultwardenAPI
 
 /// Sites that share sign-ins — the server's equivalent domains (yours, plus Bitwarden's global list unless you turned
 /// a group off): a login saved for google.com also fills on youtube.com.
@@ -9,6 +10,20 @@ struct EquivalentDomains: Sendable {
     static let none = EquivalentDomains(groups: [])
 
     init(groups: [Set<String>]) { self.groups = groups }
+
+    /// Directly from the already-decoded `SyncResponse.Domains` (avoids re-parsing the sync payload).
+    init(domains: SyncResponse.Domains?) {
+        guard let domains else { self.init(groups: []); return }
+        var groups: [Set<String>] = []
+        for group in domains.equivalentDomains ?? [] {
+            groups.append(Set(group.map { $0.lowercased() }))
+        }
+        for global in domains.globalEquivalentDomains ?? [] {
+            guard global.excluded != true, let list = global.domains else { continue }
+            groups.append(Set(list.map { $0.lowercased() }))
+        }
+        self.init(groups: groups.filter { $0.count > 1 })
+    }
 
     /// From a sync payload (`domains`: `equivalentDomains` and `globalEquivalentDomains`, excluded ones skipped).
     init(syncData: Data) {
