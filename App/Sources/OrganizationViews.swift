@@ -55,7 +55,7 @@ struct SelectionBar: View {
             button("xmark", "Clear Selection") { clear() }
         }
         .padding(.horizontal, 6).frame(height: 42)
-        .background(.regularMaterial, in: .capsule)
+        .adaptiveMaterial(.regularMaterial, in: .capsule)
         .overlay(Capsule().strokeBorder(Color.panelEdge))
         .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
     }

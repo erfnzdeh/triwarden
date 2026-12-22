@@ -325,7 +325,7 @@ struct SearchSuggestionList: View {
         }
         .padding(5)
         .frame(width: 260)
-        .background(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
+        .adaptiveMaterial(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
         .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
     }
@@ -392,7 +392,7 @@ struct SearchFilterMenu: View {
 /// Shown only while a filter is on. Chips pop in and out (the app's snappy spring); with Reduce Motion they fade.
 struct SearchFilterBar: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     /// How many items the filters leave, for the count at the end.
     var resultCount: Int
 

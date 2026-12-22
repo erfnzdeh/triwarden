@@ -6,6 +6,8 @@ import SwiftUI
 /// quick actions into the app, a fresh password, the SSH agent, and sync / Watchtower at a glance. Same cards, capsules and type as the main window.
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @State private var query = ""
     @FocusState private var searching: Bool
     /// Footer state text: measured so it can slide in on hover without reflowing the row, and kept for trouble.
@@ -53,7 +55,9 @@ struct MenuBarContent: View {
         .padding(10)
         .frame(width: 380)
         // Light: a soft grey wash over the system's near-white glass, so the white cards have something to stand on.
-        .background(Color.menuWash)
+        .background(reduceTransparency
+            ? (scheme == .dark ? Color(red: 0.13, green: 0.135, blue: 0.155) : Color(red: 0.94, green: 0.943, blue: 0.96))
+            : Color.menuWash)
         .background { MenuBarPanelProbe().allowsHitTesting(false) }
         .onAppear { model.captureForeground() }
         .animation(.snappy(duration: 0.22), value: query.isEmpty)
@@ -259,6 +263,7 @@ private struct CircleButton: View {
 }
 
 private struct FooterButton: View {
+    @Environment(\.reduceMotion) private var reduceMotion
     let symbol: String
     let help: LocalizedStringKey
     var spinning = false
@@ -267,7 +272,7 @@ private struct FooterButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
-                .symbolEffect(.rotate, isActive: spinning)
+                .symbolEffect(.rotate, isActive: spinning && Motion.plays && !reduceMotion)
                 .frame(width: 28, height: 28)
         }
         .buttonStyle(.hover)

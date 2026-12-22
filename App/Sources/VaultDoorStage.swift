@@ -43,7 +43,7 @@ struct VaultDoorStage: View {
     }
 
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @Environment(\.vaultDoorFrozen) private var frozen
     @Environment(\.gatePassing) private var gatePassing
     /// Opt-in: the door drifts while it waits. Off (the default), it's still art; typing still turns the tumblers.

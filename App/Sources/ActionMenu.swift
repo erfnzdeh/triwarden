@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum ActionMenuPresentation {
-    static var animates: Bool { Motion.plays && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var animates: Bool { Motion.plays && !Motion.isReduced }
 }
 
 /// Shared toolbar menus: stable icon columns, independent checkmarks and a translucent neutral selection wash that preserves the material underneath.

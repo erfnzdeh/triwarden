@@ -828,7 +828,7 @@ final class AppModel {
     func refreshHelpScrim() {
         let on = (shortcutsWindow?.isShown == true) || (helpWindow?.isShown == true)
         guard helpScrim != on else { return }
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if Motion.isReduced {
             helpScrim = on
         } else {
             withAnimation(.easeOut(duration: 0.22)) { helpScrim = on }
@@ -2817,7 +2817,7 @@ final class AppModel {
     }
 
     /// The gate's plates sliding apart and together on unlock and lock: off with Reduce Motion (the lock screen fades).
-    static var gateAnimates: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var gateAnimates: Bool { !Motion.isReduced }
 
     /// The vault door's open/close sequences before and after the gate: opt-in, Settings › Security › Full vault-door
     /// animation (and never with Reduce Motion).

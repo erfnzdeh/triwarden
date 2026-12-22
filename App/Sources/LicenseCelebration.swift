@@ -10,7 +10,7 @@ struct RegistrationBadge: View {
     /// Snapshots: draw this moment of the celebration (seconds in) instead of animating.
     var frozenAt: Double?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @State private var playing = false
 
     private static let size: CGFloat = 64

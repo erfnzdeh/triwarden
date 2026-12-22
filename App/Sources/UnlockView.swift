@@ -175,7 +175,7 @@ struct UnlockView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
+            .adaptiveMaterial(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
             .frame(maxWidth: 460)
             .transition(.opacity)
@@ -644,7 +644,7 @@ struct SSHUnlockBanner: View {
                 .help(Text("Refuse this signature"))
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(.regularMaterial, in: .capsule)
+        .adaptiveMaterial(.regularMaterial, in: .capsule)
         .overlay(Capsule().strokeBorder(.separator, lineWidth: 0.5))
         .accessibilityElement(children: .combine)
     }

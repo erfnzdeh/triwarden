@@ -277,6 +277,8 @@ private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
     @State private var selectedAppearance = AppearanceSetting.current
+    @AppStorage(Pref.reduceMotion) private var reduceMotion = false
+    @AppStorage(Pref.reduceTransparency) private var reduceTransparency = false
     @AppStorage(Pref.fullDoorAnimation) private var fullDoorAnimation = false
     @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.whenUnset.rawValue
     @State private var autoFillOn: Bool?
@@ -334,6 +336,17 @@ private struct GeneralSettings: View {
                         Text("The door drifts while it waits, turns its rings into line and comes apart before the gate opens, and builds itself again when you lock. Enabling this increases CPU usage and power consumption.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    .disabled(reduceMotion)
+                }
+                Toggle(isOn: $reduceMotion) {
+                    Text("Reduce motion")
+                    Text("Turns off animations across Triwarden, including sync spinning and transitions, to lower CPU and battery usage.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Toggle(isOn: $reduceTransparency) {
+                    Text("Reduce transparency")
+                    Text("Replaces window blur, translucent panels and gradient glows with solid backgrounds to lower GPU and CPU usage.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Toggle("Open at login", isOn: $launchAtLogin)

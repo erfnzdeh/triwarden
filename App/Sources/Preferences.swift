@@ -7,6 +7,10 @@ enum Pref {
     static let appearance = "appearance"           // "system" | "light" | "dark"
     static let autoLockMinutes = "autoLockMinutes" // 0 = never
     static let lockOnSleep = "lockOnSleep"
+    /// Opt-in: disables animations across Triwarden (sync spinner, transitions, lock-screen motion) to lower CPU and battery usage.
+    static let reduceMotion = "reduceMotion"
+    /// Opt-in: replaces window blur, translucent materials and gradient glows with solid backgrounds to lower GPU and CPU usage.
+    static let reduceTransparency = "reduceTransparency"
     /// Opt-in, Classic lock screen only: the vault door drifts on the lock screen and plays its open/close sequences (by default only the gate's
     /// plates slide). A new key, so everyone starts with it off, including people who had the old default
     /// `lockAnimations` (retired: it was on by default, so its stored value says nothing about what anyone chose).
@@ -50,7 +54,7 @@ enum Pref {
 
     static func register() {
         UserDefaults.standard.register(defaults: [
-            appearance: "system", autoLockMinutes: 15, lockOnSleep: true, fullDoorAnimation: false,
+            appearance: "system", autoLockMinutes: 15, lockOnSleep: true, reduceMotion: false, reduceTransparency: false, fullDoorAnimation: false,
             lockScreen: LockScreenStyle.whenUnset.rawValue, clipboardSeconds: 30,
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
             showMenuBar: true, closeToMenuBar: false, matchFrontTab: false, matchFrontTabDismissed: false,

@@ -106,20 +106,23 @@ private final class DragVisualEffectView: NSVisualEffectView {
 
 /// Moves the command palette with the pointer. A few points of movement so a click still selects a row,
 /// and the search field is left out so selecting text there doesn't drag the panel.
+/// Uses `NSEvent.mouseLocation` (screen coordinates) rather than SwiftUI's `value.translation`, which is
+/// window-local and would oscillate as the panel itself moves under the pointer.
 private struct PanelDrag: ViewModifier {
-    @State private var origin: NSPoint?
+    @State private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(
-            DragGesture(minimumDistance: 4, coordinateSpace: .global)
-                .onChanged { value in
+            DragGesture(minimumDistance: 4)
+                .onChanged { _ in
                     guard let panel = NSApp.windows.first(where: { $0 is QuickSearchPanel && $0.isVisible }) else { return }
-                    if origin == nil { origin = panel.frame.origin }
-                    guard let origin else { return }
-                    panel.setFrameOrigin(NSPoint(x: origin.x + value.translation.width,
-                                                 y: origin.y - value.translation.height))
+                    let now = NSEvent.mouseLocation
+                    if dragStart == nil { dragStart = (now, panel.frame.origin) }
+                    guard let start = dragStart else { return }
+                    panel.setFrameOrigin(NSPoint(x: start.origin.x + now.x - start.mouse.x,
+                                                 y: start.origin.y + now.y - start.mouse.y))
                 }
-                .onEnded { _ in origin = nil }
+                .onEnded { _ in dragStart = nil }
         )
     }
 }
@@ -152,6 +155,7 @@ struct CommandPalette: View {
     /// Snapshots: start with this typed, and (optionally) the first item's actions open.
     var initialQuery = ""
     var initialActions = false
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @State private var query = ""
     /// Scopes already turned into chips (`>`, `#Work`, `card:`…), ahead of the typed text.
     @State private var scopeTokens: [String] = []
@@ -370,9 +374,16 @@ struct CommandPalette: View {
         }
         .frame(width: 704)
         .background {
-            ZStack {
-                PaletteBackdrop(dark: dark)
-                if !dark { Color.white.opacity(0.62) }
+            Group {
+                if reduceTransparency {
+                    (dark ? Color(red: 0.14, green: 0.145, blue: 0.165) : Color(red: 0.98, green: 0.98, blue: 0.99))
+                        .modifier(PanelDrag())
+                } else {
+                    ZStack {
+                        PaletteBackdrop(dark: dark)
+                        if !dark { Color.white.opacity(0.62).allowsHitTesting(false) }
+                    }
+                }
             }
             .clipShape(.rect(cornerRadius: 22, style: .continuous))
         }

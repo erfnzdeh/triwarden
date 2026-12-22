@@ -48,7 +48,7 @@ struct CountdownRing: View {
     var digits: CGFloat = 0.32
     /// The seconds roll and the ring pops when a new code starts and through the last seconds.
     var lively = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @State private var beat = 0
     @State private var beatScale = 1.0
 

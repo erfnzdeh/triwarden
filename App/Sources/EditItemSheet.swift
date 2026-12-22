@@ -47,7 +47,7 @@ struct EditItemSheet: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     let mode: Mode
     var prefill: Prefill?
     /// In the detail panel rather than a sheet: Cancel and Save sit at the top, by the title.

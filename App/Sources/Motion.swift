@@ -20,7 +20,7 @@ struct MaskedSecret: View {
     var dots = 12
 
     @State private var shown: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     private var mask: String {
         // One dot per character, so the row does not shrink when the flicker finishes.
@@ -75,7 +75,7 @@ struct Rolling<Content: View>: View {
     var keep: Set<Character> = [" "]
     @ViewBuilder let content: (String) -> Content
     @State private var shown: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     private static var glyphs: [Character] { Array("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#$%&*+=?") }
 
@@ -144,7 +144,7 @@ extension View {
 struct ArrivalPop: ViewModifier {
     let arrived: Bool
     @State private var beat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -175,17 +175,55 @@ struct SideOverflowClip: ViewModifier {
 
 /// Off for snapshots and self-tests, which render one frame and must show everything in place.
 enum Motion {
+    /// True when either macOS Reduce Motion or Triwarden's in-app Reduce motion setting is on.
+    static var isReduced: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            || UserDefaults.standard.bool(forKey: Pref.reduceMotion)
+    }
+
     @MainActor static func animation(_ animation: Animation) -> Animation? {
-        plays && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? animation : nil
+        plays && !isReduced ? animation : nil
     }
     static let plays = !CommandLine.arguments.contains { $0 == "--snapshot" || $0.hasPrefix("--selftest") }
+}
+
+extension EnvironmentValues {
+    /// Effective Reduce Motion state for Triwarden views (macOS Reduce Motion OR Settings › General › Reduce motion).
+    @Entry var reduceMotion = false
+    /// Effective Reduce Transparency state for Triwarden views (macOS Reduce Transparency OR Settings › General › Reduce transparency).
+    @Entry var reduceTransparency = false
+}
+
+/// Uses a SwiftUI `Material` normally, or a solid opaque surface when Reduce transparency is enabled.
+private struct AdaptiveMaterial<S: Shape>: ViewModifier {
+    let material: Material
+    let shape: S
+    @Environment(\.reduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.background(
+                scheme == .dark ? Color(red: 0.16, green: 0.165, blue: 0.185) : Color(red: 0.975, green: 0.977, blue: 0.985),
+                in: shape
+            )
+        } else {
+            content.background(material, in: shape)
+        }
+    }
+}
+
+extension View {
+    func adaptiveMaterial<S: Shape>(_ material: Material = .regularMaterial, in shape: S) -> some View {
+        modifier(AdaptiveMaterial(material: material, shape: shape))
+    }
 }
 
 /// A block that rises into place a beat after the one above it (`index`), as a new item opens.
 struct StaggerIn: ViewModifier {
     let index: Int
     @State private var shown = !Motion.plays
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -221,7 +259,7 @@ struct StaggeredStack<Content: View>: View {
 /// A firm side-to-side shake each time `trigger` changes: the field said no.
 struct Shake<Trigger: Equatable>: ViewModifier {
     let trigger: Trigger
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if reduceMotion {
@@ -265,7 +303,7 @@ struct Burst<Trigger: Equatable>: View {
     var color: Color = .yellow
     var count = 8
     var reach: CGFloat = 16
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         if !reduceMotion {
@@ -294,16 +332,27 @@ struct Burst<Trigger: Equatable>: View {
     }
 }
 
-/// Stop inherited and implicit animations at each app surface when Reduce Motion is enabled.
+/// Stop inherited and implicit animations at each app surface when Reduce Motion is enabled
+/// (either in macOS Accessibility settings or in Triwarden's General settings), and propagate
+/// the effective Reduce Motion and Reduce Transparency states.
 struct ReducedMotionPolicy: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
+    @AppStorage(Pref.reduceMotion) private var appReduceMotion = false
+    @AppStorage(Pref.reduceTransparency) private var appReduceTransparency = false
+
+    private var reduced: Bool { systemReduceMotion || appReduceMotion }
+    private var opaque: Bool { systemReduceTransparency || appReduceTransparency }
 
     func body(content: Content) -> some View {
-        content.transaction { transaction in
-            if reduceMotion {
-                transaction.animation = nil
-                transaction.disablesAnimations = true
+        content
+            .environment(\.reduceMotion, reduced)
+            .environment(\.reduceTransparency, opaque)
+            .transaction { transaction in
+                if reduced {
+                    transaction.animation = nil
+                    transaction.disablesAnimations = true
+                }
             }
-        }
     }
 }

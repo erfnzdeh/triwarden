@@ -11,7 +11,7 @@ enum LargeType {
 
     static func show(_ text: String) {
         close()
-        let hosting = NSHostingView(rootView: LargeTypeView(text: text, dismiss: close))
+        let hosting = NSHostingView(rootView: LargeTypeView(text: text, dismiss: close).modifier(ReducedMotionPolicy()))
         hosting.sizingOptions = [.preferredContentSize]
         let panel = KeyPanel(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -76,7 +76,7 @@ struct LargeTypeView: View {
                 .padding(.top, 4)
         }
         .padding(28)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26, style: .continuous))
+        .adaptiveMaterial(.regularMaterial, in: .rect(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.panelEdge))
         .contentShape(.rect)
         .onTapGesture(perform: dismiss)

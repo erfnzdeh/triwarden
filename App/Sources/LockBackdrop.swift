@@ -6,10 +6,17 @@ import SwiftUI
 /// Nothing of the vault shows through either way: its contents are cleared on lock.
 struct LockBackdrop: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @AppStorage(Pref.lockScreen) private var style = LockScreenStyle.whenUnset.rawValue
 
     var body: some View {
-        if LockScreenStyle.showsDoor(style: style) {
+        if reduceTransparency {
+            (scheme == .dark ? Color(red: 0.10, green: 0.105, blue: 0.125) : Color(red: 0.955, green: 0.957, blue: 0.972))
+                .contentShape(.rect)
+                .gesture(WindowDragGesture())
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        } else if LockScreenStyle.showsDoor(style: style) {
             Rectangle().fill(.ultraThinMaterial)
         } else {
             transparent

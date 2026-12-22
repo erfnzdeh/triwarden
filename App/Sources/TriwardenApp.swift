@@ -291,7 +291,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     /// The login and lock screens leave like a vault's inner gate: split along the middle, halves retracting up and down.
     private var gate: AnyTransition {
@@ -477,7 +477,7 @@ private enum ThemeTransition {
         let hadAppearance = current != nil
         current = scheme
         if animated, hadAppearance, Motion.plays,
-           !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+           !Motion.isReduced {
             for window in NSApp.windows where window.isVisible && !window.isMiniaturized {
                 guard let content = window.contentView else { continue }
                 content.wantsLayer = true
