@@ -16,7 +16,7 @@
   <a href="README.es.md">Español</a> ·
   <a href="README.de.md">Deutsch</a> ·
   <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
@@ -127,7 +127,7 @@ Votre mot de passe principal ne quitte jamais votre Mac. Triwarden chiffre le co
 
 Lors de la connexion par mot de passe et de la synchronisation des comptes V2, Triwarden vérifie les signatures de la version de sécurité du compte et de la clé publique. Si la vérification échoue, Triwarden interrompt la connexion ou la synchronisation.
 
-Triwarden fournit des libellés VoiceOver, des raccourcis clavier et prend en charge Augmenter le contraste et Réduire les animations. L’app est disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski et ไทย. Les limites connues sont documentées dans [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Triwarden fournit des libellés VoiceOver, des raccourcis clavier et prend en charge Augmenter le contraste et Réduire les animations. L’app est disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, Українська et ไทย. Les limites connues sont documentées dans [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Assistance et contribution
 

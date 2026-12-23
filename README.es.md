@@ -16,7 +16,7 @@
   <a href="README.fr.md">Français</a> · Español ·
   <a href="README.de.md">Deutsch</a> ·
   <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
@@ -127,7 +127,7 @@ Tu contraseña maestra nunca sale del Mac. Triwarden cifra el contenido de la b�
 
 Al iniciar sesión con contraseña y al sincronizar cuentas V2, Triwarden verifica las firmas de la versión de seguridad de la cuenta y de la clave pública. Si la verificación falla, Triwarden interrumpe el inicio de sesión o la sincronización.
 
-Triwarden incluye etiquetas de VoiceOver, atajos de teclado y compatibilidad con Aumentar contraste y Reducir movimiento. La aplicación está disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski y ไทย. Las limitaciones conocidas están documentadas en [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Triwarden incluye etiquetas de VoiceOver, atajos de teclado y compatibilidad con Aumentar contraste y Reducir movimiento. La aplicación está disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, Українська y ไทย. Las limitaciones conocidas están documentadas en [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Soporte y contribuciones
 

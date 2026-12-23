@@ -62,6 +62,12 @@
             "state": "translated",
             "value": "Konto"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обліковий запис"
+          }
         }
       }
     },
@@ -125,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adresse"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адреса"
           }
         }
       }
@@ -190,6 +202,12 @@
             "state": "translated",
             "value": "Abbrechen"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скасувати"
+          }
         }
       }
     },
@@ -253,6 +271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kartennummer"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер картки"
           }
         }
       }
@@ -318,6 +342,12 @@
             "state": "translated",
             "value": "Karteninhaber"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Власник картки"
+          }
         }
       }
     },
@@ -381,6 +411,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unternehmen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компанія"
           }
         }
       }
@@ -446,6 +482,12 @@
             "state": "translated",
             "value": "正在完成通行密鑰請求"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершення запиту ключа доступу"
+          }
         }
       }
     },
@@ -509,6 +551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passkey konnte nicht gespeichert werden: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося зберегти ключ доступу: %@"
           }
         }
       }
@@ -574,6 +622,12 @@
             "state": "translated",
             "value": "E-Mail"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ел. пошта"
+          }
         }
       }
     },
@@ -637,6 +691,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ende-zu-Ende-verschlüsselt"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наскрізне шифрування"
           }
         }
       }
@@ -702,6 +762,12 @@
             "state": "translated",
             "value": "Gültig bis"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Діє до"
+          }
         }
       }
     },
@@ -765,6 +831,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausfüllen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заповнити"
           }
         }
       }
@@ -830,6 +902,12 @@
             "state": "translated",
             "value": "Einmalcode ausfüllen"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заповнити одноразовий код"
+          }
         }
       }
     },
@@ -893,6 +971,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passwort ausfüllen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заповнити пароль"
           }
         }
       }
@@ -958,6 +1042,12 @@
             "state": "translated",
             "value": "Code ausfüllen"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заповнити код"
+          }
         }
       }
     },
@@ -1022,6 +1112,12 @@
             "state": "translated",
             "value": "Fingerabdruck"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відбиток"
+          }
         }
       }
     },
@@ -1085,6 +1181,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enthält einen Passkey"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Має ключ доступу"
           }
         }
       }
@@ -1156,6 +1258,12 @@
             "state": "translated",
             "value": "Passwort ausblenden"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приховати пароль"
+          }
         }
       }
     },
@@ -1219,6 +1327,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Führerscheinnummer"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер посвідчення водія"
           }
         }
       }
@@ -1290,6 +1404,12 @@
             "state": "translated",
             "value": "Master-Passwort"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Головний пароль"
+          }
         }
       }
     },
@@ -1353,6 +1473,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назва"
           }
         }
       }
@@ -1418,6 +1544,12 @@
             "state": "translated",
             "value": "Personalausweis- / Sozialversicherungsnummer"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Національний ID / SSN"
+          }
         }
       }
     },
@@ -1481,6 +1613,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neuer Login"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новий логін"
           }
         }
       }
@@ -1546,6 +1684,12 @@
             "state": "translated",
             "value": "Neuer Passkey"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новий ключ доступу"
+          }
         }
       }
     },
@@ -1609,6 +1753,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nein"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ні"
           }
         }
       }
@@ -1674,6 +1824,12 @@
             "state": "translated",
             "value": "Keine Logins für diese Website"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Немає логінів для цього сайту"
+          }
         }
       }
     },
@@ -1737,6 +1893,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Passkeys für diese Website"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Немає ключів доступу для цього сайту"
           }
         }
       }
@@ -1802,6 +1964,12 @@
             "state": "translated",
             "value": "Keine Ergebnisse"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Немає результатів"
+          }
         }
       }
     },
@@ -1865,6 +2033,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht angemeldet"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ви не увійшли"
           }
         }
       }
@@ -1930,6 +2104,12 @@
             "state": "translated",
             "value": "Öffne Triwarden und melde dich zuerst an."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спершу відкрийте Triwarden і увійдіть."
+          }
         }
       }
     },
@@ -1993,6 +2173,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffne Triwarden und melde dich erneut bei diesem Konto an."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте Triwarden і знову увійдіть у цей обліковий запис."
           }
         }
       }
@@ -2058,6 +2244,12 @@
             "state": "translated",
             "value": "Öffne Triwarden einmal, um deinen Tresor herunterzuladen."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте Triwarden один раз, щоб завантажити своє сховище."
+          }
         }
       }
     },
@@ -2121,6 +2313,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffne Triwarden einmal, um deinen Tresor zu aktualisieren."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте Triwarden один раз, щоб оновити своє сховище."
           }
         }
       }
@@ -2186,6 +2384,12 @@
             "state": "translated",
             "value": "Die mit Triwarden gespeicherten Passkeys erscheinen hier."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тут з’являтимуться ключі доступу, збережені в Triwarden."
+          }
         }
       }
     },
@@ -2249,6 +2453,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reisepassnummer"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер паспорта"
           }
         }
       }
@@ -2314,6 +2524,12 @@
             "state": "translated",
             "value": "Telefon"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Телефон"
+          }
         }
       }
     },
@@ -2378,6 +2594,12 @@
             "state": "translated",
             "value": "Privater Schlüssel"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закритий ключ"
+          }
         }
       }
     },
@@ -2441,6 +2663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffentlicher Schlüssel"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкритий ключ"
           }
         }
       }
@@ -2512,6 +2740,12 @@
             "state": "translated",
             "value": "Anzeigen (⌥⌘R oder ⌥ gedrückt halten)"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показати (⌥⌘R або утримуйте ⌥)"
+          }
         }
       }
     },
@@ -2575,6 +2809,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passkey speichern"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зберегти ключ доступу"
           }
         }
       }
@@ -2640,6 +2880,12 @@
             "state": "translated",
             "value": "Einen Passkey speichern"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зберегти ключ доступу"
+          }
         }
       }
     },
@@ -2703,6 +2949,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speichern in"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зберегти в"
           }
         }
       }
@@ -2768,6 +3020,12 @@
             "state": "translated",
             "value": "Wird verschlüsselt in deinem Tresor gespeichert und mit deinen anderen Geräten synchronisiert."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Збережено в зашифрованому вигляді у вашому сховищі й синхронізовано з іншими вашими пристроями."
+          }
         }
       }
     },
@@ -2831,6 +3089,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf allen Geräten in deinem Tresor gespeichert."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Збережено у вашому сховищі на кожному пристрої."
           }
         }
       }
@@ -2896,6 +3160,12 @@
             "state": "translated",
             "value": "Suche nach einem beliebigen Eintrag zum Ausfüllen."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шукайте, щоб заповнити дані з будь-якого запису."
+          }
         }
       }
     },
@@ -2959,6 +3229,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tresor durchsuchen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шукати в сховищі"
           }
         }
       }
@@ -3024,6 +3300,12 @@
             "state": "translated",
             "value": "Sicherheitscode"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код безпеки"
+          }
         }
       }
     },
@@ -3087,6 +3369,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gemeinsamer Tresor"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спільне сховище"
           }
         }
       }
@@ -3158,6 +3446,12 @@
             "state": "translated",
             "value": "Passwort anzeigen"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показати пароль"
+          }
         }
       }
     },
@@ -3221,6 +3515,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anmelden"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увійти"
           }
         }
       }
@@ -3286,6 +3586,12 @@
             "state": "translated",
             "value": "Mit einem Passkey anmelden"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увійти за допомогою ключа доступу"
+          }
         }
       }
     },
@@ -3349,6 +3655,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在登入…"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виконується вхід…"
           }
         }
       }
@@ -3414,6 +3726,12 @@
             "state": "translated",
             "value": "Dieser Passkey kann hier nicht verwendet werden."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей ключ доступу тут використати не можна."
+          }
         }
       }
     },
@@ -3477,6 +3795,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dies ersetzt den bereits für diesen Login gespeicherten Passkey."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це замінить ключ доступу, уже збережений у цьому логіні."
           }
         }
       }
@@ -3542,6 +3866,12 @@
             "state": "translated",
             "value": "Diese Website benötigt einen Schlüsseltyp, den Triwarden nicht erstellen kann."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цьому сайту потрібен тип ключа, який Triwarden не може створити."
+          }
         }
       }
     },
@@ -3602,6 +3932,12 @@
           }
         },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Touch ID"
@@ -3670,6 +4006,12 @@
             "state": "translated",
             "value": "Entsperren"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розблокувати"
+          }
         }
       }
     },
@@ -3733,6 +4075,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用此通行密鑰登入前請先解鎖。"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розблокуйте, перш ніж увійти за допомогою цього ключа доступу."
           }
         }
       }
@@ -3798,6 +4146,12 @@
             "state": "translated",
             "value": "Zum Ausfüllen entsperren"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розблокуйте, щоб заповнити"
+          }
         }
       }
     },
@@ -3861,6 +4215,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zum Speichern des Passkeys entsperren"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розблокуйте, щоб зберегти ключ доступу"
           }
         }
       }
@@ -3926,6 +4286,12 @@
             "state": "translated",
             "value": "Zum Anmelden entsperren"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розблокуйте, щоб увійти"
+          }
         }
       }
     },
@@ -3989,6 +4355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benutzername"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ім’я користувача"
           }
         }
       }
@@ -4054,6 +4426,12 @@
             "state": "translated",
             "value": "Falsches Master-Passwort."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неправильний головний пароль."
+          }
         }
       }
     },
@@ -4117,6 +4495,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ja"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Так"
           }
         }
       }
@@ -4182,6 +4566,12 @@
             "state": "translated",
             "value": "ein Passwort ausfüllen"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "заповнити пароль"
+          }
         }
       }
     },
@@ -4245,6 +4635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "einen Passkey speichern"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "зберегти ключ доступу"
           }
         }
       }
@@ -4310,6 +4706,12 @@
             "state": "translated",
             "value": "mit einem Passkey anmelden"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "увійти за допомогою ключа доступу"
+          }
         }
       }
     },
@@ -4373,6 +4775,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "帳號"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер рахунку"
           }
         }
       }
@@ -4438,6 +4846,12 @@
             "state": "translated",
             "value": "帳戶類型"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тип рахунку"
+          }
         }
       }
     },
@@ -4501,6 +4915,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "銀行名稱"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назва банку"
           }
         }
       }
@@ -4566,6 +4986,12 @@
             "state": "translated",
             "value": "銀行電話"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Телефон банку"
+          }
         }
       }
     },
@@ -4629,6 +5055,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "分行代碼"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер відділення"
           }
         }
       }
@@ -4694,6 +5126,12 @@
             "state": "translated",
             "value": "出生日期"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата народження"
+          }
         }
       }
     },
@@ -4757,6 +5195,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "有效期限"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата закінчення терміну дії"
           }
         }
       }
@@ -4822,6 +5266,12 @@
             "state": "translated",
             "value": "名字"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ім’я"
+          }
         }
       }
     },
@@ -4886,6 +5336,12 @@
             "state": "translated",
             "value": "名"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ім’я"
+          }
         }
       }
     },
@@ -4946,6 +5402,12 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IBAN"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "IBAN"
@@ -5014,6 +5476,12 @@
             "state": "translated",
             "value": "簽發日期"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата видачі"
+          }
         }
       }
     },
@@ -5077,6 +5545,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "簽發機關"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орган, що видав"
           }
         }
       }
@@ -5142,6 +5616,12 @@
             "state": "translated",
             "value": "簽發國家"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Країна видачі"
+          }
         }
       }
     },
@@ -5205,6 +5685,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "簽發州 / 省"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Штат / провінція видачі"
           }
         }
       }
@@ -5270,6 +5756,12 @@
             "state": "translated",
             "value": "姓氏"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прізвище"
+          }
         }
       }
     },
@@ -5333,6 +5825,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "駕照類別"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Категорія посвідчення водія"
           }
         }
       }
@@ -5398,6 +5896,12 @@
             "state": "translated",
             "value": "中間名"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По батькові"
+          }
         }
       }
     },
@@ -5461,6 +5965,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "帳戶持有人"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Власник рахунку"
           }
         }
       }
@@ -5526,6 +6036,12 @@
             "state": "translated",
             "value": "身分證字號"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер національного посвідчення особи"
+          }
         }
       }
     },
@@ -5589,6 +6105,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "國籍"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Громадянство"
           }
         }
       }
@@ -5654,6 +6176,12 @@
             "state": "translated",
             "value": "護照類型"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тип паспорта"
+          }
         }
       }
     },
@@ -5717,6 +6245,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "PIN 碼"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN"
           }
         }
       }
@@ -5782,6 +6316,12 @@
             "state": "translated",
             "value": "PIN 碼解鎖已不再設定。請使用主密碼。"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розблокування за допомогою PIN більше не налаштовано. Скористайтеся головним паролем."
+          }
         }
       }
     },
@@ -5845,6 +6385,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "出生地"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Місце народження"
           }
         }
       }
@@ -5910,6 +6456,12 @@
             "state": "translated",
             "value": "銀行代碼"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер маршрутизації"
+          }
         }
       }
     },
@@ -5973,6 +6525,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "性別"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стать"
           }
         }
       }
@@ -6038,6 +6596,12 @@
             "state": "translated",
             "value": "姓"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прізвище"
+          }
         }
       }
     },
@@ -6098,6 +6662,12 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SWIFT / BIC"
+          }
+        },
+        "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "SWIFT / BIC"
@@ -6166,6 +6736,12 @@
             "state": "translated",
             "value": "PIN 碼錯誤次數過多，已停用 PIN 碼。請使用主密碼。"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забагато неправильних PIN, тому PIN вимкнено. Використайте головний пароль."
+          }
         }
       }
     },
@@ -6229,6 +6805,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "改用主密碼"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Використати головний пароль"
           }
         }
       }
@@ -6294,6 +6876,12 @@
             "state": "translated",
             "value": "改用 PIN 碼"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Використати PIN"
+          }
         }
       }
     },
@@ -6357,6 +6945,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "PIN 碼錯誤，還可再試 %lld 次。"
+          }
+        },
+        "uk": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Неправильний PIN. Залишилася %lld спроба."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Неправильний PIN. Залишилося %lld спроби."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Неправильний PIN. Залишилося %lld спроб."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Неправильний PIN. Залишилося %lld спроби."
+                }
+              }
+            }
           }
         }
       }
@@ -6423,6 +7041,12 @@
             "state": "translated",
             "value": "伺服器位址無效。請檢查後再試一次。"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адреса сервера недійсна. Перевірте її й спробуйте ще раз."
+          }
         }
       }
     },
@@ -6487,6 +7111,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udało się połączyć z serwerem."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося підключитися до сервера."
           }
         }
       }
@@ -6553,6 +7183,12 @@
             "state": "translated",
             "value": "伺服器錯誤（%lld）：%@"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помилка сервера (%1$lld): %2$@"
+          }
         }
       }
     },
@@ -6617,6 +7253,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "此帳號需要兩步驟登入代碼。"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для цього облікового запису потрібен код двоетапної перевірки."
           }
         }
       }
@@ -6683,6 +7325,12 @@
             "state": "translated",
             "value": "伺服器已透過電子郵件傳送驗證此 Mac 的代碼。請輸入代碼以繼續。"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер надіслав електронною поштою код для підтвердження цього Mac. Введіть його, щоб продовжити."
+          }
         }
       }
     },
@@ -6747,6 +7395,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "伺服器使用 Triwarden 不支援的金鑰衍生設定（%lld）。"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер використовує параметр виведення ключа, який Triwarden не підтримує (%lld)."
           }
         }
       }
@@ -6813,6 +7467,12 @@
             "state": "translated",
             "value": "伺服器未傳送此帳號的加密金鑰。"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не надіслав ключ шифрування цього облікового запису."
+          }
         }
       }
     },
@@ -6877,6 +7537,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法解密來自伺服器的資料（%@）。"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося розшифрувати дані із сервера (%@)."
           }
         }
       }
@@ -6943,6 +7609,12 @@
             "state": "translated",
             "value": "Błąd serwera (%lld)."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помилка сервера (%lld)."
+          }
         }
       }
     },
@@ -7008,6 +7680,12 @@
             "state": "translated",
             "value": "Bitwarden poprosił o captcha. Zaloguj się raz na vault.bitwarden.com z tej sieci, a następnie spróbuj ponownie."
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitwarden вимагає перевірку CAPTCHA. Увійдіть один раз на vault.bitwarden.com із цієї мережі, а потім спробуйте ще раз."
+          }
         }
       }
     },
@@ -7071,6 +7749,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac 密碼"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пароль Mac"
           }
         }
       }

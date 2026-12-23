@@ -16,7 +16,7 @@
   <a href="README.es.md">Español</a> ·
   <a href="README.de.md">Deutsch</a> ·
   <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
@@ -127,7 +127,7 @@ make run
 
 你的主密码不会离开这台 Mac。上传前，Triwarden 会在 Mac 上加密密码库内容。详情与漏洞报告方式请参阅 [SECURITY.md](SECURITY.md)。
 
-Triwarden 提供 VoiceOver 标签、键盘快捷键、增强对比度和减弱动态效果支持。App 支持 English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski 和ไทย；已知限制请参阅 [ACCESSIBILITY.md](ACCESSIBILITY.md)。
+Triwarden 提供 VoiceOver 标签、键盘快捷键、增强对比度和减弱动态效果支持。App 支持 English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski、Українська 和ไทย；已知限制请参阅 [ACCESSIBILITY.md](ACCESSIBILITY.md)。
 
 ## 支持与贡献
 

@@ -16,7 +16,7 @@
   <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · Deutsch ·
   <a href="README.tr.md">Türkçe</a>
   <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> ·
-  Deutsch · <a href="README.pl.md">Polski</a>
+  Deutsch · <a href="README.pl.md">Polski</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
@@ -126,7 +126,7 @@ Dein Master-Passwort und die entschlüsselten Tresorschlüssel verlassen den Mac
 
 Bei der Anmeldung mit Passwort und bei der Synchronisierung von V2-Konten prüft Triwarden die Signaturen der Sicherheitsversion des Kontos und des öffentlichen Schlüssels. Schlägt die Prüfung fehl, bricht Triwarden die Anmeldung oder Synchronisierung ab.
 
-Triwarden bietet VoiceOver-Beschriftungen und Tastaturkurzbefehle und unterstützt die macOS-Einstellungen „Kontrast erhöhen“ und „Bewegung reduzieren“. Die App ist auf Englisch, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski und ไทย verfügbar. Bekannte Einschränkungen sind in [ACCESSIBILITY.md](ACCESSIBILITY.md) dokumentiert.
+Triwarden bietet VoiceOver-Beschriftungen und Tastaturkurzbefehle und unterstützt die macOS-Einstellungen „Kontrast erhöhen“ und „Bewegung reduzieren“. Die App ist auf Englisch, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, Українська und ไทย verfügbar. Bekannte Einschränkungen sind in [ACCESSIBILITY.md](ACCESSIBILITY.md) dokumentiert.
 
 ## Support und Mitarbeit
 

@@ -126,7 +126,7 @@ V2 アカウントでのパスワードによるサインイン時と同期時�
 
 マスターパスワードが Mac の外に出ることはありません。保管庫の内容はアップロード前に Mac 上で暗号化されます。詳細と脆弱性の非公開報告方法は [SECURITY.md](SECURITY.md) をご覧ください。
 
-Triwarden は VoiceOver ラベル、キーボード操作、コントラストを上げる、視差効果を減らす設定に対応しています。English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski、ไทยを利用できます。既知の制限は [ACCESSIBILITY.md](ACCESSIBILITY.md) に記載しています。
+Triwarden は VoiceOver ラベル、キーボード操作、コントラストを上げる、視差効果を減らす設定に対応しています。English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski、Українська、ไทยを利用できます。既知の制限は [ACCESSIBILITY.md](ACCESSIBILITY.md) に記載しています。
 
 ## サポートとコントリビューション
 

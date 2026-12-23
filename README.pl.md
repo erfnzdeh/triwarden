@@ -14,7 +14,7 @@
   <a href="README.zh-HK.md">粵語</a> · <a href="README.zh-Hans.md">简体中文</a> ·
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> ·
   <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> ·
-  <a href="README.de.md">Deutsch</a> · Polski
+  <a href="README.de.md">Deutsch</a> · Polski · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
@@ -124,7 +124,7 @@ Hasło główne i odszyfrowane klucze sejfu nigdy nie opuszczają Maca. Triwarde
 
 Przy logowaniu hasłem i synchronizacji kont V2 Triwarden weryfikuje podpisy wersji bezpieczeństwa konta i klucza publicznego. Jeśli weryfikacja się nie powiedzie, Triwarden przerywa logowanie lub synchronizację.
 
-Triwarden ma etykiety VoiceOver i skróty klawiszowe oraz obsługuje ustawienia macOS „Zwiększ kontrast” i „Ogranicz ruch”. Aplikacja jest dostępna w językach: English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski i ไทย. Znane ograniczenia opisuje [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Triwarden ma etykiety VoiceOver i skróty klawiszowe oraz obsługuje ustawienia macOS „Zwiększ kontrast” i „Ogranicz ruch”. Aplikacja jest dostępna w językach: English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, Українська i ไทย. Znane ograniczenia opisuje [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Wsparcie i współpraca
 

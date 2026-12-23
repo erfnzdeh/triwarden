@@ -96,6 +96,12 @@
             "state": "translated",
             "value": "從你的 Triwarden 保險庫填入及儲存登入資料。"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заповнюйте та зберігайте логіни зі свого сховища Triwarden."
+          }
         }
       }
     }

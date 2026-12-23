@@ -16,7 +16,7 @@
   <a href="README.es.md">Español</a> ·
   <a href="README.de.md">Deutsch</a> ·
   <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
@@ -127,7 +127,7 @@ V2 계정에 마스터 암호로 로그인하거나 계정을 동기화할 때 T
 
 마스터 암호는 Mac을 떠나지 않습니다. 볼트 내용은 업로드 전에 Mac에서 암호화됩니다. 자세한 내용과 비공개 취약점 신고 방법은 [SECURITY.md](SECURITY.md)를 확인하세요.
 
-Triwarden은 VoiceOver 레이블, 키보드 단축키, 대비 증가 및 동작 줄이기를 지원합니다. English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, ไทย를 사용할 수 있습니다. 알려진 제한 사항은 [ACCESSIBILITY.md](ACCESSIBILITY.md)에 설명되어 있습니다.
+Triwarden은 VoiceOver 레이블, 키보드 단축키, 대비 증가 및 동작 줄이기를 지원합니다. English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, Українська, ไทย를 사용할 수 있습니다. 알려진 제한 사항은 [ACCESSIBILITY.md](ACCESSIBILITY.md)에 설명되어 있습니다.
 
 ## 지원 및 기여
 

@@ -4,6 +4,7 @@ import en from '../locales/en.json';
 import de from '../locales/de.json';
 import ja from '../locales/ja.json';
 import pl from '../locales/pl.json';
+import uk from '../locales/uk.json';
 import zhCN from '../locales/zh_CN.json';
 import zhTW from '../locales/zh_TW.json';
 
@@ -27,6 +28,7 @@ describe('locales', () => {
     ['zh_CN', zhCN],
     ['ja', ja],
     ['pl', pl],
+    ['uk', uk],
   ] as const)('%s has the same keys as en', (_name, catalog) => {
     expect(leafKeys(catalog as Record<string, unknown>).sort()).toEqual([...expected].sort());
   });

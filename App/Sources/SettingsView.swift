@@ -296,7 +296,7 @@ private struct GeneralSettings: View {
             Section {
                 LanguagePicker()
             } footer: {
-                Text("Triwarden is available in English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski and ไทย. The AutoFill panel follows the system's language.")
+                Text("Triwarden is available in English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, Українська and ไทย. The AutoFill panel follows the system's language.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -1889,7 +1889,7 @@ private struct LanguagePicker: View {
     static let choices: [(code: String, name: String)] = [
         ("", String(localized: "System Default")), ("en", "English"), ("de", "Deutsch"), ("zh-Hant", "繁體中文"),
         ("zh-HK", "粵語"), ("zh-Hans", "简体中文"), ("ja", "日本語"),
-        ("ko", "한국어"), ("fr", "Français"), ("es", "Español"), ("pl", "Polski"), ("th", "ไทย"),
+        ("ko", "한국어"), ("fr", "Français"), ("es", "Español"), ("pl", "Polski"), ("uk", "Українська"), ("th", "ไทย"),
     ]
 
     /// What the app was launched with ("" = the system's choice).

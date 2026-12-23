@@ -63,6 +63,12 @@
             "state": "translated",
             "value": "使用 Triwarden 產生密碼"
           }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Згенерувати пароль за допомогою Triwarden"
+          }
         }
       }
     }
