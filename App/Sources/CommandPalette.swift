@@ -160,6 +160,7 @@ struct CommandPalette: View {
     /// Scopes already turned into chips (`>`, `#Work`, `card:`…), ahead of the typed text.
     @State private var scopeTokens: [String] = []
     @State private var index = 0
+    /// False while the palette is closed, so the last search never shows for a frame on the next open.
     @State private var appeared = false
     @FocusState private var focused: Bool
     /// Bumped to put the keyboard in the unlock row's password field.
@@ -389,7 +390,6 @@ struct CommandPalette: View {
         }
         .animation(Motion.animation(.spring(duration: 0.34, bounce: 0.12)), value: index)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.primary.opacity(dark ? 0.14 : 0.08), lineWidth: 0.5))
-        .scaleEffect(x: appeared ? 1 : 0.92, y: appeared ? 1 : 0.94, anchor: .center)
         .opacity(appeared ? 1 : 0)
     }
 
@@ -415,8 +415,7 @@ struct CommandPalette: View {
                     if case .item(let item)? = entries.first { actionsFor = item; index = 0 }
                 }
             }
-            appeared = false
-            withAnimation(.spring(duration: 0.24, bounce: 0.18)) { appeared = true }
+            appeared = true // the pop-in is PaletteContainer's
             // VoiceOver reads the field first; then, without cutting it off, the result Return would run.
             if model.quickSearchNonce > 0 { announceSoon(after: .milliseconds(700), priority: .low) }
         }
@@ -533,10 +532,6 @@ struct CommandPalette: View {
                         SSHPaletteLine(choice: choice, selected: i == index)
                     }
                 }
-                .opacity(appeared ? 1 : 0)
-                .offset(y: appeared ? 0 : 4)
-                .animation(appeared ? .spring(duration: 0.22, bounce: 0.12).delay(0.015 * Double(min(i, 6))) : nil,
-                           value: appeared)
                 .contentShape(.rect)
                 .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
