@@ -644,12 +644,17 @@ struct CommandPalette: View {
             if item.username != nil { footerHint("⌃↵", "Username") }
             if item.password != nil { footerHint("⌥↵", "Password") }
             if item.totp != nil { footerHint("⌘↵", "Code") }
+            if item.sshURL != nil { footerHint("⌘O", "Connect with SSH") }
             Text("Hold ⇧ to submit")
                 .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
         } else {
             if item.password != nil { footerHint("⌘↵", "Copy password") }
             if item.totp != nil { footerHint("⌥↵", "Copy code") }
-            if item.host != nil { footerHint("⇧↵", "Open website") }
+            if item.kind == .login, item.sshURL != nil {
+                footerHint("⌘O", "Connect with SSH")
+            } else if item.host != nil {
+                footerHint("⇧↵", "Open website")
+            }
         }
     }
 
@@ -693,6 +698,7 @@ struct CommandPalette: View {
     private func commandKey(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers == .command else { return .ignored }
         if press.characters == "r", generateRequest != nil { regenerate(); return .handled }
+        if press.characters == "o", connect() { return .handled } // a server
         if let n = Int(press.characters), (1...9).contains(n), n <= entries.count {
             index = n - 1
             run([])
@@ -876,6 +882,18 @@ struct CommandPalette: View {
         }
     }
 
+    /// ⌘O: connects to the login's `ssh://` server. ↵ keeps typing its username and password. False when there is none.
+    private func connect() -> Bool {
+        // An item's actions are open: they are all about that item, whichever row is highlighted.
+        let item: VaultItem
+        if let actionsFor { item = actionsFor }
+        else if case .item(let highlighted)? = highlightedEntry { item = highlighted }
+        else { return false }
+        guard item.kind == .login, let url = item.sshURL else { return false }
+        finish(item) { NSWorkspace.shared.open(url) }
+        return true
+    }
+
     /// Announce copies without holding the keyboard while a confirmation fades.
     private func finish(_ item: VaultItem?, announcement: String? = nil, _ work: @escaping () -> Void) {
         if let item { PaletteRecents.note(item.id) }
@@ -929,6 +947,11 @@ struct CommandPalette: View {
                 finish(item, announcement: String(localized: "\(label) copied")) { model.copy(value(), label: label) }
             })
         }
+        if item.kind == .login, let ssh = item.sshURL {
+            list.append(PaletteCommand(id: "ssh", title: String(localized: "Connect with SSH"), symbol: "terminal", shortcut: "⌘O") {
+                finish(item) { NSWorkspace.shared.open(ssh) }
+            })
+        }
         if let context, item.kind == .login, item.username != nil || item.password != nil {
             list.append(PaletteCommand(id: "fill", title: String(localized: "Fill into \(context.app)"), symbol: "keyboard", shortcut: "↵") {
                 fill(item, into: context, [])
@@ -955,9 +978,11 @@ struct CommandPalette: View {
             copy("notes", String(localized: "Copy Notes"), "note.text", shortcut: "⌃⌘N", label: String(localized: "Notes")) { notes }
         }
         if let url = item.websiteURL {
-            list.append(PaletteCommand(id: "open-site", title: String(localized: "Open Website"), symbol: "safari", shortcut: "⇧↵") {
-                finish(item) { NSWorkspace.shared.open(url) }
-            })
+            if item.sshURL == nil {
+                list.append(PaletteCommand(id: "open-site", title: String(localized: "Open Website"), symbol: "safari", shortcut: "⇧↵") {
+                    finish(item) { NSWorkspace.shared.open(url) }
+                })
+            }
             list.append(PaletteCommand(id: "copy-site", title: String(localized: "Copy Website"), symbol: "link") {
                 PaletteRecents.note(item.id)
                 model.copyPlain(url.absoluteString)
