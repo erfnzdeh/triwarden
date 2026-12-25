@@ -16,6 +16,35 @@ import TriCrypto
         #expect(sync.ciphers.first?.login?.uris?.first?.uri == "2.q|q|q")
     }
 
+    /// Keys that are already camelCase skip the String work. Whatever the key, the result has to be what
+    /// lowercasing its first Character gives (and keys with an underscore are left alone).
+    @Test func keyCasingMatchesLowercasingTheFirstCharacter() throws {
+        struct Keys: Decodable {
+            struct Key: CodingKey {
+                var stringValue: String
+                var intValue: Int? { nil }
+                init(stringValue: String) { self.stringValue = stringValue }
+                init?(intValue: Int) { nil }
+            }
+            let names: [String]
+            init(from decoder: any Decoder) throws { names = try decoder.container(keyedBy: Key.self).allKeys.map(\.stringValue) }
+        }
+        func reference(_ key: String) -> String {
+            guard let first = key.first, !key.contains("_") else { return key }
+            return first.lowercased() + key.dropFirst()
+        }
+        let keys = [
+            "", "a", "A", "z", "Z", "id", "Id", "ID", "revisionDate", "RevisionDate", "access_token", "Access_Token", "_x", "X_",
+            "1st", "@odata", "[x]", "`x", "{x", "aÉ", "Éa", "éa", "Öl", "ǅx", "Σίσυφος", "🔑Key", "a🔑",
+            "a\u{301}b", "A\u{301}b", "a\u{301}_b", "\u{301}A", "\r\nA", "a\u{200D}B",
+        ]
+        for key in keys {
+            let json = try JSONSerialization.data(withJSONObject: [key: 1])
+            let decoded = try JSONDecoder.vaultwarden.decode(Keys.self, from: json).names
+            #expect(decoded == [reference(key)], "\(key.debugDescription)")
+        }
+    }
+
     @Test func decodesTokenAndTwoFactorChallenge() throws {
         let token = try JSONDecoder.vaultwarden.decode(TokenResponse.self, from: Data(
             #"{"access_token":"a","refresh_token":"r","expires_in":7200,"Key":"2.k|k|k"}"#.utf8))
