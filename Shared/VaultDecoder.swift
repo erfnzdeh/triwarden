@@ -181,105 +181,65 @@ enum VaultDecoder {
                     dec(entry.password).map { VaultItem.PastPassword(password: $0, date: Self.date(entry.lastUsedDate)) }
                 }
             }
-            // Raw values for the editor, by API name.
+            // Raw values for the editor, by API name. A sealed blob carries them decrypted already (`stringProperties`);
+            // otherwise each field is decrypted here. Either way the rows below are built from the same dictionary.
             func raw(_ pairs: [(String, String?)]) -> [String: String] {
                 Dictionary(pairs.compactMap { k, v in dec(v).map { (k, $0) } }, uniquingKeysWith: { a, _ in a })
             }
             switch kind {
             case .unsupported: break
             case .card:
-                if let blob {
-                    let props = blob.stringProperties
-                    item.properties = props
-                    let number = props["number"], month = props["expMonth"], year = props["expYear"]
-                    item.username = number.map { "•••• " + $0.suffix(4) } ?? props["brand"]
-                    item.fields = [
-                        number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
-                        props["cardholderName"].map { ItemField(label: String(localized: "Cardholder"), value: $0) },
-                        (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
-                        props["code"].map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
-                    ].compactMap { $0 }
-                } else {
-                    let c = cipher.card
-                    let props = raw([("cardholderName", c?.cardholderName), ("brand", c?.brand), ("number", c?.number),
-                                     ("expMonth", c?.expMonth), ("expYear", c?.expYear), ("code", c?.code)])
-                    item.properties = props
-                    let number = props["number"]
-                    let month = props["expMonth"], year = props["expYear"]
-                    item.username = number.map { "•••• " + $0.suffix(4) } ?? props["brand"]
-                    item.fields = [
-                        number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
-                        props["cardholderName"].map { ItemField(label: String(localized: "Cardholder"), value: $0) },
-                        (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
-                        props["code"].map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
-                    ].compactMap { $0 }
-                }
+                let c = cipher.card
+                let props = blob?.stringProperties ?? raw([
+                    ("cardholderName", c?.cardholderName), ("brand", c?.brand), ("number", c?.number),
+                    ("expMonth", c?.expMonth), ("expYear", c?.expYear), ("code", c?.code),
+                ])
+                item.properties = props
+                let number = props["number"]
+                let month = props["expMonth"], year = props["expYear"]
+                item.username = number.map { "•••• " + $0.suffix(4) } ?? props["brand"]
+                item.fields = [
+                    number.map { ItemField(label: String(localized: "Card number"), value: $0, secret: true, monospaced: true) },
+                    props["cardholderName"].map { ItemField(label: String(localized: "Cardholder"), value: $0) },
+                    (month != nil || year != nil) ? ItemField(label: String(localized: "Expires"), value: "\(month ?? "--")/\(year ?? "----")") : nil,
+                    props["code"].map { ItemField(label: String(localized: "Security code"), value: $0, secret: true, monospaced: true) },
+                ].compactMap { $0 }
             case .identity:
-                if let blob {
-                    let props = blob.stringProperties
-                    item.properties = props
-                    let name = [props["title"], props["firstName"], props["middleName"], props["lastName"]].compactMap { $0 }.joined(separator: " ")
-                    item.username = name.isEmpty ? props["email"] : name
-                    item.fields = [
-                        name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
-                        props["email"].map { ItemField(label: String(localized: "Email"), value: $0) },
-                        props["phone"].map { ItemField(label: String(localized: "Phone"), value: $0) },
-                        props["company"].map { ItemField(label: String(localized: "Company"), value: $0) },
-                        props["username"].map { ItemField(label: String(localized: "Username"), value: $0) },
-                        [props["address1"], props["address2"], props["city"], props["state"], props["postalCode"], props["country"]]
-                            .compactMap { $0 }.joined(separator: ", ")
-                            .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
-                        props["ssn"].map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
-                        props["passportNumber"].map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
-                        props["licenseNumber"].map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
-                    ].compactMap { $0 }
-                } else {
-                    let i = cipher.identity
-                    let props = raw([
-                        ("title", i?.title), ("firstName", i?.firstName), ("middleName", i?.middleName), ("lastName", i?.lastName),
-                        ("company", i?.company), ("email", i?.email), ("phone", i?.phone), ("username", i?.username),
-                        ("address1", i?.address1), ("address2", i?.address2), ("city", i?.city), ("state", i?.state),
-                        ("postalCode", i?.postalCode), ("country", i?.country), ("ssn", i?.ssn),
-                        ("passportNumber", i?.passportNumber), ("licenseNumber", i?.licenseNumber),
-                    ])
-                    item.properties = props
-                    let name = [props["title"], props["firstName"], props["middleName"], props["lastName"]].compactMap { $0 }.joined(separator: " ")
-                    item.username = name.isEmpty ? props["email"] : name
-                    item.fields = [
-                        name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
-                        props["email"].map { ItemField(label: String(localized: "Email"), value: $0) },
-                        props["phone"].map { ItemField(label: String(localized: "Phone"), value: $0) },
-                        props["company"].map { ItemField(label: String(localized: "Company"), value: $0) },
-                        props["username"].map { ItemField(label: String(localized: "Username"), value: $0) },
-                        [props["address1"], props["address2"], props["city"], props["state"], props["postalCode"], props["country"]]
-                            .compactMap { $0 }.joined(separator: ", ")
-                            .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
-                        props["ssn"].map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
-                        props["passportNumber"].map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
-                        props["licenseNumber"].map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
-                    ].compactMap { $0 }
-                }
+                let i = cipher.identity
+                let props = blob?.stringProperties ?? raw([
+                    ("title", i?.title), ("firstName", i?.firstName), ("middleName", i?.middleName), ("lastName", i?.lastName),
+                    ("company", i?.company), ("email", i?.email), ("phone", i?.phone), ("username", i?.username),
+                    ("address1", i?.address1), ("address2", i?.address2), ("city", i?.city), ("state", i?.state),
+                    ("postalCode", i?.postalCode), ("country", i?.country), ("ssn", i?.ssn),
+                    ("passportNumber", i?.passportNumber), ("licenseNumber", i?.licenseNumber),
+                ])
+                item.properties = props
+                let name = [props["title"], props["firstName"], props["middleName"], props["lastName"]].compactMap { $0 }.joined(separator: " ")
+                item.username = name.isEmpty ? props["email"] : name
+                item.fields = [
+                    name.isEmpty ? nil : ItemField(label: String(localized: "Name"), value: name),
+                    props["email"].map { ItemField(label: String(localized: "Email"), value: $0) },
+                    props["phone"].map { ItemField(label: String(localized: "Phone"), value: $0) },
+                    props["company"].map { ItemField(label: String(localized: "Company"), value: $0) },
+                    props["username"].map { ItemField(label: String(localized: "Username"), value: $0) },
+                    [props["address1"], props["address2"], props["city"], props["state"], props["postalCode"], props["country"]]
+                        .compactMap { $0 }.joined(separator: ", ")
+                        .nilIfEmpty.map { ItemField(label: String(localized: "Address"), value: $0) },
+                    props["ssn"].map { ItemField(label: String(localized: "National ID / SSN"), value: $0, secret: true) },
+                    props["passportNumber"].map { ItemField(label: String(localized: "Passport number"), value: $0, secret: true) },
+                    props["licenseNumber"].map { ItemField(label: String(localized: "Licence number"), value: $0, secret: true) },
+                ].compactMap { $0 }
             case .sshKey:
-                if let blob {
-                    let props = blob.stringProperties
-                    item.properties = props
-                    item.username = props["keyFingerprint"]
-                    item.fields = [
-                        props["publicKey"].map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
-                        props["keyFingerprint"].map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
-                        props["privateKey"].map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
-                    ].compactMap { $0 }
-                } else {
-                    let k = cipher.sshKey
-                    let props = raw([("privateKey", k?.privateKey), ("publicKey", k?.publicKey), ("keyFingerprint", k?.keyFingerprint)])
-                    item.properties = props
-                    item.username = props["keyFingerprint"]
-                    item.fields = [
-                        props["publicKey"].map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
-                        props["keyFingerprint"].map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
-                        props["privateKey"].map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
-                    ].compactMap { $0 }
-                }
+                let k = cipher.sshKey
+                let props = blob?.stringProperties
+                    ?? raw([("privateKey", k?.privateKey), ("publicKey", k?.publicKey), ("keyFingerprint", k?.keyFingerprint)])
+                item.properties = props
+                item.username = props["keyFingerprint"]
+                item.fields = [
+                    props["publicKey"].map { ItemField(label: String(localized: "Public key"), value: $0, monospaced: true) },
+                    props["keyFingerprint"].map { ItemField(label: String(localized: "Fingerprint"), value: $0, monospaced: true) },
+                    props["privateKey"].map { ItemField(label: String(localized: "Private key"), value: $0, secret: true, monospaced: true) },
+                ].compactMap { $0 }
             case .bankAccount, .driversLicense, .passport:
                 // Every string property the server sent, known or not, so an edit never loses one.
                 if let blob {
