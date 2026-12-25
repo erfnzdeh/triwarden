@@ -64,6 +64,10 @@ extension AppModel {
                 self.copyPlain(notes)
             })
         }
+        if send.canDownloadFile {
+            rows.append(ActionMenuEntry(title: String(localized: "Download File…"), symbol: "square.and.arrow.down",
+                                        enabled: !sendFileBusy.contains(send.id)) { self.downloadSendFile(send) })
+        }
         if let fileName = send.fileName, !fileName.isEmpty {
             rows.append(ActionMenuEntry(title: String(localized: "Copy File Name"), symbol: "doc") { self.copyPlain(fileName) })
         }

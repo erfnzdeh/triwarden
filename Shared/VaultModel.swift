@@ -228,6 +228,8 @@ struct SendItem: Identifiable, Hashable, Sendable {
     var hideText: Bool
     var fileName: String?
     var sizeName: String?
+    /// The server's id for a file Send's contents, needed to download them.
+    var fileId: String?
     /// Decrypted fields for an Item Send (`type == 2`), unsealed from `send.data.data`.
     var itemFields: [ItemField] = []
     /// Goes in the link's fragment; derives the Send key.
@@ -244,4 +246,11 @@ struct SendItem: Identifiable, Hashable, Sendable {
 
     var isExpired: Bool { expirationDate.map { $0 < .now } ?? false }
     var isUsedUp: Bool { maxAccessCount.map { accessCount >= $0 } ?? false }
+
+    /// The server hands out a Send's file only the way a recipient gets it, so one that no longer opens can't be
+    /// downloaded by its owner either, nor can one that asks for an emailed code.
+    var canDownloadFile: Bool {
+        kind == .file && fileId != nil && !disabled && !isExpired && !isUsedUp
+            && (authType == SendAuthType.none || authType == SendAuthType.password)
+    }
 }

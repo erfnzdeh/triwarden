@@ -390,6 +390,7 @@ enum VaultDecoder {
                             disabled: send.disabled ?? false,
                             deletionDate: date(send.deletionDate), expirationDate: date(send.expirationDate))
             item.hideEmail = send.hideEmail ?? false
+            item.fileId = send.file?.id
             return item
         }
         .sorted { ($0.deletionDate ?? .distantFuture) < ($1.deletionDate ?? .distantFuture) }

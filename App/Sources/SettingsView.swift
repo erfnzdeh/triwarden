@@ -1220,9 +1220,12 @@ private struct AccountSettingsPage: View {
 
             Section {
                 Toggle(isOn: Binding(get: { model.isTouchIDEnabled(account.id) }, set: { model.setTouchID($0, for: account.id) })) {
-                    let method = AccountStore.quickUnlockMethod(account.id) ?? AccountStore.quickUnlockMethod ?? .touchID
+                    let method = AccountStore.quickUnlockMethod(account.id) ?? AccountStore.quickUnlockMethod
+                        ?? (AccountStore.hasSecureEnclave ? .touchID : .macPassword)
                     Text("Unlock with \(method.name)")
-                    Text(!AccountStore.isTouchIDAvailable && !model.isTouchIDEnabled(account.id) ? "Not available on this Mac."
+                    Text(!AccountStore.hasSecureEnclave && !model.isTouchIDEnabled(account.id)
+                         ? "This Mac has no Secure Enclave, which unlocking with the Mac password needs. Use “Unlock with PIN” below instead."
+                         : !AccountStore.isTouchIDAvailable && !model.isTouchIDEnabled(account.id) ? "Not available on this Mac."
                          : session == nil && !model.isTouchIDEnabled(account.id) ? "Unlock this account once to turn it on."
                          : method == .touchID ? "One touch opens every account that has it."
                          : "Your Mac login password or a paired Apple Watch opens it instead of the master password. Anyone who knows this Mac's password can open this vault.")
