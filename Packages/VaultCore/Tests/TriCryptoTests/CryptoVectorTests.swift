@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import TriCrypto
@@ -42,6 +43,91 @@ import Testing
         mac[0] ^= 1
         let bad = EncString(iv: good.iv, ciphertext: good.ciphertext, mac: mac)
         #expect(throws: CryptoError.macMismatch) { try bad.decrypt(with: key) }
+    }
+
+    /// The parser splits on bytes. It has to accept and reject exactly what splitting by `Character` did, so every
+    /// string here, well formed or not, is also run through that older parser.
+    @Test func parsingMatchesTheCharacterSplit() throws {
+        func reference(_ string: String) -> Result<[Data], CryptoError> {
+            guard let dot = string.firstIndex(of: "."), let type = Int(string[..<dot]) else { return .failure(.malformedEncString) }
+            guard type == EncString.aesCbc256HmacSha256 else { return .failure(.unsupportedEncType(type)) }
+            let parts = string[string.index(after: dot)...].split(separator: "|", omittingEmptySubsequences: false)
+            guard parts.count == 3,
+                  let iv = Data(base64Encoded: String(parts[0])),
+                  let ct = Data(base64Encoded: String(parts[1])),
+                  let mac = Data(base64Encoded: String(parts[2])),
+                  iv.count == 16, mac.count == 32
+            else { return .failure(.malformedEncString) }
+            return .success([iv, ct, mac])
+        }
+        func parsed(_ string: String) -> Result<[Data], CryptoError> {
+            do throws(CryptoError) { let e = try EncString(string); return .success([e.iv, e.ciphertext, e.mac]) } catch { return .failure(error) }
+        }
+
+        let key = try SymmetricKeyPair(combined: Data(0..<64))
+        var corpus: [String] = [
+            "", ".", "2", "2.", "2.|", "2.||", "2.|||", "x.a|b|c", "02.AAAA|BBBB|CCCC", "+2.AAAA|BBBB|CCCC", "3.AAAA|BBBB|CCCC",
+            "2.AAECAwQFBgcICQoLDA0ODw==||GLOSjVfpNbfRdI1N1eJ92VmXUEj9BFR7r79rZ8d6dJA=",   // no ciphertext: still parses
+            "2.AAECAwQFBgcICQoLDA0ODw|jKfvVupjU0mVa5/2hY3AJg==|GLOSjVfpNbfRdI1N1eJ92VmXUEj9BFR7r79rZ8d6dJA=",  // padding missing
+            "2.AAECAwQFBgcICQoLDA0O|jKfvVupjU0mVa5/2hY3AJg==|GLOSjVfpNbfRdI1N1eJ92VmXUEj9BFR7r79rZ8d6dJA=",   // 15-byte iv
+            "2.AAECAwQFBgcICQoLDA0ODw==|jKfvVupjU0mVa5/2hY3AJg==|GLOSjVfpNbfRdI1N1eJ92VmXUEj9BFR7r79rZ8d6",   // 30-byte mac
+        ]
+        var seed: UInt64 = 0x5EED
+        func next(_ bound: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(bound))
+        }
+        // Each inserted on its own: separators, things that fuse with a neighbour into one Character, and non-ASCII.
+        let insertions = ["|", ".", "=", " ", "\n", "\r\n", "\u{301}", "\u{200D}", "é", "🔑", "\0", "A", "-", "_"]
+        for length in [0, 1, 15, 16, 17, 31, 32, 33, 64, 200, 1500] {
+            let valid = try EncString.encrypt(Data((0..<length).map { UInt8(truncatingIfNeeded: $0) }), with: key).description
+            corpus.append(valid)
+            for _ in 0..<60 {
+                var characters = Array(valid.unicodeScalars)
+                let at = next(characters.count + 1)
+                switch next(3) {
+                case 0: characters.insert(contentsOf: insertions[next(insertions.count)].unicodeScalars, at: at)
+                case 1: if at < characters.count { characters.remove(at: at) }
+                default: if at < characters.count { characters[at] = insertions[next(insertions.count)].unicodeScalars.first! }
+                }
+                var mutated = String.UnicodeScalarView()
+                mutated.append(contentsOf: characters)
+                corpus.append(String(mutated))
+            }
+        }
+        // Bridged and sliced strings don't hand out their UTF-8 the way a native String does.
+        corpus += corpus.prefix(40).map { NSString(string: $0) as String }
+        corpus += corpus.prefix(40).map { String(("xx" + $0).dropFirst(2)) }
+
+        var accepted = 0
+        for string in corpus {
+            let expected = reference(string)
+            #expect(parsed(string) == expected, "\(string.debugDescription)")
+            if case .success = expected { accepted += 1 }
+        }
+        #expect(accepted > 20 && accepted < corpus.count / 2)   // the corpus has to exercise both outcomes
+    }
+
+    /// The MAC is computed with CommonCrypto; CryptoKit is the independent answer.
+    @Test func macMatchesCryptoKit() {
+        for length in [0, 1, 16, 55, 56, 64, 119, 120, 1024, 70_000] {
+            let key = Data((0..<32).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ length) })
+            let iv = Data((0..<16).map { UInt8(truncatingIfNeeded: $0 &+ length) })
+            let ciphertext = Data((0..<length).map { UInt8(truncatingIfNeeded: $0 &* 7) })
+            var expected = HMAC<SHA256>(key: SymmetricKey(data: key))
+            expected.update(data: iv)
+            expected.update(data: ciphertext)
+            let mac = EncString.hmac(key: key, iv: iv, ciphertext: ciphertext)
+            #expect(mac == Data(expected.finalize()))
+            // Slices keep their parent's indices; the MAC must not depend on where the bytes start.
+            let padded = Data([0xFF, 0xFF]) + iv + ciphertext
+            #expect(EncString.hmac(key: (Data([0]) + key).dropFirst(), iv: padded[2..<18], ciphertext: padded[18...]) == mac)
+            #expect(EncString.constantTimeEqual(mac, Data(expected.finalize())))
+        }
+        #expect(EncString.constantTimeEqual(Data(), Data()))
+        #expect(!EncString.constantTimeEqual(Data([1, 2, 3]), Data([1, 2, 4])))
+        #expect(!EncString.constantTimeEqual(Data([1, 2, 3]), Data([1, 2])))
+        #expect(EncString.constantTimeEqual(Data([9, 1, 2, 3]).dropFirst(), Data([1, 2, 3])))
     }
 
     @Test func roundTripAndSerialization() throws {
