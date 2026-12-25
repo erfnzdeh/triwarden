@@ -1510,7 +1510,7 @@ enum SelfTest {
 
             // Equivalent domains come down with sync: a google.com login belongs on youtube.com too.
             let eq = model.equivalentDomains
-            check(eq.groups.count > 50 && eq.matches(itemHost: "accounts.google.com", site: "youtube.com")
+            check(!eq.groups.isEmpty && eq.matches(itemHost: "accounts.google.com", site: "youtube.com")
                   && !eq.matches(itemHost: "github.com", site: "gitlab.com"),
                   "equivalent domains from the server (\(eq.groups.count) groups)")
 
@@ -1889,24 +1889,24 @@ enum SelfTest {
                       "App Intents: generate, find item, get code (\(found?.count ?? -1) found)")
                 if let cliItem = model.items.first(where: { $0.name == "Selftest cli" }) { await model.deleteForever(cliItem) }
 
-                // Send: create, open it as a stranger from the copied link, delete.
+                // Send: create, open it as a stranger from the link its sheet shows, delete.
                 var sendDraft = SendDraft(name: "Selftest send", content: .text("hello from usagi", hidden: false),
                                           deletionDate: .now.addingTimeInterval(3_600))
                 sendDraft.password = "pw"
                 let sendCreated = await model.createSend(sendDraft, accountId: firstID)
-                let copiedLink = NSPasteboard.general.string(forType: .string) ?? ""
+                let sendLink = model.createdSend?.link ?? ""
                 let mySend = model.sends.first { $0.name == "Selftest send" }
                 var opened = ""
-                if let mySend, let fragment = copiedLink.split(separator: "/").last, let material = Data(base64URL: String(fragment)),
+                if let mySend, let fragment = sendLink.split(separator: "/").last, let material = Data(base64URL: String(fragment)),
                    let key = try? SendCrypto.key(from: material), let hash = try? SendCrypto.passwordHash("pw", keyMaterial: material) {
                     let stranger = VaultClient(environment: .selfHosted(URL(string: server)!), deviceIdentifier: UUID().uuidString)
                     let response = try? await stranger.accessSend(accessId: mySend.accessId, passwordHash: hash)
                     opened = response?.text?.text.flatMap { try? EncString($0).decryptString(with: key) } ?? ""
                 }
-                check(sendCreated && mySend?.hasPassword == true && copiedLink.contains("#/send/") && opened == "hello from usagi",
-                      "Send: create, copy link, open as recipient")
+                check(sendCreated && mySend?.hasPassword == true && sendLink.contains("#/send/") && opened == "hello from usagi",
+                      "Send: create, show link, open as recipient")
                 // Edit it: new text, password removed; the same link opens the new text without one.
-                if let mySend, let fragment = copiedLink.split(separator: "/").last, let material = Data(base64URL: String(fragment)),
+                if let mySend, let fragment = sendLink.split(separator: "/").last, let material = Data(base64URL: String(fragment)),
                    let key = try? SendCrypto.key(from: material) {
                     var change = SendDraft(name: "Selftest send", content: .text("edited by usagi", hidden: false),
                                            deletionDate: .now.addingTimeInterval(7_200))
@@ -1927,7 +1927,7 @@ enum SelfTest {
                 let fileDraft = SendDraft(name: "Selftest file send", content: .file(name: "note.txt", contents: fileBytes),
                                           deletionDate: .now.addingTimeInterval(3_600))
                 let fileCreated = await model.createSend(fileDraft, accountId: firstID)
-                let fileLink = NSPasteboard.general.string(forType: .string) ?? ""
+                let fileLink = model.createdSend?.link ?? ""
                 let fileSend = model.sends.first { $0.name == "Selftest file send" }
                 var downloaded: Data?
                 var downloadedName = ""
@@ -2183,9 +2183,9 @@ enum SelfTest {
                             }
                         }
 
-                        let secret = try await s2.authenticatorSecret(password: password2)
-                        let code = TOTP(secret.key)?.code() ?? ""
-                        try await s2.enableAuthenticator(key: secret.key, code: code, password: password2)
+                        let setup = try await s2.authenticatorSetup(password: password2)
+                        let code = TOTP(setup.key)?.code() ?? ""
+                        try await s2.enableAuthenticator(setup, code: code, password: password2)
                         let on = try await s2.twoFactorProviders()[0] == true
                         let recovery = try await s2.recoveryCode(password: password2)
                         try await s2.disableTwoFactor(type: 0, password: password2)

@@ -680,14 +680,14 @@ final class AccountSession {
         return try await client.twoFactorProviders()
     }
 
-    func authenticatorSecret(password: String) async throws -> (key: String, enabled: Bool) {
+    func authenticatorSetup(password: String) async throws -> AuthenticatorSetup {
         guard let client else { throw WriteError.offline }
-        return try await client.authenticatorSecret(masterPasswordHash: passwordHash(password))
+        return try await client.authenticatorSetup(masterPasswordHash: passwordHash(password))
     }
 
-    func enableAuthenticator(key: String, code: String, password: String) async throws {
+    func enableAuthenticator(_ setup: AuthenticatorSetup, code: String, password: String) async throws {
         guard let client else { throw WriteError.offline }
-        try await client.enableAuthenticator(key: key, code: code, masterPasswordHash: passwordHash(password))
+        try await client.enableAuthenticator(setup, code: code, masterPasswordHash: passwordHash(password))
     }
 
     func disableTwoFactor(type: Int, password: String) async throws {

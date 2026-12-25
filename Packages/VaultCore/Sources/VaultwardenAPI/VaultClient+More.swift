@@ -202,17 +202,35 @@ extension VaultClient {
     }
 
     /// A new authenticator secret to scan (or the current one), and whether it's on.
-    public func authenticatorSecret(masterPasswordHash: String) async throws(APIError) -> (key: String, enabled: Bool) {
+    public func authenticatorSetup(masterPasswordHash: String) async throws(APIError) -> AuthenticatorSetup {
         let answer = try await callJSON("POST", "two-factor/get-authenticator", json: ["masterPasswordHash": masterPasswordHash])
-        return (answer["key"] as? String ?? "", answer["enabled"] as? Bool ?? false)
+        guard let setup = AuthenticatorSetup(answer) else { throw .http(status: 200, message: "Unexpected response: no authenticator key") }
+        return setup
     }
 
-    public func enableAuthenticator(key: String, code: String, masterPasswordHash: String) async throws(APIError) {
-        try await call("PUT", "two-factor/authenticator", json: ["key": key, "token": code, "masterPasswordHash": masterPasswordHash])
+    /// Turns the authenticator on. Newer servers check the setup's token, older ones the password; each ignores the other.
+    public func enableAuthenticator(_ setup: AuthenticatorSetup, code: String, masterPasswordHash: String) async throws(APIError) {
+        var body = ["key": setup.key, "token": code, "masterPasswordHash": masterPasswordHash]
+        body["userVerificationToken"] = setup.verificationToken
+        try await call("PUT", "two-factor/authenticator", json: body)
     }
 
+    /// Turns one method off. Vaultwarden 1.37.5 and later dropped the shared `two-factor/disable` (404): there, each
+    /// method has its own DELETE, confirmed with a token from reading its settings. The shared one goes first because
+    /// older servers can refuse to read a method they aren't set up for, yet still turn it off.
     public func disableTwoFactor(type: Int, masterPasswordHash: String) async throws(APIError) {
-        try await call("PUT", "two-factor/disable", json: ["type": type, "masterPasswordHash": masterPasswordHash] as [String: Any])
+        do {
+            try await call("PUT", "two-factor/disable", json: ["type": type, "masterPasswordHash": masterPasswordHash] as [String: Any])
+        } catch {
+            guard case .http(404, _) = error,
+                  let (name, path) = [0: ("authenticator", "authenticator"), 1: ("email", "email"), 2: ("duo", "duo"),
+                                      3: ("yubikey", "yubikey"), 7: ("webauthn", "webauthn/all")][type] else { throw error }
+            let answer = try await callJSON("POST", "two-factor/get-\(name)", json: ["masterPasswordHash": masterPasswordHash])
+            guard let token = answer["userVerificationToken"] as? String else { throw error }
+            var body = ["userVerificationToken": token]
+            if type == 0 { body["key"] = AuthenticatorSetup(answer)?.key }
+            try await call("DELETE", "two-factor/\(path)", json: body)
+        }
     }
 
     /// The one-time recovery code that turns two-step login off if every method is lost.
@@ -220,17 +238,41 @@ extension VaultClient {
         try await callJSON("POST", "two-factor/get-recover", json: ["masterPasswordHash": masterPasswordHash])["code"] as? String
     }
 
-    public func emailTwoFactor(masterPasswordHash: String) async throws(APIError) -> (email: String?, enabled: Bool) {
-        let answer = try await callJSON("POST", "two-factor/get-email", json: ["masterPasswordHash": masterPasswordHash])
-        return (answer["email"] as? String, answer["enabled"] as? Bool ?? false)
-    }
-
+    /// Emails a code to `email`, the first step of turning email codes on.
     public func sendTwoFactorEmail(to email: String, masterPasswordHash: String) async throws(APIError) {
-        try await call("POST", "two-factor/send-email", json: ["email": email, "masterPasswordHash": masterPasswordHash])
+        try await call("POST", "two-factor/send-email", json: emailSetupBody(["email": email], masterPasswordHash))
     }
 
     public func enableEmailTwoFactor(email: String, code: String, masterPasswordHash: String) async throws(APIError) {
-        try await call("PUT", "two-factor/email", json: ["email": email, "token": code, "masterPasswordHash": masterPasswordHash])
+        try await call("PUT", "two-factor/email", json: emailSetupBody(["email": email, "token": code], masterPasswordHash))
+    }
+
+    /// `fields` with the proof each server wants: older ones the password, newer ones a token from `get-email`. Asked for
+    /// at each step, because the token can run out while the email is on its way.
+    private func emailSetupBody(_ fields: [String: String], _ masterPasswordHash: String) async throws(APIError) -> [String: String] {
+        var body = fields
+        body["masterPasswordHash"] = masterPasswordHash
+        let answer = try await callJSON("POST", "two-factor/get-email", json: ["masterPasswordHash": masterPasswordHash])
+        body["userVerificationToken"] = answer["userVerificationToken"] as? String
+        return body
+    }
+}
+
+/// What `two-factor/get-authenticator` answers.
+public struct AuthenticatorSetup: Sendable, Equatable {
+    public let key: String
+    public let enabled: Bool
+    /// Proves the password was checked, for turning on with this key. Short-lived (5 minutes on Vaultwarden). Nil on
+    /// servers that check the password again instead (Vaultwarden before 1.37.5).
+    public let verificationToken: String?
+
+    /// `answer` with camelCase keys. The key is under `authenticator` on newer servers and at the top level on older ones.
+    init?(_ answer: [String: Any]) {
+        let details = answer["authenticator"] as? [String: Any] ?? answer
+        guard let key = details["key"] as? String, !key.isEmpty else { return nil }
+        self.key = key
+        enabled = details["enabled"] as? Bool ?? false
+        verificationToken = answer["userVerificationToken"] as? String
     }
 }
 

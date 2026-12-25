@@ -83089,6 +83089,76 @@
         }
       }
     },
+    "That key expired. Replace it in your authenticator app with this new one, then enter its code.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この鍵は期限切れです。認証アプリの鍵をこの新しい鍵に置き換え、表示されたコードを入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该密钥已过期。请在你的身份验证器 App 中换成这个新密钥，再输入它显示的验证码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該金鑰已過期。請在你的驗證器 App 中換成這個新金鑰，再輸入它顯示的驗證碼。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "條金鑰已經過期。喺你嘅驗證器 App 換成呢條新金鑰，再輸入佢顯示嘅驗證碼。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키가 만료되었습니다. 인증 앱에서 이 새 키로 바꾼 다음, 표시된 코드를 입력하세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette clé a expiré. Remplacez-la par cette nouvelle clé dans votre app d’authentification, puis saisissez son code."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa clave ha caducado. Sustitúyela por esta nueva en tu app de autenticación y luego introduce su código."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คีย์นั้นหมดอายุแล้ว เปลี่ยนเป็นคีย์ใหม่นี้ในแอปยืนยันตัวตน แล้วป้อนรหัสที่ได้"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Schlüssel ist abgelaufen. Ersetze ihn in deiner Authenticator-App durch diesen neuen und gib anschließend deren Code ein."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten klucz wygasł. Zastąp go w aplikacji uwierzytelniającej tym nowym, a następnie wpisz jej kod."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Термін дії цього ключа минув. Замініть його в програмі автентифікації на цей новий, а потім уведіть її код."
+          }
+        }
+      }
+    },
     "That link didn't work. It may have expired, or be for another account.": {
       "localizations": {
         "ja": {

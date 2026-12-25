@@ -120,6 +120,72 @@ struct DevServerTests {
         #expect(restored.excludedBuiltInTypes == original.excludedBuiltInTypes)
     }
 
+    /// Two-step login by authenticator: on with a code, then off. Old and new servers confirm it's you differently.
+    @Test(arguments: DevServer.ports)
+    func authenticatorOnAndOff(port: Int) async throws {
+        let client = try DevServer.client(port: port)
+        let email = "hachiware@chiikawarden.test"
+        let login = try await client.loginDetailed(email: email, password: DevServer.password)
+        let hash = try KDF.masterPasswordHash(masterKey: KDF.masterKey(password: DevServer.password, email: email, config: login.kdf),
+                                              password: DevServer.password)
+        let setup = try await client.authenticatorSetup(masterPasswordHash: hash)
+        try #require(!setup.enabled)
+        let code = try #require(TOTP(setup.key)).code()
+        if setup.verificationToken != nil {
+            // An expired token fails the same way as one the server can't read.
+            let stale = try #require(AuthenticatorSetup(["key": setup.key, "userVerificationToken": "stale"]))
+            let refusal = await #expect(throws: APIError.self) {
+                try await client.enableAuthenticator(stale, code: code, masterPasswordHash: hash)
+            }
+            #expect(refusal?.isExpiredVerification == true)
+        }
+        do {
+            try await client.enableAuthenticator(setup, code: code, masterPasswordHash: hash)
+            #expect(try await client.twoFactorProviders()[0] == true)
+        } catch {
+            try? await client.disableTwoFactor(type: 0, masterPasswordHash: hash)
+            throw error
+        }
+        try await client.disableTwoFactor(type: 0, masterPasswordHash: hash)
+        #expect(try await client.twoFactorProviders()[0] != true)
+    }
+
+    /// Two-step login by email: the code comes from Mailpit (`TRIWARDEN_DEV_MAILPIT`, such as http://127.0.0.1:18826).
+    @Test(.enabled(if: DevServer.env["TRIWARDEN_DEV_MAILPIT"] != nil), arguments: DevServer.ports)
+    func emailCodesOnAndOff(port: Int) async throws {
+        let mailpit = try #require(DevServer.env["TRIWARDEN_DEV_MAILPIT"])
+        let client = try DevServer.client(port: port)
+        let account = "hachiware@chiikawarden.test"
+        let login = try await client.loginDetailed(email: account, password: DevServer.password)
+        let hash = try KDF.masterPasswordHash(masterKey: KDF.masterKey(password: DevServer.password, email: account, config: login.kdf),
+                                              password: DevServer.password)
+        try #require(try await client.twoFactorProviders()[1] != true)
+        // An address of its own, so the only message there is this one.
+        let address = "codes-\(UUID().uuidString.lowercased())@chiikawarden.test"
+        try await client.sendTwoFactorEmail(to: address, masterPasswordHash: hash)
+
+        func get(_ path: String) async throws -> [String: Any] {
+            let (data, _) = try await URLSession.shared.data(from: #require(URL(string: "\(mailpit)/api/v1/\(path)")))
+            return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        }
+        var code: String?
+        for _ in 0..<20 where code == nil {
+            if let id = (try await get("search?query=to:\(address)")["messages"] as? [[String: Any]])?.first?["ID"] as? String {
+                code = (try await get("message/\(id)")["Text"] as? String)?.firstMatch(of: /\b\d{6}\b/).map { String($0.output) }
+            }
+            if code == nil { try await Task.sleep(for: .milliseconds(250)) }
+        }
+        do {
+            try await client.enableEmailTwoFactor(email: address, code: #require(code), masterPasswordHash: hash)
+            #expect(try await client.twoFactorProviders()[1] == true)
+        } catch {
+            try? await client.disableTwoFactor(type: 1, masterPasswordHash: hash)
+            throw error
+        }
+        try await client.disableTwoFactor(type: 1, masterPasswordHash: hash)
+        #expect(try await client.twoFactorProviders()[1] != true)
+    }
+
     @Test(arguments: DevServer.ports)
     func pbkdf2LoginAndSync(port: Int) async throws {
         let client = try DevServer.client(port: port)

@@ -444,6 +444,15 @@ public enum APIError: Error, Sendable, Equatable {
     case crypto(CryptoError)
 }
 
+extension APIError {
+    /// The server refused a two-step login change because its short-lived `userVerificationToken` ran out. Vaultwarden
+    /// has no code for this, only its message.
+    public var isExpiredVerification: Bool {
+        guard case .http(_, let message?) = self else { return false }
+        return message.localizedCaseInsensitiveContains("decode verification token")
+    }
+}
+
 extension APIError: LocalizedError {
     /// Readable text for `localizedDescription`. Without it, Foundation only shows
     /// "The operation couldn't be completed. (VaultwardenAPI.APIError error 0.)".
