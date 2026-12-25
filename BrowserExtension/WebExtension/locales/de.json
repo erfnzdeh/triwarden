@@ -28,7 +28,17 @@
     "openToUnlock": "Triwarden öffnen",
     "codeCopied": "Code kopiert",
     "youSignInWith": "Du hast dich hier mit $1 angemeldet",
-    "signInCard": "Anmeldemethode"
+    "signInCard": "Anmeldemethode",
+    "searchAll": "Alle Logins durchsuchen",
+    "searchHint": "Finde einen Login, den du für eine andere Website gespeichert hast. Du entscheidest, ob diese Website gemerkt wird.",
+    "searchNone": "Keine Logins gefunden.",
+    "notSavedFor": "„$1“ ist nicht für $2 gespeichert.",
+    "rememberHint": "Merke dir die Website, dann wird dieser Login hier beim nächsten Mal angeboten.",
+    "fillOnce": "Einmal ausfüllen",
+    "fillRemember": "Ausfüllen und merken",
+    "back": "Zurück",
+    "siteAdded": "Diese Website wurde zu „$1“ hinzugefügt.",
+    "siteNotAdded": "Ausgefüllt, aber die Website konnte nicht zu „$1“ hinzugefügt werden."
   },
   "ctx": {
     "autofill": "Login automatisch ausfüllen",

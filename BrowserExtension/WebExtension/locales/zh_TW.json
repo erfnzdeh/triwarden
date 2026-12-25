@@ -31,7 +31,17 @@
     "openToUnlock": "開啟 Triwarden",
     "codeCopied": "已複製驗證碼",
     "youSignInWith": "你上次使用 $1 登入此網站",
-    "signInCard": "登入方式"
+    "signInCard": "登入方式",
+    "searchAll": "搜尋所有登入資料",
+    "searchHint": "尋找為其他網站儲存的登入資料。是否記住此網站由你決定。",
+    "searchNone": "找不到登入資料。",
+    "notSavedFor": "「$1」不是為 $2 儲存的。",
+    "rememberHint": "記住此網站後，下次會在這裡提供此登入資料。",
+    "fillOnce": "僅填入一次",
+    "fillRemember": "填入並記住",
+    "back": "返回",
+    "siteAdded": "已將此網站加入「$1」。",
+    "siteNotAdded": "已填入，但無法將此網站加入「$1」。"
   },
 
   "ctx": {

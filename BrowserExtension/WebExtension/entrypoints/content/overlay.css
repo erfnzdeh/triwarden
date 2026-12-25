@@ -193,6 +193,72 @@ button.note-action:focus-visible {
   outline: none;
 }
 
+/* ---- Search every login, when the site has none ---- */
+.menu[role="dialog"] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.search {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.search-field {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  height: 34px;
+  margin: 0 4px 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--chip);
+  outline: none;
+}
+.search-field::placeholder {
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.search-field:focus-visible {
+  box-shadow: 0 0 0 2px #0f74b3;
+}
+.search .list {
+  flex: 1;
+  min-height: 0;
+}
+.search-pick {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px;
+}
+.search-question {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.search-why {
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.search-actions {
+  flex: none;
+  flex-wrap: wrap;
+  margin: 8px 4px 4px;
+}
+.search-actions button {
+  padding: 0 12px;
+}
+.search-back {
+  margin-right: auto;
+  color: var(--ink);
+  background: transparent;
+}
+
 /* ---- A login row: site icon, name, username, and for code fields the code with its countdown ---- */
 .row {
   display: flex;

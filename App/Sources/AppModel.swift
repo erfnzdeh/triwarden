@@ -290,7 +290,7 @@ final class AppModel {
         didSet { frontTabMatches = nil }
     }
     /// Only offsets into the current vault. Never keep a second copy of credentials after lock.
-    @ObservationIgnored var frontTabMatches: (host: String, groups: [Set<String>], indices: [Int])?
+    @ObservationIgnored var frontTabMatches: (host: String, page: URL?, groups: [Set<String>], indices: [Int])?
     /// Items picked together in the list (⌘-click, ⇧-click, ⌘A) for one action on all of them.
     var multiSelection: Set<String> = []
 

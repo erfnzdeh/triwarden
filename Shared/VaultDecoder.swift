@@ -138,7 +138,9 @@ enum VaultDecoder {
                 item.reprompt = cipher.reprompt == 1
                 return item
             }
-            let uris: [String] = blob?.login?.uris ?? (cipher.login?.uris ?? []).compactMap { dec($0.uri) }
+            let websites: [(uri: String, match: Int?)] = blob?.login.map { Array(zip($0.uris, $0.uriMatches)) }
+                ?? (cipher.login?.uris ?? []).compactMap { entry in dec(entry.uri).map { ($0, entry.match) } }
+            let uris = websites.map(\.uri)
             let fullURI = uris.first
             let totpSecret = blob != nil ? blob?.login?.totp : dec(cipher.login?.totp)
             let itemName = blob.map { $0.name.isEmpty ? "—" : $0.name } ?? (dec(cipher.name) ?? "—")
@@ -162,6 +164,8 @@ enum VaultDecoder {
                 organizationId: cipher.organizationId,
                 collectionIds: cipher.collectionIds ?? []
             )
+            item.uriMatches = Dictionary(websites.compactMap { site in site.match.flatMap(URIMatch.init).map { (site.uri, $0) } },
+                                         uniquingKeysWith: { first, _ in first })
             item.revised = Self.date(cipher.revisionDate)
             item.deleted = Self.date(cipher.deletedDate)
             item.created = Self.date(cipher.creationDate)

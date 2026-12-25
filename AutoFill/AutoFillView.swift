@@ -361,7 +361,7 @@ final class AutoFillState {
     private var equivalents = EquivalentDomains.none
 
     func matches(_ item: VaultItem) -> Bool {
-        item.hosts.contains { host in domains.contains { equivalents.matches(itemHost: host, site: $0) } }
+        domains.contains { equivalents.matches(item, site: $0) }
     }
 
     func fill(_ item: VaultItem) {

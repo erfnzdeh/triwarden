@@ -5,7 +5,7 @@ import Foundation
 public struct CipherEdit: Sendable, Equatable {
     public static func == (a: Self, b: Self) -> Bool {
         a.name == b.name && a.notes == b.notes && a.username == b.username && a.password == b.password && a.totp == b.totp
-            && a.uri == b.uri && a.uris == b.uris && a.favorite == b.favorite && a.folderId == b.folderId && a.properties == b.properties
+            && a.uri == b.uri && a.uris == b.uris && a.uriMatches == b.uriMatches && a.favorite == b.favorite && a.folderId == b.folderId && a.properties == b.properties
             && a.customFields == b.customFields && a.passkey == b.passkey
             && a.passkeyCounter?.credentialId == b.passkeyCounter?.credentialId && a.passkeyCounter?.counter == b.passkeyCounter?.counter
             && a.reprompt == b.reprompt
@@ -19,6 +19,8 @@ public struct CipherEdit: Sendable, Equatable {
     public var uri: String?
     /// Replaces every website. Nil leaves them as they are. An empty list clears them.
     public var uris: [String]?
+    /// With `uris`: the match detection of each website that isn't on the default. Nil keeps what each one has.
+    public var uriMatches: [String: URIMatch]?
     public var favorite: Bool?
     /// `.some(nil)` moves the item out of any folder.
     public var folderId: String??
@@ -244,6 +246,7 @@ public enum CipherEditor {
             for row in existing {
                 if let plain = dec(row["uri"]) { matchFor[plain] = row["match"] ?? NSNull() }
             }
+            if let matches = edit.uriMatches { matchFor = matches.mapValues(\.rawValue) }
             let cleaned = uris.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             login["uris"] = try cleaned.map { plain -> [String: Any] in
                 ["uri": try enc(plain), "match": matchFor[plain] ?? NSNull()]

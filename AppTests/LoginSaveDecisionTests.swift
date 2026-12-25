@@ -55,4 +55,24 @@ final class LoginSaveDecisionTests: XCTestCase {
     func testOtherSitesDoNotCount() {
         XCTAssertEqual(decide("new", current: "old", in: [login("a", user: "me", password: "old", site: "https://ebay.com")]), .add)
     }
+
+    // A login offered by base domain (#346): submitting it on another subdomain is nothing new, but it is never the
+    // one to overwrite.
+    func testLoginOfAnotherSubdomainIsKnownButNotUpdated() {
+        let items = [login("a", user: "me@example.com", password: "x", site: "https://login.amazon.com")]
+        XCTAssertEqual(decide(user: "me@example.com", "x", in: items), .unchanged)
+        XCTAssertEqual(decide(user: "me@example.com", "y", in: items), .add)
+    }
+
+    func testBrowserSearch() {
+        var trashed = login("c", user: "x", password: "x"); trashed.isDeleted = true
+        let items = [login("a", user: "me@example.com", password: "x", site: "https://shop.example"),
+                     login("b", user: "kid@other.test", password: "x"), trashed]
+        func found(_ text: String, code: Bool = false) -> [String] { LoginSaveRules.search(text, withCode: code, in: items).map(\.id) }
+        XCTAssertEqual(found("amazon"), ["a", "b"])
+        XCTAssertEqual(found("AMAZON kid"), ["b"], "Every word, in any field")
+        XCTAssertEqual(found("shop.example"), ["a"])
+        XCTAssertEqual(found("  "), [])
+        XCTAssertEqual(found("amazon", code: true), [], "A code field wants logins with a code")
+    }
 }

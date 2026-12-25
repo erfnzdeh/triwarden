@@ -224,3 +224,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Public Suffix List
+
+Which domains share an owner, for matching logins by base domain. <https://publicsuffix.org>, git revision
+d6c92f1bbb7433e5db7b8405c25d4035fb8ff376. Its rules are in `Packages/VaultCore/Sources/VaultwardenAPI/Resources/public_suffixes.txt`,
+one per line, sorted, without comments and with international names in punycode.
+
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+distributed with this file, You can obtain one at <https://mozilla.org/MPL/2.0/>.

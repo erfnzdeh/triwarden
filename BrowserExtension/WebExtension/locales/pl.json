@@ -31,7 +31,17 @@
     "openToUnlock": "Otwórz Triwarden",
     "codeCopied": "Skopiowano kod",
     "youSignInWith": "Tu logujesz się przez $1",
-    "signInCard": "Sposób logowania"
+    "signInCard": "Sposób logowania",
+    "searchAll": "Szukaj we wszystkich danych logowania",
+    "searchHint": "Znajdź dane logowania zapisane dla innej witryny. Ty decydujesz, czy zapamiętać tę witrynę.",
+    "searchNone": "Nie znaleziono danych logowania.",
+    "notSavedFor": "„$1” nie ma zapisanej witryny $2.",
+    "rememberHint": "Zapamiętaj witrynę, a te dane pojawią się tu następnym razem.",
+    "fillOnce": "Wypełnij raz",
+    "fillRemember": "Wypełnij i zapamiętaj",
+    "back": "Wstecz",
+    "siteAdded": "Dodano tę witrynę do „$1”.",
+    "siteNotAdded": "Wypełniono, ale nie udało się dodać witryny do „$1”."
   },
 
   "ctx": {

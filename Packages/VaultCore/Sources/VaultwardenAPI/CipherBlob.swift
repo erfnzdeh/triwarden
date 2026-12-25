@@ -12,6 +12,8 @@ public struct CipherBlob: Sendable, Equatable {
         public let password: String?
         public let totp: String?
         public let uris: [String]
+        /// Each entry of `uris`' match detection (see `URIMatch`).
+        public let uriMatches: [Int?]
         public let passwordRevisionDate: String?
         public let hasPasskeys: Bool
         public let passkeys: [PasskeyCredential]
@@ -199,9 +201,7 @@ public struct CipherBlob: Sendable, Equatable {
     public var login: Login? {
         guard kind == .login else { return nil }
         let m = typeDataMap
-        let uris: [String] = (value(for: "uris", in: m)?.arrayValue ?? []).compactMap { entry in
-            entry["uri"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
-        }
+        let websites = (value(for: "uris", in: m)?.arrayValue ?? []).filter { $0["uri"]?.stringValue?.isEmpty == false }
         let rawCreds = value(for: "fido2Credentials", in: m)?.arrayValue ?? []
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -232,7 +232,8 @@ public struct CipherBlob: Sendable, Equatable {
             username: nonEmptyString("username", in: m),
             password: nonEmptyString("password", in: m),
             totp: nonEmptyString("totp", in: m),
-            uris: uris,
+            uris: websites.compactMap { $0["uri"]?.stringValue },
+            uriMatches: websites.map { $0["match"]?.intValue.map { Int($0) } },
             passwordRevisionDate: nonEmptyString("passwordRevisionDate", in: m),
             hasPasskeys: !rawCreds.isEmpty,
             passkeys: passkeys
@@ -344,6 +345,7 @@ public struct CipherBlob: Sendable, Equatable {
                         matchFor[plain] = row["match"] ?? .null
                     }
                 }
+                if let matches = edit.uriMatches { matchFor = matches.mapValues { .unsigned(UInt64($0.rawValue)) } }
                 let cleaned = uris.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
                 let encodedUris: [CBORValue] = cleaned.map { plain in
                     .map([(.text("uri"), .text(plain)), (.text("match"), matchFor[plain] ?? .null)])

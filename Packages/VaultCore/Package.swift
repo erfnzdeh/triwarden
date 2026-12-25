@@ -19,7 +19,9 @@ let package = Package(
         .target(name: "TriCrypto", dependencies: ["SwiftDilithium", .product(name: "argon2", package: "phc-winner-argon2")],
                 // EFF Large Wordlist (CC BY 3.0, https://www.eff.org/dice) for passphrases and usernames.
                 resources: [.copy("Resources/eff_large_wordlist.txt")]),
-        .target(name: "VaultwardenAPI", dependencies: ["TriCrypto", "SSHAgent"]),
+        .target(name: "VaultwardenAPI", dependencies: ["TriCrypto", "SSHAgent"],
+                // Public Suffix List (MPL 2.0, https://publicsuffix.org), for base-domain matching.
+                resources: [.copy("Resources/public_suffixes.txt")]),
         .target(name: "SSHAgent"),
         .target(name: "SecretsAgent", dependencies: ["SSHAgent"]),
         .executableTarget(name: "SecretsAgentFixture", dependencies: ["SecretsAgent"], path: "Tests/Fixtures/SecretsAgentFixture"),

@@ -60,19 +60,18 @@ struct ForegroundContext: Equatable {
             // on every items mutation, including account switches and lock.
             let items = model.items
             let equivalents = model.equivalentDomains
-            if let cached = model.frontTabMatches, cached.host == host, cached.groups == equivalents.groups {
+            if let cached = model.frontTabMatches, cached.host == host, cached.page == pageURL, cached.groups == equivalents.groups {
                 return cached.indices.map { items[$0] }
             }
-            let matches = equivalents.matcher(for: host)
+            let matches = equivalents.matcher(for: host, page: pageURL)
             var indices: [Int] = []
             for i in items.indices {
                 let item = items[i]
-                guard item.kind == .login, !item.isDeleted, !item.isArchived,
-                      item.hosts.contains(where: matches) else { continue }
+                guard item.kind == .login, !item.isDeleted, !item.isArchived, matches(item) else { continue }
                 indices.append(i)
                 if indices.count == 6 { break }
             }
-            model.frontTabMatches = (host, equivalents.groups, indices)
+            model.frontTabMatches = (host, pageURL, equivalents.groups, indices)
             return indices.map { items[$0] }
         }
         guard !isBrowser, app.count >= 3 else { return [] }

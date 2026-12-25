@@ -1,6 +1,7 @@
 import AuthenticationServices
 import TriCrypto
 import Foundation
+import VaultwardenAPI
 
 /// Tells macOS which domains/usernames we can fill, so QuickType suggests them. Only identifiers are
 /// shared with the system — never passwords; those come from the extension after unlock.
@@ -62,8 +63,12 @@ enum AutoFillIdentities {
         var identities: [any ASCredentialIdentity] = logins.flatMap { item -> [any ASCredentialIdentity] in
             guard item.password != nil else { return [] }
             var sites = Set<String>()
-            for host in item.hosts {
+            let bySite = item.uriMatches.isEmpty ? item.hosts.map { ($0, URIMatch.domain) } : item.websites.compactMap { website in
+                VaultItem.websiteURL(website)?.host().map { ($0.lowercased(), item.uriMatches[website] ?? .domain) }
+            }
+            for (host, match) in bySite where match != .never && match != .regularExpression {
                 sites.insert(host)
+                guard match == .domain else { continue }
                 for related in equivalents.related(to: host) where !EquivalentDomains.within(host, related) {
                     sites.insert(related)
                 }

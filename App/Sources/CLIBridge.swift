@@ -47,6 +47,10 @@ final class CLIBridge {
     private static let revealSeconds: TimeInterval = 60
     /// When each login was last filled into a page, so the ones you use come first. In memory only, dropped on lock.
     private var lastFilled: [String: Date] = [:]
+    /// Logins filled from a search, by site: submitting one is not a new login to save. In memory only, dropped on lock.
+    private var filledFromSearch: [String: Set<String>] = [:]
+    /// "Fill and remember" approvals waiting for the `remember` that follows the fill: login id and site. Used once.
+    private var approvedRemember: (id: String, host: String, until: Date)?
     private weak var model: AppModel?
     /// Self-test hook: skip the Touch ID prompt.
     var approveOverride: ((String) -> Bool)?
@@ -133,6 +137,8 @@ final class CLIBridge {
         approvedUntil = [:]
         revealedSites = [:]
         lastFilled = [:]
+        filledFromSearch = [:]
+        approvedRemember = nil
         LoginSaveNotifier.withdraw(pendingSaves.map(\.id))
         pendingSaves = []
         declinedSaves = []
@@ -239,7 +245,7 @@ final class CLIBridge {
 
     private func handle(_ request: CLIRequest, peer: FramedSocketServer.Peer) async -> CLIResponse {
         guard let model else { return .failure("Triwarden is quitting.") }
-        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending].contains(request.command)
+        let browserCommand = request.command.isForBrowser
         if browserCommand { noteBrowser(request) }
         let enabled = UserDefaults.standard.bool(forKey: browserCommand ? Pref.browser : Pref.cli) || approveOverride != nil
         guard enabled else {
@@ -267,7 +273,7 @@ final class CLIBridge {
             guard let host = request.url.flatMap(URL.init(string:))?.host()?.lowercased() else {
                 return .list([], autoShow: autoShow)
             }
-            let matches = Self.logins(for: host, in: model.items, equivalents: model.equivalentDomains)
+            let matches = Self.logins(for: host, page: request.url.flatMap(URL.init(string:)), in: model.items, equivalents: model.equivalentDomains)
             // Codes are secrets: they only come when the person asked for them (the icon in the field, the shortcut),
             // never because a field was focused. One approval covers that site for a minute, so a code that rolls over
             // or the fill that follows does not ask again.
@@ -288,13 +294,40 @@ final class CLIBridge {
                 if da != db { return da > db }
                 return a.name.localizedStandardCompare(b.name) == .orderedAscending
             }
-            return .list(ordered.map {
+            var reply = CLIResponse.list(ordered.map {
                 CLIResponse.Row(id: $0.id, name: $0.name, detail: $0.username ?? "", totpPeriod: $0.totp?.period,
                                 icon: Self.iconPNG(for: $0, model: model),
                                 code: withCodes && !$0.reprompt ? $0.totp?.code() : nil,
                                 exact: $0.hosts.contains(host), passkey: $0.hasPasskey,
                                 provider: $0.signInProvider?.rawValue)
             }, autoShow: autoShow)
+            reply.canSearch = true
+            return reply
+        case .search:
+            guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
+            guard model.isUnlocked else { return lockedFillOrCopy() }
+            return .list(LoginSaveRules.search(request.query ?? "", withCode: request.codes == true, in: model.items).map {
+                CLIResponse.Row(id: $0.id, name: $0.name, detail: $0.username ?? "", totpPeriod: $0.totp?.period,
+                                icon: Self.iconPNG(for: $0, model: model))
+            })
+        case .remember:
+            guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
+            guard model.isUnlocked else { return .failure(Self.locked, code: Self.lockedCode) }
+            guard let url = request.url.flatMap(URL.init(string:)), let host = url.host()?.lowercased(),
+                  let approved = approvedRemember, approved.id == request.query, approved.host == host, approved.until > .now else {
+                return .failure(Self.denied)
+            }
+            approvedRemember = nil
+            guard let item = model.items.first(where: { $0.id == approved.id && !$0.isDeleted && !$0.isArchived }) else {
+                return .failure("That login is no longer in your vault.")
+            }
+            let site = "\(url.scheme ?? "https")://\(host)" + (url.port.map { ":\($0)" } ?? "")
+            var edit = CipherEdit()
+            // Already listed but set to Never, say: back to the default, which is what remembering asks for.
+            edit.uris = item.websites.contains(site) ? item.websites : item.websites + [site]
+            edit.uriMatches = item.uriMatches.filter { $0.key != site }
+            return await model.updateItem(item.id, edit: edit)
+                ? .success("remembered") : .failure("Couldn't add the site to “\(item.name)”.")
         case .fill:
             guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
             guard model.isUnlocked else { return lockedFillOrCopy() }
@@ -302,8 +335,10 @@ final class CLIBridge {
                 return .failure("That login is no longer in your vault.")
             }
             let host = request.url.flatMap(URL.init(string:))?.host() ?? ""
-            // Only fill a login on the site it belongs to.
-            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
+            // Only fill a login on the site it belongs to, unless the person searched for it: then every fill is asked
+            // about, naming the site, and no earlier approval covers it.
+            let belongs = Self.logins(for: host.lowercased(), page: request.url.flatMap(URL.init(string:)), in: [item], equivalents: model.equivalentDomains).count == 1
+            guard belongs || (request.anySite == true && !host.isEmpty) else { return .failure("“\(item.name)” isn't for \(host).") }
             // A code reveal a moment ago on this site covers the fill that follows, except for logins that ask for the
             // master password: those are never waved through.
             let revealed = !item.reprompt && (revealedSites[host.lowercased()].map { $0 > .now } ?? false)
@@ -311,7 +346,15 @@ final class CLIBridge {
             if item.password == nil, let provider = item.signInProvider {
                 return .failure("“\(item.name)” signs in with \(provider.displayName): use that button on the page.")
             }
-            if !revealed {
+            if !belongs {
+                let remember = request.remember == true
+                let action = remember
+                    ? String(localized: "fill “\(item.name)” on \(host) and add this site to the login")
+                    : String(localized: "fill “\(item.name)” on \(host), a site it isn’t saved for")
+                guard await approve(action, peer: peer, browser: true, browserBundleID: request.browser, once: true) else { return .failure(Self.denied) }
+                filledFromSearch[host.lowercased(), default: []].insert(item.id)
+                approvedRemember = remember ? (item.id, host.lowercased(), .now.addingTimeInterval(Self.revealSeconds)) : nil
+            } else if !revealed {
                 guard await approve(String(localized: "fill “\(item.name)” on \(host)"), peer: peer, browser: true, browserBundleID: request.browser) else { return .failure(Self.denied) }
             }
             lastFilled[item.id] = .now
@@ -335,7 +378,7 @@ final class CLIBridge {
                 return .failure("That login is no longer in your vault.")
             }
             let host = request.url.flatMap(URL.init(string:))?.host() ?? ""
-            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
+            guard Self.logins(for: host.lowercased(), page: request.url.flatMap(URL.init(string:)), in: [item], equivalents: model.equivalentDomains).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
             let field = (request.field ?? "password").lowercased()
             guard ["username", "password", "totp"].contains(field) else { return .failure("Unsupported request.") }
             guard Self.value(field, of: item) != nil else {
@@ -370,6 +413,11 @@ final class CLIBridge {
                                           provider: provider, items: model.items))
             }
             guard let password = request.password, !password.isEmpty else { return .failure("Nothing to save.") }
+            // Filled from a search a moment ago, by choice without adding the site: not a new login.
+            if let ids = filledFromSearch[host], model.items.contains(where: {
+                ids.contains($0.id) && $0.password == password
+                    && (username.isEmpty || ($0.username ?? "").caseInsensitiveCompare(username) == .orderedSame)
+            }) { return .success("unchanged") }
             return .success(queueSave(host: host, scheme: url.scheme ?? "https", username: username, password: password,
                                       currentPassword: request.currentPassword, items: model.items))
         case .pending:
@@ -550,7 +598,9 @@ final class CLIBridge {
     /// `tw` command's, and its own grants, so approving a browser does not approve the terminal. The prompt names the
     /// browser (not the `tw` host). The grant key is the browser's bundle id when known, so two browsers do not share
     /// a grant.
-    private func approve(_ action: String, peer: FramedSocketServer.Peer, browser: Bool = false, browserBundleID: String? = nil) async -> Bool {
+    /// `once`: always asks, and the answer covers nothing else.
+    private func approve(_ action: String, peer: FramedSocketServer.Peer, browser: Bool = false, browserBundleID: String? = nil,
+                         once: Bool = false) async -> Bool {
         let who: (grantKey: String, displayName: String)
         if browser {
             who = Self.browserApprovalIdentity(peer: peer, bundleID: browserBundleID)
@@ -558,7 +608,7 @@ final class CLIBridge {
             who = (peer.processName, peer.processName)
         }
         let grant = who.grantKey
-        if let until = approvedUntil[grant], until > .now { return true }
+        if !once, let until = approvedUntil[grant], until > .now { return true }
         let allowed: Bool
         if let approveOverride {
             allowed = approveOverride(action)
@@ -570,7 +620,8 @@ final class CLIBridge {
         }
         let window = UserDefaults.standard.integer(forKey: browser ? Pref.browserApprovalSeconds : Pref.cliApprovalSeconds)
         // 0 asks every time; -1 (browser only) asks once and holds until the vault locks, which clears every grant.
-        if allowed, window > 0 { approvedUntil[grant] = .now.addingTimeInterval(TimeInterval(window)) }
+        if once { /* no grant */ }
+        else if allowed, window > 0 { approvedUntil[grant] = .now.addingTimeInterval(TimeInterval(window)) }
         else if allowed, window < 0, browser { approvedUntil[grant] = .distantFuture }
         if allowed { model?.noteActivity() }
         return allowed
@@ -647,8 +698,8 @@ final class CLIBridge {
     }
 
     /// Logins for `host` (see `LoginSaveRules.logins`).
-    static func logins(for host: String, in items: [VaultItem], equivalents: EquivalentDomains = .none) -> [VaultItem] {
-        LoginSaveRules.logins(for: host, in: items, equivalents: equivalents)
+    static func logins(for host: String, page: URL? = nil, in items: [VaultItem], equivalents: EquivalentDomains = .none) -> [VaultItem] {
+        LoginSaveRules.logins(for: host, page: page, in: items, equivalents: equivalents)
     }
 
     // MARK: Lookup

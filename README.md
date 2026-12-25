@@ -116,6 +116,9 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
   (connect them in Settings). On sign-up forms it suggests a strong password and your email or a private
   `you+tag@` address, then asks "Save this login?" in the page.
   Passkey sign-in uses macOS System AutoFill; it is not yet handled by the browser extension.
+- When a site has no login, search the whole vault from the page: fill once, or fill and remember the site
+- Logins match their whole base domain, as in Bitwarden (`www.example.com` fills on `login.example.com`), with match
+  detection per website: base domain, host, exact, starts with, regular expression or never
 - App Intents and Shortcuts; a `tw` command-line tool; in-app Reduce motion and Reduce transparency modes in Settings › General; and an option to hide Triwarden from screenshots, recordings and screen sharing.
 
 **Security tools**

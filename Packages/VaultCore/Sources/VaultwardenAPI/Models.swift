@@ -394,6 +394,8 @@ public struct SyncResponse: Decodable, Sendable {
 
     public struct URI: Decodable, Sendable {
         public let uri: String?
+        /// See `URIMatch`.
+        public var match: Int? = nil
     }
 }
 

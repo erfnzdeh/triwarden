@@ -58,14 +58,47 @@ struct EquivalentDomains: Sendable {
         return groups.contains { group in group.contains { Self.within(a, $0) } && group.contains { Self.within(b, $0) } }
     }
 
-    /// Prepared `matches(itemHost:site:)` for one `site` against many item hosts (`related(to:)` once; no transitivity).
-    func matcher(for site: String) -> (String) -> Bool {
+    /// Whether `item` belongs on `site` (see `matcher`).
+    func matches(_ item: VaultItem, site: String, page: URL? = nil) -> Bool { matcher(for: site, page: page)(item) }
+
+    /// Which items belong on `site`, by each website's match detection. The default takes the same base domain and the
+    /// sites that share sign-ins (no transitivity). `page` is the full address when the caller knows it; without it,
+    /// Starts with and Exact compare the host, and a regular expression matches nothing.
+    func matcher(for site: String, page: URL? = nil) -> (VaultItem) -> Bool {
         let b = site.lowercased()
         let related = related(to: b)
-        return { itemHost in
-            let a = itemHost.lowercased()
-            if Self.within(a, b) || Self.within(b, a) { return true }
-            return related.contains { Self.within(a, $0) }
+        let base = PublicSuffix.baseDomain(of: b)
+        func domainMatches(_ a: String) -> Bool {
+            if Self.within(a, b) || Self.within(b, a) || related.contains(where: { Self.within(a, $0) }) { return true }
+            guard let base else { return false }
+            return Self.within(a, base) && PublicSuffix.baseDomain(of: a) == base
         }
+        return { item in
+            guard !item.uriMatches.isEmpty else { return item.hosts.contains(where: domainMatches) }
+            return item.websites.contains { website in
+                let match = item.uriMatches[website] ?? .domain
+                if match == .never { return false }
+                if match == .regularExpression {
+                    guard let page = page?.absoluteString else { return false }
+                    return page.range(of: website, options: [.regularExpression, .caseInsensitive]) != nil
+                }
+                guard let url = VaultItem.websiteURL(website), let host = url.host()?.lowercased() else { return false }
+                if match == .domain { return domainMatches(host) }
+                guard host == b else { return false }
+                guard let page else { return true }
+                return switch match {
+                case .host: Self.port(url) == Self.port(page) || !website.contains("://") && url.port == nil
+                case .startsWith: page.absoluteString.hasPrefix(url.absoluteString)
+                default: Self.address(url) == Self.address(page)
+                }
+            }
+        }
+    }
+
+    private static func port(_ url: URL) -> Int { url.port ?? (url.scheme?.lowercased() == "http" ? 80 : 443) }
+
+    /// Browsers report https://example.com as https://example.com/.
+    private static func address(_ url: URL) -> String {
+        url.absoluteString + (url.path().isEmpty && url.query() == nil && url.fragment() == nil ? "/" : "")
     }
 }

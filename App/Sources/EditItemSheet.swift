@@ -114,6 +114,9 @@ struct EditItemSheet: View {
     private struct WebsiteRow: Identifiable, Equatable {
         var id = UUID()
         var text = ""
+        /// Nil is the default.
+        var match: URIMatch?
+        var website: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
     private struct ChosenFile: Equatable {
@@ -134,12 +137,18 @@ struct EditItemSheet: View {
 
     /// Websites with the blanks left out, which is what gets saved.
     private var websiteValues: [String] {
-        websites.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        websites.map(\.website).filter { !$0.isEmpty }
+    }
+
+    private var websiteMatches: [String: URIMatch] {
+        Dictionary(websites.compactMap { row in row.match.map { (row.website, $0) } }.filter { !$0.0.isEmpty },
+                   uniquingKeysWith: { first, _ in first })
     }
 
     private struct Draft: Equatable {
         var name, username, password, totp, notes: String
         var uris: [String]
+        var uriMatches: [String: URIMatch]
         var folderId: String?
         var accountId: String?
         var destinationVault: String?
@@ -152,7 +161,7 @@ struct EditItemSheet: View {
     }
 
     private var draft: Draft {
-        Draft(name: name, username: username, password: password, totp: totp, notes: notes, uris: websiteValues, folderId: folderId, accountId: accountId, destinationVault: destinationVault,
+        Draft(name: name, username: username, password: password, totp: totp, notes: notes, uris: websiteValues, uriMatches: websiteMatches, folderId: folderId, accountId: accountId, destinationVault: destinationVault,
               destinationCollection: destinationCollection, chosenCollections: chosenCollections,
               props: props.filter { !$0.value.isEmpty }, customFields: customFields, reprompt: reprompt,
               attachments: attachmentRows)
@@ -810,7 +819,7 @@ struct EditItemSheet: View {
         let row = site.wrappedValue
         return VStack(alignment: .leading, spacing: 4) {
             websiteInput(site)
-            if savesSiteOnly, let trimmed = WebsiteSiteOnly.trimmed(row.text) {
+            if savesSiteOnly, row.match?.usesFullAddress != true, let trimmed = WebsiteSiteOnly.trimmed(row.text) {
                 Text("Will be saved as \(trimmed)")
                     .font(.caption).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle)
@@ -821,11 +830,23 @@ struct EditItemSheet: View {
 
     private func websiteInput(_ site: Binding<WebsiteRow>) -> some View {
         let row = site.wrappedValue
-        return HStack(spacing: 8) {
-            TextField("Website", text: site.text, prompt: Text(verbatim: "https://example.com"))
-                .textFieldStyle(SoftFieldStyle())
-                .textContentType(.URL)
-                .focused($focusedWebsite, equals: row.id)
+        return HStack(alignment: .top, spacing: 8) {
+            // One soft field: the address, and under a hairline when the login is offered there.
+            VStack(spacing: 0) {
+                TextField("Website", text: site.text, prompt: Text(verbatim: "https://example.com"))
+                    .textFieldStyle(.plain)
+                    .textContentType(.URL)
+                    .focused($focusedWebsite, equals: row.id)
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                if !row.website.isEmpty {
+                    WebsiteMatchRow(match: site.match).transition(.opacity)
+                }
+            }
+            .background(Color.formInputFill)
+            .clipShape(.rect(cornerRadius: 9, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color(nsColor: .separatorColor)))
+            .animation(websiteAnimation, value: row.website.isEmpty)
             if let undo = siteOnlyUndo, undo.id == row.id, undo.trimmed == row.text {
                 Button {
                     withAnimation(websiteAnimation) { site.text.wrappedValue = undo.original; siteOnlyUndo = nil }
@@ -1354,7 +1375,7 @@ struct EditItemSheet: View {
         username = item.kind == .login ? item.username ?? "" : ""
         password = item.password ?? ""
         totp = item.totpSecret ?? ""
-        websites = item.websites.isEmpty ? [WebsiteRow()] : item.websites.map { WebsiteRow(text: $0) }
+        websites = item.websites.isEmpty ? [WebsiteRow()] : item.websites.map { WebsiteRow(text: $0, match: item.uriMatches[$0]) }
         notes = item.notes ?? ""
         folderId = item.folderId
         props = item.properties
@@ -1406,7 +1427,11 @@ struct EditItemSheet: View {
             if newKind == .login {
                 (edit.username, edit.password, edit.totp) = (username, password, totp)
                 // Opt-in (Settings › General): a brand-new login keeps only each website's site.
-                edit.uris = savesSiteOnly ? websiteValues.map(WebsiteSiteOnly.apply) : websiteValues
+                let rows = websites.filter { !$0.website.isEmpty }.map { row in
+                    (savesSiteOnly && row.match?.usesFullAddress != true ? WebsiteSiteOnly.apply(row.website) : row.website, row.match)
+                }
+                edit.uris = rows.map(\.0)
+                edit.uriMatches = Dictionary(rows.compactMap { site, match in match.map { (site, $0) } }, uniquingKeysWith: { first, _ in first })
             }
             edit.properties = props.filter { !$0.value.isEmpty }
             if !cleanFields.isEmpty { edit.customFields = cleanFields }
@@ -1431,7 +1456,10 @@ struct EditItemSheet: View {
                 if username != (item.username ?? "") { edit.username = username }
                 if password != (item.password ?? "") { edit.password = password }
                 if totp != (item.totpSecret ?? "") { edit.totp = totp }
-                if websiteValues != item.websites { edit.uris = websiteValues }
+                if websiteValues != item.websites || websiteMatches != item.uriMatches {
+                    edit.uris = websiteValues
+                    edit.uriMatches = websiteMatches
+                }
             }
             edit.properties = props.filter { item.properties[$0.key, default: ""] != $0.value }
             if cleanFields != item.customFields.filter({ $0.kind != .linked }) { edit.customFields = cleanFields }
@@ -1573,6 +1601,54 @@ enum DocumentFormLayout {
                     Group(title: "Passport", rows: rows([["passportNumber", "passportType"], ["issuingCountry", "issuingAuthority"],
                                                         ["issueDate", "expirationDate"], ["nationalIdentificationNumber"]]))]
         default: return []
+        }
+    }
+}
+
+/// The lower half of a website's field: its match detection, as a full-width row that opens the choices. Quiet while
+/// it is the default.
+private struct WebsiteMatchRow: View {
+    @Binding var match: URIMatch?
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            option(nil)
+            ForEach([URIMatch.domain, .host, .exact, .never], id: \.self) { option($0) }
+            Section("Advanced") {
+                ForEach([URIMatch.startsWith, .regularExpression], id: \.self) { option($0) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text("Match detection").foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Text(URIMatch.title(match))
+                    .fontWeight(match == nil ? .regular : .medium)
+                    .foregroundStyle(match == nil ? .secondary : .primary)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            }
+            .font(.system(size: 12))
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(Color.primary.opacity(hovering ? 0.05 : 0))
+            .overlay(alignment: .top) { Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1) }
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
+        .help(Text(URIMatch.explanation(match)))
+        .accessibilityLabel(Text("Match detection"))
+        .accessibilityValue(Text(URIMatch.title(match)))
+    }
+
+    private func option(_ value: URIMatch?) -> some View {
+        Toggle(isOn: Binding(get: { match == value }, set: { if $0 { match = value } })) {
+            Text(URIMatch.title(value))
+            Text(URIMatch.explanation(value))
         }
     }
 }

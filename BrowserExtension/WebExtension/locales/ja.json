@@ -31,7 +31,17 @@
     "openToUnlock": "Triwarden を開く",
     "codeCopied": "コードをコピーしました",
     "youSignInWith": "前回は$1でサインインしました",
-    "signInCard": "サインイン方法"
+    "signInCard": "サインイン方法",
+    "searchAll": "すべてのログインを検索",
+    "searchHint": "別のサイト用に保存したログインを探せます。このサイトを記憶するかどうかは選択できます。",
+    "searchNone": "ログインが見つかりません。",
+    "notSavedFor": "「$1」は $2 用に保存されていません。",
+    "rememberHint": "サイトを記憶すると、次回からここでこのログインが表示されます。",
+    "fillOnce": "今回だけ入力",
+    "fillRemember": "入力して記憶",
+    "back": "戻る",
+    "siteAdded": "このサイトを「$1」に追加しました。",
+    "siteNotAdded": "入力しましたが、サイトを「$1」に追加できませんでした。"
   },
 
   "ctx": {

@@ -31,7 +31,17 @@
     "openToUnlock": "Open Triwarden",
     "codeCopied": "Code copied",
     "youSignInWith": "You signed in here with $1",
-    "signInCard": "Sign-in method"
+    "signInCard": "Sign-in method",
+    "searchAll": "Search all your logins",
+    "searchHint": "Find a login you saved for another site. You choose whether to remember this site.",
+    "searchNone": "No logins found.",
+    "notSavedFor": "“$1” isn’t saved for $2.",
+    "rememberHint": "Remember the site, and this login is offered here next time.",
+    "fillOnce": "Fill Once",
+    "fillRemember": "Fill and Remember",
+    "back": "Back",
+    "siteAdded": "This site was added to “$1”.",
+    "siteNotAdded": "Filled, but the site couldn’t be added to “$1”."
   },
 
   "ctx": {

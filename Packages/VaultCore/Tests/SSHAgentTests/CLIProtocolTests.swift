@@ -9,6 +9,19 @@ struct CLIProtocolTests {
         try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(response)) as? [String: Any])
     }
 
+    /// `tw` and Safari's handler refuse the rest, so this must be the extension's own list (COMMANDS in protocol.ts).
+    @Test func browserCommandsMatchTheExtension() throws {
+        let file = URL(filePath: #filePath).appending(path: "../../../../../BrowserExtension/WebExtension/lib/protocol.ts").standardized
+        let source = try String(contentsOf: file, encoding: .utf8)
+        let list = try #require(source.firstMatch(of: /COMMANDS[^\[]*\[([^\]]*)\]/)?.1)
+        let commands = list.matches(of: /'([a-z]+)'/).map { String($0.1) }
+        #expect(commands.contains("search") && commands.contains("remember"))
+        for command in commands {
+            #expect(CLIRequest.Command(rawValue: command)?.isForBrowser == true, "\(command)")
+        }
+        for command in [CLIRequest.Command.status, .list, .get, .code, .lock] { #expect(!command.isForBrowser) }
+    }
+
     @Test func fillCarriesTheCodeAndItsCountdown() throws {
         let json = try object(.credentials(username: "u", password: "p", totp: "123456", totpRemaining: 17, totpPeriod: 30))
         #expect(json["totp"] as? String == "123456")

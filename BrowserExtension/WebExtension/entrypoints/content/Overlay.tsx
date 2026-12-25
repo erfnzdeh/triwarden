@@ -9,6 +9,8 @@ import type { Row } from '../../lib/protocol';
 import { send } from '../../lib/send';
 import { findProviderButtons, providerName } from '../../lib/sign-in-with';
 import { AppMark } from './AppMark';
+import { Avatar } from './Avatar';
+import SearchPanel from './SearchPanel';
 
 const secondsLeft = (period: number, now: number) => period - (Math.floor(now / 1000) % period);
 
@@ -52,18 +54,10 @@ const Code = (props: { code?: string; urgent: boolean }) => {
   );
 };
 
-/** The site's icon on a white tile, or its first letter when the app has no icon: the same tile as the vault list. */
-const Avatar = (props: { row: Row }) => (
-  <span class="avatar" aria-hidden="true">
-    <Show when={props.row.icon} fallback={<span class="letter">{props.row.name.trim().charAt(0)}</span>}>
-      {(icon) => <img src={`data:image/png;base64,${icon()}`} alt="" draggable={false} />}
-    </Show>
-  </span>
-);
-
 const ROW_HEIGHT = 50;
 const MAX_ROWS = 5; // taller lists scroll
 const HINT_HEIGHT = 30;
+const SEARCH_HEIGHT = 252; // fixed, so the search field stays put while results come and go
 const MENU_WIDTH = 332;
 const CODE_MENU_WIDTH = 392; // a code field's rows also hold the code and its ring, so the username needs more room
 
@@ -79,7 +73,8 @@ type Menu = {
   target: Target;
   /** Opened by itself when a field took focus: starts with nothing highlighted and shows the key hints. */
   auto: boolean;
-  state: 'rows' | 'note';
+  /** `search`: no login for this site, so look through all of them. */
+  state: 'rows' | 'note' | 'search';
   rows: Row[];
   note: string;
   /** `vault_locked`: the note is a control that asks the app to show the unlock window again. */
@@ -211,6 +206,7 @@ export default function Overlay() {
   };
 
   const menuHeight = (m: Menu) => {
+    if (m.state === 'search') return SEARCH_HEIGHT;
     const shown = m.state === 'rows' ? Math.min(m.rows.length, MAX_ROWS) : 1;
     const groups = m.state === 'rows' && new Set(m.rows.map(groupOf)).size > 1 && !m.target.otp ? 2 : 0;
     return shown * ROW_HEIGHT + groups * 24 + 12 + (m.auto && m.state === 'rows' ? HINT_HEIGHT : 0);
@@ -234,7 +230,7 @@ export default function Overlay() {
     if (!place) return { display: 'none' };
     const { left, width, vertical } = place;
     // Always `top` + clear `bottom`: never CSS `bottom` (Safari/WXT mis-resolve it on overlay hosts).
-    return { left, width, top: vertical.top, bottom: 'auto' };
+    return { left, width, top: vertical.top, bottom: 'auto', ...(m.state === 'search' ? { height: `${SEARCH_HEIGHT}px` } : {}) };
   };
 
   const menuAbove = (m: Menu) => menuPlace(m)?.vertical.above ?? false;
@@ -277,7 +273,7 @@ export default function Overlay() {
     if (!rows.length) {
       if (auto) return;
       const none = target.otp ? t('overlay.noOtpLogin') : t('overlay.noLogins');
-      return setMenu({ ...base, state: 'note', note: none });
+      return setMenu({ ...base, state: reply.canSearch ? 'search' : 'note', note: none });
     }
     const only = rows.length === 1 ? rows[0] : undefined;
     if (mode === 'direct' && only) return choose(only, target);
@@ -323,7 +319,8 @@ export default function Overlay() {
     toastTimer = window.setTimeout(() => setToast(null), 1800);
   }
 
-  async function choose(row: Row, target: Target) {
+  /** `searched`: picked from a search for a login of another site; `remember` also adds this site to it. */
+  async function choose(row: Row, target: Target, searched?: { remember: boolean }) {
     close();
     // A "Sign in with Google" login: press the page's own button; the password is not involved.
     if (row.provider) {
@@ -345,6 +342,7 @@ export default function Overlay() {
       command: 'fill',
       query: row.id,
       copyTotp,
+      ...(searched && { anySite: true, remember: searched.remember }),
     });
     if (!filled.ok) {
       if (filled.code === 'vault_locked') {
@@ -360,6 +358,12 @@ export default function Overlay() {
         });
       }
       return;
+    }
+    if (searched?.remember) {
+      // Sent before the fill, which may submit the page. The fill does not wait for the server.
+      void send({ command: 'remember', query: row.id }).then((reply) =>
+        flash(t(reply.ok ? 'overlay.siteAdded' : 'overlay.siteNotAdded', row.name)),
+      );
     }
     filling = true;
     try {
@@ -404,7 +408,10 @@ export default function Overlay() {
     const keys = (e: KeyboardEvent) => {
       const m = menu();
       if (!m) return;
-      if (e.key === 'Escape') return void close();
+      if (e.key === 'Escape') {
+        if (m.state === 'search') m.target.field.focus(); // the search field had it
+        return void close();
+      }
       if (m.state !== 'rows') return;
       const last = m.rows.length - 1;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -538,16 +545,27 @@ export default function Overlay() {
           };
           const mixed = () => !m().target.otp && new Set(m().rows.map(groupOf)).size > 1;
           return (
-            <div class="menu" role="menu" style={menuStyle(m())} data-rtl={isRTL(m().target.field)} data-above={menuAbove(m())}>
+            <div class="menu" role={m().state === 'search' ? 'dialog' : 'menu'} aria-label={t('overlay.fillWithTriwarden')} style={menuStyle(m())} data-rtl={isRTL(m().target.field)} data-above={menuAbove(m())}>
               <Show
                 when={m().state === 'rows'}
                 fallback={
                   <Show
                     when={m().noteCode === 'vault_locked'}
                     fallback={
-                      <div class="note" dir="auto">
-                        {m().note}
-                      </div>
+                      <>
+                        <div class="note" dir="auto">
+                          {m().note}
+                        </div>
+                        <Show when={m().state === 'search'}>
+                          <SearchPanel
+                            codes={!!m().target.otp}
+                            onFill={(row, remember) => void choose(row, m().target, { remember })}
+                            onError={(reply) =>
+                              setMenu({ ...m(), state: 'note', note: replyErrorMessage(reply), noteCode: reply.code })
+                            }
+                          />
+                        </Show>
+                      </>
                     }
                   >
                     <button
