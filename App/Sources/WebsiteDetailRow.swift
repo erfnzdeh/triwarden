@@ -9,7 +9,7 @@ struct WebsiteDetailRow: View {
     @State private var openHovered = false
 
     private var url: URL? {
-        URL(string: address.contains("://") ? address : "https://" + address)
+        VaultItem.link(address)
     }
 
     var body: some View {

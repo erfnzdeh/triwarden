@@ -132,6 +132,7 @@ struct SendsPane: View {
         // right column's detail keeps it too, and a card touching the window's edge looks cut off.
         .padding(.bottom, 8)
         .sheet(item: Bindable(model).createdSend) { created in SendCreatedSheet(created: created) }
+        .modifier(SendDownloadPrompt())
         // The sidebar's "Search Sends" puts the caret in the field, as the item list's "Search Here" does.
         .onChange(of: model.sendSearchRequest) { searchFocused = true }
     }
@@ -374,7 +375,7 @@ struct SendCreatedSheet: View {
                             Text(verbatim: created.link)
                                 .font(.system(size: 11, design: .monospaced))
                                 .lineLimit(1).truncationMode(.middle)
-                                .textSelection(.enabled)
+                                .help(Text(verbatim: created.link))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             CreatedCopyButton(value: created.link, label: String(localized: "Link"), secret: false)
                         }
@@ -457,6 +458,34 @@ private struct CreatedCopyButton: View {
     }
 }
 
+/// Asks for what a file Send's download needs: its password, and a yes to spending one of its limited views.
+private struct SendDownloadPrompt: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @State private var password = ""
+
+    func body(content: Content) -> some View {
+        content.alert("Download “\(model.downloadingSend?.fileName ?? "")”?", isPresented: Binding(
+            get: { model.downloadingSend != nil }, set: { if !$0 { model.downloadingSend = nil } }),
+            presenting: model.downloadingSend) { send in
+            if send.hasPassword { SecureField("Password", text: $password) }
+            Button("Download") {
+                let entered = send.hasPassword ? password : nil
+                password = ""
+                Task { await model.saveSendFile(send, password: entered) }
+            }
+            .disabled(send.hasPassword && password.isEmpty)
+            Button("Cancel", role: .cancel) { password = "" }
+        } message: { send in
+            if send.maxAccessCount != nil {
+                Text("Downloading counts as one of this Send’s limited views.")
+            } else {
+                Text("Enter the password you set for this Send.")
+            }
+        }
+        .onChange(of: model.downloadingSend == nil) { password = "" }
+    }
+}
+
 private struct SendRow: View {
     let send: SendItem
     let selected: Bool
@@ -532,7 +561,10 @@ private struct SendDetail: View {
                             Image(systemName: "link").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                             Text(verbatim: link.absoluteString)
                                 .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                                .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                                // Not selectable: clicking selectable text on macOS swaps in an editor that ignores
+                                // the truncation and draws the whole link past the box. Copy Link is right below.
+                                .lineLimit(1).truncationMode(.middle)
+                                .help(Text(verbatim: link.absoluteString))
                             Spacer(minLength: 0)
                         }
                         .padding(.horizontal, 12).frame(height: 38)
@@ -629,7 +661,21 @@ private struct SendDetail: View {
                 VStack(spacing: 0) {
                     if send.kind == .file {
                         DetailRow(symbol: "doc", title: "File") {
-                            Text(verbatim: [send.fileName, send.sizeName].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                Text(verbatim: [send.fileName, send.sizeName].compactMap { $0 }.joined(separator: " · "))
+                                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                if model.sendFileBusy.contains(send.id) {
+                                    ProgressView().controlSize(.small).frame(width: 30, height: 26)
+                                } else if send.canDownloadFile {
+                                    Button { model.downloadSendFile(send) } label: {
+                                        Image(systemName: "square.and.arrow.down").font(.system(size: 13, weight: .medium))
+                                            .frame(width: 30, height: 26).contentShape(.rect)
+                                    }
+                                    .buttonStyle(HeaderIconStyle())
+                                    .help(Text("Download File…"))
+                                    .accessibilityLabel(Text("Download File…"))
+                                }
+                            }
                         }
                     }
                     DetailRow(symbol: "eye", title: "Views") {

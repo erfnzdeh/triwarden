@@ -263,7 +263,6 @@ private struct CircleButton: View {
 }
 
 private struct FooterButton: View {
-    @Environment(\.reduceMotion) private var reduceMotion
     let symbol: String
     let help: LocalizedStringKey
     var spinning = false
@@ -272,8 +271,8 @@ private struct FooterButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
-                .symbolEffect(.rotate, isActive: spinning && Motion.plays && !reduceMotion)
                 .frame(width: 28, height: 28)
+                .modifier(SteadySpin(active: spinning))
         }
         .buttonStyle(.hover)
         .foregroundStyle(.secondary)
@@ -461,7 +460,7 @@ private struct QuickRow: View {
                         CopyIcon(symbol: "key", help: "Copy Password") { model.copyPassword(item) }
                             .focusable(false)
                     }
-                    if let host = item.host, let url = URL(string: "https://\(host)") {
+                    if let url = item.sshURL ?? item.host.flatMap({ URL(string: "https://\($0)") }) {
                         CopyIcon(symbol: "arrow.up.right", help: "Open Website") { NSWorkspace.shared.open(url) }
                             .focusable(false)
                     }
@@ -517,7 +516,7 @@ private struct QuickRow: View {
             if let totp = item.totp {
                 Button("Copy code") { model.guarded(item) { model.copy(totp.code(), label: String(localized: "Code")) } }
             }
-            if let host = item.host, let url = URL(string: "https://\(host)") {
+            if let url = item.sshURL ?? item.host.flatMap({ URL(string: "https://\($0)") }) {
                 Button("Open Website") { NSWorkspace.shared.open(url) }
             }
         }

@@ -173,6 +173,50 @@ struct SideOverflowClip: ViewModifier {
     }
 }
 
+/// Turns its content steadily while `active`, starting at once, then finishes the turn it is on and comes to rest
+/// upright. (The system `.rotate` symbol effect starts late and keeps turning well after it is switched off, so a quick
+/// sync hardly showed until it was over.) `onRest` runs once it is still; with Reduce Motion, as soon as `active` ends.
+struct SteadySpin: ViewModifier {
+    let active: Bool
+    var onRest: () -> Void = {}
+    @State private var start: Date?
+    @State private var stop: Date?
+    @Environment(\.reduceMotion) private var reduceMotion
+    private static let turn: TimeInterval = 1
+
+    func body(content: Content) -> some View {
+        TimelineView(.animation(paused: start == nil || reduceMotion)) { timeline in
+            content.rotationEffect(.degrees(reduceMotion ? 0 : angle(at: timeline.date)))
+        }
+        .onChange(of: active, initial: true) { was, now in
+            if now {
+                stop = nil
+                if start == nil, Motion.plays, !reduceMotion { start = .now }
+            } else if let start, !reduceMotion {
+                let turns = (Date.now.timeIntervalSince(start) / Self.turn).rounded(.up)
+                stop = start.addingTimeInterval(max(1, turns) * Self.turn)
+            } else {
+                start = nil
+                if was { onRest() }
+            }
+        }
+        .task(id: stop) {
+            guard let stop else { return }
+            try? await Task.sleep(for: .seconds(max(0, stop.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            start = nil
+            self.stop = nil
+            onRest()
+        }
+    }
+
+    private func angle(at date: Date) -> Double {
+        guard let start else { return 0 }
+        let elapsed = max(0, min(date, stop ?? date).timeIntervalSince(start))
+        return (elapsed / Self.turn).truncatingRemainder(dividingBy: 1) * 360
+    }
+}
+
 /// Off for snapshots and self-tests, which render one frame and must show everything in place.
 enum Motion {
     /// True when either macOS Reduce Motion or Triwarden's in-app Reduce motion setting is on.

@@ -37,6 +37,12 @@ enum AutoType {
     /// Shows macOS's Accessibility prompt for the helper.
     static func askPermission() async { _ = await send(.init(action: .askPermission)) }
 
+    /// The title of the app's focused window; nil without Accessibility (nothing is asked for here).
+    static func windowTitle(of pid: pid_t) async -> String? {
+        guard let reply = await send(.init(action: .windowTitle, pid: pid)), reply.failure == nil else { return nil }
+        return reply.title
+    }
+
     // MARK: Talking to the helper
 
     private static func send(_ request: AutoTypeProtocol.Request) async -> AutoTypeProtocol.Response? {

@@ -56,7 +56,8 @@ enum Snapshot {
             let date: Date = Date.now.addingTimeInterval(-Double(n * 60))
             let via: String = n % 2 == 0 ? "ssh" : "git"
             return SSHAccessEvent(id: UUID(), date: date, appName: "Terminal \(n % 12)", via: via,
-                                  path: "/usr/bin/ssh", keyName: "Development Key \(n % 16)", outcome: outcomes[n % 8])
+                                  path: "/usr/bin/ssh", keyName: "Development Key \(n % 16)", outcome: outcomes[n % 8],
+                                  operation: [SSHOperationRecord(kind: "login", detail: "git"), SSHOperationRecord(kind: "git"), nil][n % 3])
         }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             let views: [(String, AnyView, CGSize)] = [
@@ -183,13 +184,23 @@ enum Snapshot {
             ("compact", .aqua, CGSize(width: 500, height: 460), false, false, 24),
             ("repeat", .darkAqua, CGSize(width: 560, height: 660), true, false, 18),
             ("long", .aqua, CGSize(width: 560, height: 660), false, true, 12),
-            ("urgent", .darkAqua, CGSize(width: 500, height: 460), false, false, 5)
+            ("urgent", .darkAqua, CGSize(width: 500, height: 460), false, false, 5),
+            ("git", .darkAqua, CGSize(width: 560, height: 660), false, false, 50),
+            ("unrecognized", .aqua, CGSize(width: 560, height: 660), false, false, 50),
+            ("unverified", .aqua, CGSize(width: 560, height: 660), false, false, 50)
         ]
         for (name, appearance, size, repeated, long, seconds) in cases {
+            let operation: SSHOperation = switch name {
+            case "git": .git
+            case "unrecognized": .unrecognized(digest: Data([1]))
+            case "long": .login(user: "deploy-documentation-and-support", hostKey: Data([1]))
+            default: .login(user: "git", hostKey: nil)
+            }
             let prompt = SSHPrompt(id: UUID(), trustKey: "synthetic", displayName: long ? "Local development assistant with a long application name" : "Terminal",
                 via: "ssh", path: long ? "/Users/alex/Projects/development-assistant/tools/isolated-environment/bin/ssh" : "/usr/bin/ssh",
                 keyID: "synthetic", keyName: long ? "Development signing key for documentation and customer support projects" : "GitHub · development",
-                appPath: long ? nil : "/System/Applications/Utilities/Terminal.app", waitingCount: repeated ? 3 : 1)
+                appPath: long ? nil : "/System/Applications/Utilities/Terminal.app", waitingCount: repeated ? 3 : 1,
+                operation: operation, tools: name == "git" ? ["git", "ssh-keygen"] : ["git", "ssh"], signature: name == "unverified" ? .invalid : .verified)
             render(SSHApprovalView(prompt: prompt, deadline: .now.advanced(by: .seconds(seconds)),
                                    pendingCount: repeated ? 2 : 1, leadsWithUntilLock: repeated, choose: { _ in })
                 .environment(\.colorScheme, appearance == .darkAqua ? .dark : .light),
@@ -818,7 +829,7 @@ enum Snapshot {
                      accessCount: 1, maxAccessCount: 3, hasPassword: true, disabled: false,
                      deletionDate: .now.addingTimeInterval(5 * 86_400), expirationDate: nil),
             SendItem(id: "s2", accountId: "", accessId: "a2", kind: .file, name: "Lease scan", notes: "for the agent",
-                     text: nil, hideText: false, fileName: "lease-2026.pdf", sizeName: "1.2 MB", keyMaterial: Data(count: 16),
+                     text: nil, hideText: false, fileName: "lease-2026.pdf", sizeName: "1.2 MB", fileId: "f2", keyMaterial: Data(count: 16),
                      accessCount: 0, maxAccessCount: nil, hasPassword: false, disabled: false,
                      deletionDate: .now.addingTimeInterval(86_400), expirationDate: nil),
         ]
@@ -832,6 +843,12 @@ enum Snapshot {
                    size: CGSize(width: 1100, height: 860), appearance: appearance,
                    to: dir.appending(path: "send-compose-\(name).png"))
             vault.composingSend = false
+            // A file Send, with its download button.
+            vault.selectedSendID = "s2"
+            render(desktop(SendsPane().environment(vault).tint(.brand).padding(14), dark: name == "dark"),
+                   size: CGSize(width: 960, height: 640), appearance: appearance,
+                   to: dir.appending(path: "send-file-\(name).png"))
+            vault.selectedSendID = "s1"
             // The dates the Send form can carry (issues #96, #97): the expiry unfolded in a new Send, and the
             // deletion date in Edit Send. Both are the app's own soft date field.
             render(desktop(SendComposer(opensExpiry: true).environment(vault).tint(.brand).padding(14), dark: name == "dark"),
@@ -1994,6 +2011,24 @@ enum SelfTest {
                 }
                 check(fileCreated && downloaded == fileBytes && downloadedName == "note.txt",
                       "Send: file upload, download and decrypt as recipient")
+                // The sender saves their own file back out, first without a password, then with one.
+                if let fileSend, let session = model.session(for: fileSend.accountId) {
+                    let own = try? await session.sendFileContents(fileSend, password: nil)
+                    check(fileSend.canDownloadFile && own == fileBytes, "Send: sender downloads their own file")
+                }
+                var lockedDraft = SendDraft(name: "Selftest locked file", content: .file(name: "locked.txt", contents: fileBytes),
+                                            deletionDate: .now.addingTimeInterval(3_600))
+                lockedDraft.password = "momonga"
+                _ = await model.createSend(lockedDraft, accountId: firstID)
+                if let locked = model.sends.first(where: { $0.name == "Selftest locked file" }),
+                   let session = model.session(for: locked.accountId) {
+                    let wrong = try? await session.sendFileContents(locked, password: "kurimanju")
+                    let right = try? await session.sendFileContents(locked, password: "momonga")
+                    check(wrong == nil && right == fileBytes, "Send: sender's download needs the Send's password")
+                    await model.deleteSend(locked)
+                } else {
+                    check(false, "Send: sender's download needs the Send's password")
+                }
                 if let fileSend { await model.deleteSend(fileSend) }
                 check(!model.sends.contains { $0.name == "Selftest file send" }, "Send: delete file Send")
 

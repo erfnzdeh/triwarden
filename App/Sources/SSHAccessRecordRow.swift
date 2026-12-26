@@ -10,7 +10,7 @@ struct SSHAccessRecordRow: View {
                 Text(verbatim: event.appName)
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
-                Text("via \(event.via) · \(event.keyName)")
+                Text(verbatim: [event.operation?.label, String(localized: "via \(event.via) · \(event.keyName)")].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -42,7 +42,7 @@ struct SSHAccessRecordRow: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        .help([event.appName, "via " + event.via, event.keyName, event.path ?? "", event.date.formatted()].filter { !$0.isEmpty }.joined(separator: "\n"))
+        .help([event.appName, event.operation?.label ?? "", "via " + event.via, event.keyName, event.path ?? "", event.date.formatted()].filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
     private var symbol: String {

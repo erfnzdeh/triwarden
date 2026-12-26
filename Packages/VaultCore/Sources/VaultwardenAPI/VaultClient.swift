@@ -776,8 +776,15 @@ extension JSONDecoder {
     static var vaultwarden: JSONDecoder {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .custom { keys in
-            let key = keys.last!.stringValue
-            guard let first = key.first, !key.contains("_") else { return keys.last! }
+            let last = keys[keys.count - 1]
+            let key = last.stringValue
+            // Current servers send camelCase, so nearly every key comes back as it is. This runs for each key of each
+            // object in a sync, so those return before any String work. Two ASCII bytes can't join into one
+            // Character, which makes the first byte the whole of `key.first`.
+            var bytes = key.utf8.makeIterator()
+            if let initial = bytes.next(), initial < 0x80, !(UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(initial),
+               (bytes.next() ?? 0) < 0x80 { return last }
+            guard let first = key.first, !key.contains("_") else { return last }
             return AnyKey(first.lowercased() + key.dropFirst())
         }
         return d

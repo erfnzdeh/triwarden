@@ -110,7 +110,7 @@ import Testing
         let unlock = SSHUnlockWait()
         let handOver = LockedVault()
         let agent = SSHAgentServer(socketURL: socket, list: { [listed] },
-                                   authorize: { identity, _ in
+                                   authorize: { identity, _, _ in
                                        guard await unlock.wait() == .unlocked else { return nil }
                                        return await handOver.key(identity.id == "item-1" ? key : nil, wrong: other)
                                    })
@@ -306,6 +306,13 @@ import Testing
         #expect(sha256 == 0 && sha256Out.contains("logged-in"), "rsa-sha2-256: \(sha256Out)")
         #expect(await approvals.asked.map(\.0) == ["0", "1", "1"])
         #expect(await approvals.asked.allSatisfy { $0.1 == "ssh" })
+        // The real client's request names the remote user and, being host-bound (OpenSSH 8.9+), this server's key.
+        let operations = await approvals.operations
+        #expect(operations.count == 3 && Set(operations.map(\.hostKeyFingerprint)).count == 1)
+        for operation in operations {
+            guard case .login(let user, let hostKey) = operation else { Issue.record("not a login: \(operation)"); continue }
+            #expect(user == NSUserName() && hostKey != nil)
+        }
 
         await approvals.deny()
         let (denied, deniedOut) = try ssh(keys[0].1.path.appendingPathExtension("pub"))
@@ -317,8 +324,12 @@ import Testing
     static func startAgent(_ socketName: String, _ keys: [SSHPrivateKey], _ approvals: Approvals) throws -> SSHAgentServer {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let identities = keys.enumerated().map { SSHAgentServer.Identity(id: "\($0)", name: $1.comment, key: $1) }
-        let agent = SSHAgentServer(socketURL: dir.appending(path: socketName), identities: { identities },
-                                   approve: { identity, peer in await approvals.record(identity.id, peer.processName) })
+        let agent = SSHAgentServer(socketURL: dir.appending(path: socketName),
+                                   list: { identities.map { SSHPublicIdentity(id: $0.id, name: $0.name, publicBlob: $0.key.publicBlob, accountID: "") } },
+                                   authorize: { listed, peer, operation in
+                                       guard await approvals.record(listed.id, peer.processName, operation) else { return nil }
+                                       return identities.first { $0.id == listed.id }?.key
+                                   })
         try agent.start()
         return agent
     }
@@ -422,8 +433,13 @@ import Testing
 
 actor Approvals {
     private(set) var asked: [(String, String)] = []
+    private(set) var operations: [SSHOperation] = []
     private var allow = true
-    func record(_ id: String, _ process: String) -> Bool { asked.append((id, process)); return allow }
+    func record(_ id: String, _ process: String, _ operation: SSHOperation? = nil) -> Bool {
+        asked.append((id, process))
+        if let operation { operations.append(operation) }
+        return allow
+    }
     func deny() { allow = false }
 }
 
