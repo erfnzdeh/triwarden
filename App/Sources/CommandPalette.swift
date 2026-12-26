@@ -160,6 +160,12 @@ struct CommandPalette: View {
     /// Scopes already turned into chips (`>`, `#Work`, `card:`…), ahead of the typed text.
     @State private var scopeTokens: [String] = []
     @State private var index = 0
+    /// The item ↑ / ↓ chose, so it stays chosen when the window's title adds rows above it.
+    @State private var chosenItemID: String?
+    /// Where the pointer was when the rows last changed. A row that moves under a pointer at rest isn't chosen by it.
+    @State private var restingPointer = NSEvent.mouseLocation
+    /// ↵ that came before the window's title did, and the result it was for.
+    @State private var pendingReturn: (entryID: String, modifiers: SwiftUI.EventModifiers)?
     /// False while the palette is closed, so the last search never shows for a frame on the next open.
     @State private var appeared = false
     @FocusState private var focused: Bool
@@ -249,7 +255,9 @@ struct CommandPalette: View {
             let live = model.items.filter { !$0.isDeleted && !$0.isArchived && pq.admits($0) }
             var site: [VaultItem] = []
             if let context {
-                let candidates = context.items(in: model).filter(pq.admits)
+                let titled = model.titleMatches(in: context).map { model.items[$0.index] }
+                let titledIDs = Set(titled.map(\.id))
+                let candidates = (titled + context.items(in: model).filter { !titledIDs.contains($0.id) }).prefix(6).filter(pq.admits)
                 site = pq.text.isEmpty ? candidates : PaletteRank.rank(candidates, pq.text, recents: recents)
             }
             if !site.isEmpty {
@@ -399,6 +407,8 @@ struct CommandPalette: View {
         .frame(maxWidth: .infinity, alignment: .top)
         .onChange(of: model.quickSearchNonce, initial: true) {
             query = initialQuery; scopeTokens = []; index = 0
+            chosenItemID = nil; pendingReturn = nil
+            restingPointer = NSEvent.mouseLocation
             promoteScopes()
             // Real opens bump quickSearchNonce in show(). Skip focus on the prepare() prebuild
             // (nonce still 0): focusing the SecureField here makes AppKit order the hidden
@@ -427,14 +437,30 @@ struct CommandPalette: View {
         }
         .onChange(of: query) {
             index = 0
+            chosenItemID = nil
+            pendingReturn = nil
+            restingPointer = NSEvent.mouseLocation
             actionsFor = nil
             promoteScopes()
             announceSoon()
         }
-        .onChange(of: scopeTokens) { index = 0; announceSoon() }
+        .onChange(of: scopeTokens) { index = 0; chosenItemID = nil; pendingReturn = nil; announceSoon() }
+        // The window's title came in and put its login first.
+        .onChange(of: context?.title) { _, title in
+            guard title != nil, actionsFor == nil else { return }
+            restingPointer = NSEvent.mouseLocation
+            keepChoice()
+            announceSoon()
+        }
         .onChange(of: generateRequest) { regenerate() }
         // Unlocked from here: back to the search field.
-        .onChange(of: model.isUnlocked) { _, open in if open { focused = true; announceSoon() } }
+        .onChange(of: model.isUnlocked) { _, open in
+            guard open else { return }
+            focused = true
+            // Rules live in the vault, so the title wasn't asked for while locked.
+            if model.quickSearchDismissNonce != model.quickSearchNonce { model.readWindowTitle() }
+            announceSoon()
+        }
         .onAppear {
             controlReturn.onFire = { run($0) }
             controlReturn.start()
@@ -533,8 +559,8 @@ struct CommandPalette: View {
                     }
                 }
                 .contentShape(.rect)
-                .onTapGesture { index = i; run([]) }
-                .onHover { if $0 { index = i } }
+                .onTapGesture { index = i; rememberChoice(); run([]) }
+                .onHover { if $0, NSEvent.mouseLocation != restingPointer { index = i; chosenItemID = nil } }
                 // One element per result. Pressing it with VoiceOver only highlights it, so the panel stays open and
                 // Return or the copy keys in the field act on it; what it can do is in its actions (VO-⌘-Space).
                 .accessibilityElement(children: .ignore)
@@ -605,7 +631,11 @@ struct CommandPalette: View {
         case .item(let item)?:
             HStack(spacing: 16) {
                 if let context, item.kind == .login {
-                    footerHint("↵", "Type into \(context.app)")
+                    if let rule = model.titleRule(for: item, in: context) {
+                        footerHint("↵", "Type \(rule.keysText) into \(context.app)")
+                    } else {
+                        footerHint("↵", "Type into \(context.app)")
+                    }
                 } else {
                     footerHint("↵", "Open")
                 }
@@ -691,7 +721,19 @@ struct CommandPalette: View {
         let count = entries.count
         guard count > 0 else { return }
         index = (index + delta + count) % count
+        restingPointer = NSEvent.mouseLocation // the list may scroll
+        rememberChoice()
         announceHighlighted()
+    }
+
+    private func rememberChoice() {
+        if case .item(let item)? = highlightedEntry { chosenItemID = item.id } else { chosenItemID = nil }
+    }
+
+    /// Follows the chosen item to its new row.
+    private func keepChoice() {
+        guard let chosenItemID else { return }
+        index = entries.firstIndex { if case .item(let item) = $0 { item.id == chosenItemID } else { false } } ?? 0
     }
 
     /// ⌘1–⌘9 run that result; ⌘R makes a new generated value.
@@ -701,6 +743,7 @@ struct CommandPalette: View {
         if press.characters == "o", connect() { return .handled } // a server
         if let n = Int(press.characters), (1...9).contains(n), n <= entries.count {
             index = n - 1
+            rememberChoice()
             run([])
             return .handled
         }
@@ -777,6 +820,7 @@ struct CommandPalette: View {
     private func highlight(_ i: Int) {
         guard entries.indices.contains(i) else { return }
         index = i
+        rememberChoice()
         focused = !showsUnlock
         announceHighlighted()
     }
@@ -844,7 +888,7 @@ struct CommandPalette: View {
     }
 
     private func run(_ modifiers: SwiftUI.EventModifiers) {
-        guard let highlightedEntry else { return }
+        guard let highlightedEntry, !waitsForTitle(highlightedEntry, modifiers) else { return }
         switch highlightedEntry {
         case .command(let command):
             // An item's action decides itself when to close.
@@ -912,11 +956,36 @@ struct CommandPalette: View {
         close()
     }
 
+    /// ↵ pressed before the window's title arrived: what's on top may be about to change, so wait, then run the result
+    /// that was highlighted. If another one is by then, do nothing: the user hasn't seen it yet.
+    private func waitsForTitle(_ entry: Entry, _ modifiers: SwiftUI.EventModifiers) -> Bool {
+        guard context?.titlePending == true, actionsFor == nil else { return false }
+        if case .ssh = entry { return false } // a waiting request always comes first
+        pendingReturn = (entry.id, modifiers)
+        let opening = model.quickSearchNonce
+        Task { @MainActor in
+            await model.windowTitleRead?.value
+            guard model.quickSearchNonce == opening, let pending = pendingReturn else { return }
+            pendingReturn = nil
+            // Still open, unlocked and holding the keyboard.
+            guard model.quickSearchDismissNonce != opening, model.isUnlocked, NSApp.keyWindow != nil,
+                  model.foreground?.titlePending == false else { return }
+            keepChoice()
+            guard highlightedEntry?.id == pending.entryID else { return }
+            run(pending.modifiers)
+        }
+        return true
+    }
+
     private func fill(_ item: VaultItem, into context: ForegroundContext, _ modifiers: SwiftUI.EventModifiers) {
         let submit = modifiers.contains(.shift)
+        // Plain ↵ follows the window-title rule that matched. ⌃, ⌥ and ⌘ keep typing one part.
+        let rule = modifiers.isDisjoint(with: [.control, .option, .command]) ? model.titleRule(for: item, in: context) : nil
         let steps: () -> [AutoType.Step] = {
             var steps: [AutoType.Step]
-            if modifiers.contains(.control) {
+            if let rule {
+                steps = rule.steps(value: item.autoTypeValue) ?? []
+            } else if modifiers.contains(.control) {
                 steps = item.username.map { [.text($0)] } ?? []
             } else if modifiers.contains(.option) {
                 steps = item.password.map { [.text($0)] } ?? []
@@ -926,10 +995,13 @@ struct CommandPalette: View {
                 steps = [item.username.map(AutoType.Step.text), item.username != nil && item.password != nil ? .tab : nil,
                          item.password.map(AutoType.Step.text)].compactMap { $0 }
             }
-            if submit, !steps.isEmpty { steps.append(.enter) }
+            if submit, !steps.isEmpty, steps.last != .enter { steps.append(.enter) }
             return steps
         }
-        guard !steps().isEmpty else { return }
+        guard !steps().isEmpty else {
+            if rule != nil { NSSound.beep() } // the row says what's missing
+            return
+        }
         PaletteRecents.note(item.id)
         close()
         model.guarded(item) {
@@ -953,7 +1025,9 @@ struct CommandPalette: View {
             })
         }
         if let context, item.kind == .login, item.username != nil || item.password != nil {
-            list.append(PaletteCommand(id: "fill", title: String(localized: "Fill into \(context.app)"), symbol: "keyboard", shortcut: "↵") {
+            let title = model.titleRule(for: item, in: context).map { String(localized: "Type \($0.keysText) into \(context.app)") }
+                ?? String(localized: "Fill into \(context.app)")
+            list.append(PaletteCommand(id: "fill", title: title, symbol: "keyboard", shortcut: "↵") {
                 fill(item, into: context, [])
             })
             list.append(PaletteCommand(id: "fill-submit", title: String(localized: "Fill and Submit"), symbol: "return", shortcut: "⇧↵") {
@@ -1449,6 +1523,18 @@ private struct ItemLine: View {
     /// The typed text, marked in the name and username.
     var highlight = ""
 
+    /// Why the login's window-title rule can't be used here.
+    private var ruleProblem: String? {
+        guard let context = model.foreground, context.title != nil else { return nil }
+        if let problem = AutoTypeRule.problem(in: item.autoTypeRules) {
+            return String(localized: "Auto-type rule: \(problem.message)")
+        }
+        if let rule = model.titleRule(for: item, in: context), rule.steps(value: item.autoTypeValue) == nil {
+            return String(localized: "Auto-type rule: this login is missing a value to type, or it contains a line break")
+        }
+        return nil
+    }
+
     var body: some View {
         // The code and its ring sit at the row's centre, beside both the name and the hints below it.
         HStack(alignment: .center, spacing: 12) {
@@ -1473,6 +1559,9 @@ private struct ItemLine: View {
                     }
                     Text(Highlight.marked(item.username ?? item.host ?? "", highlight))
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    if let ruleProblem {
+                        Text(verbatim: ruleProblem).font(.system(size: 11)).foregroundStyle(.orange).lineLimit(2)
+                    }
                 }
             }
             Spacer(minLength: 8)

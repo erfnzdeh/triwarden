@@ -1862,6 +1862,8 @@ private struct ShortcutsSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            WindowTitleSettings()
+
             Section {
                 ForEach(Array(Self.inApp.enumerated()), id: \.offset) { _, entry in
                     LabeledContent(entry.0) { Keycap(keys: entry.1) }

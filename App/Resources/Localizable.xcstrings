@@ -170182,6 +170182,838 @@
           }
         }
       }
+    },
+    "Write the rule as: window => keys": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibe die Regel so: Fenster => Tasten"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz regułę tak: okno => klawisze"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルールは「ウインドウ => キー」の形で書いてください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则请写成：窗口 => 按键"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則請寫成：視窗 => 按鍵"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則請寫成：視窗 => 按鍵"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "규칙은 ‘윈도우 => 키’ 형식으로 쓰세요"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez la règle ainsi : fenêtre => touches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe la regla así: ventana => teclas"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เขียนกฎแบบนี้: หน้าต่าง => ปุ่ม"
+          }
+        }
+      }
+    },
+    "Say what to look for in the window's title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib an, wonach im Fenstertitel gesucht werden soll"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj, czego szukać w tytule okna"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウのタイトルで探す文字を書いてください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请写明要在窗口标题中查找什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請寫明要在視窗標題中尋找什麼"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請寫明要喺視窗標題入面搵乜"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우 제목에서 찾을 내용을 쓰세요"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indiquez ce qu’il faut chercher dans le titre de la fenêtre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indica qué buscar en el título de la ventana"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระบุสิ่งที่ต้องค้นหาในชื่อหน้าต่าง"
+          }
+        }
+      }
+    },
+    "Name the login in the window part, for example with {name} or {host}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenne den Login im Fensterteil, zum Beispiel mit {name} oder {host}"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wskaż login w części dotyczącej okna, na przykład przez {name} lub {host}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウの部分に {name} や {host} などを入れて、ログインを特定してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在窗口部分指明登录，例如用 {name} 或 {host}"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在視窗部分指明登入，例如用 {name} 或 {host}"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請喺視窗部分指明登入，例如用 {name} 或者 {host}"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우 부분에 {name}이나 {host} 등으로 로그인을 지정하세요"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désignez l’identifiant dans la partie fenêtre, par exemple avec {name} ou {host}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifica el inicio de sesión en la parte de la ventana, por ejemplo con {name} o {host}"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระบุข้อมูลเข้าสู่ระบบในส่วนหน้าต่าง เช่น ใช้ {name} หรือ {host}"
+          }
+        }
+      }
+    },
+    "Unknown placeholder: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Platzhalter: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieznany symbol zastępczy: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明なプレースホルダ: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知的占位符：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知的預留位置：%@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唔識嘅預留位置：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없는 자리표시자: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espace réservé inconnu : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcador desconocido: %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่รู้จักตัวยึดตำแหน่ง: %@"
+          }
+        }
+      }
+    },
+    "Say which keys to press": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib an, welche Tasten gedrückt werden sollen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podaj, które klawisze nacisnąć"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "押すキーを書いてください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请写明要按哪些键"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請寫明要按哪些鍵"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請寫明要撳邊啲鍵"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누를 키를 쓰세요"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indiquez les touches à presser"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indica qué teclas pulsar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระบุปุ่มที่ต้องกด"
+          }
+        }
+      }
+    },
+    "Unknown key: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannte Taste: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieznany klawisz: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明なキー: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知的按键：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知的按鍵：%@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唔識嘅按鍵：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없는 키: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche inconnue : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tecla desconocida: %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่รู้จักปุ่ม: %@"
+          }
+        }
+      }
+    },
+    "Match the window's title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenstertitel zuordnen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopasuj tytuł okna"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウのタイトルに合わせる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匹配窗口标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比對視窗標題"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對應視窗標題"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우 제목에 맞추기"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Associer le titre de la fenêtre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asociar el título de la ventana"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จับคู่ชื่อหน้าต่าง"
+          }
+        }
+      }
+    },
+    "Rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reguła"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "규칙"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กฎ"
+          }
+        }
+      }
+    },
+    "By window title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Fenstertitel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Według tytułu okna"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウのタイトルで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按窗口标题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依視窗標題"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按視窗標題"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우 제목으로"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selon le titre de la fenêtre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por título de la ventana"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตามชื่อหน้าต่าง"
+          }
+        }
+      }
+    },
+    "The login named in the front window's title comes first in the palette, and ↵ presses the rule's keys. With “@{name} => password enter”, a terminal titled “root@web-1” finds the login named web-1 and answers sudo. A login can have its own rule in a custom field named autotype.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Login, den der Titel des vordersten Fensters nennt, steht in der Palette zuerst, und ↵ drückt die Tasten der Regel. Mit „@{name} => password enter“ findet ein Terminal mit dem Titel „root@web-1“ den Login namens web-1 und antwortet sudo. Ein Login kann in einem benutzerdefinierten Feld namens autotype eine eigene Regel haben."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login wymieniony w tytule okna na pierwszym planie pojawia się w palecie jako pierwszy, a ↵ naciska klawisze z reguły. Z regułą „@{name} => password enter” terminal o tytule „root@web-1” znajduje login o nazwie web-1 i odpowiada na pytanie sudo. Login może mieć własną regułę w polu niestandardowym o nazwie autotype."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前面のウインドウのタイトルに名前があるログインがパレットの先頭に表示され、↵ でルールのキーを入力します。「@{name} => password enter」なら、タイトルが「root@web-1」のターミナルで web-1 という名前のログインが見つかり、sudo に応答できます。autotype という名前のカスタムフィールドで、ログインごとのルールも設定できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最前面窗口的标题中提到的登录会排在命令面板的最前面，按 ↵ 会按下规则中的按键。使用“@{name} => password enter”时，标题为“root@web-1”的终端会找到名为 web-1 的登录并回应 sudo。登录可以在名为 autotype 的自定义字段中设置自己的规则。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最前面視窗的標題中提到的登入會排在命令面板的最前面，按 ↵ 會按下規則中的按鍵。使用「@{name} => password enter」時，標題為「root@web-1」的終端機會找到名為 web-1 的登入並回應 sudo。登入可以在名為 autotype 的自訂欄位中設定自己的規則。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最前面視窗嘅標題提到嘅登入會排喺指令面板最前面，撳 ↵ 會撳規則入面嘅按鍵。用「@{name} => password enter」嘅話，標題係「root@web-1」嘅終端機會搵到叫 web-1 嘅登入，再回應 sudo。登入可以喺叫 autotype 嘅自訂欄位設定自己嘅規則。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "맨 앞 윈도우의 제목에 이름이 있는 로그인이 팔레트 맨 앞에 오고, ↵가 규칙의 키를 누릅니다. ‘@{name} => password enter’를 쓰면 제목이 ‘root@web-1’인 터미널에서 이름이 web-1인 로그인을 찾아 sudo에 응답합니다. 로그인마다 autotype이라는 사용자 지정 필드에 자체 규칙을 둘 수 있습니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’identifiant nommé dans le titre de la fenêtre au premier plan arrive en tête de la palette, et ↵ presse les touches de la règle. Avec « @{name} => password enter », un terminal intitulé « root@web-1 » trouve l’identifiant nommé web-1 et répond à sudo. Un identifiant peut avoir sa propre règle dans un champ personnalisé nommé autotype."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El inicio de sesión que nombra el título de la ventana frontal aparece primero en la paleta, y ↵ pulsa las teclas de la regla. Con «@{name} => password enter», un terminal titulado «root@web-1» encuentra el inicio de sesión llamado web-1 y responde a sudo. Un inicio de sesión puede tener su propia regla en un campo personalizado llamado autotype."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลเข้าสู่ระบบที่มีชื่ออยู่ในชื่อหน้าต่างด้านหน้าจะขึ้นมาเป็นรายการแรกในพาเล็ต และ ↵ จะกดปุ่มตามกฎ เมื่อใช้ “@{name} => password enter” เทอร์มินัลที่ชื่อ “root@web-1” จะพบข้อมูลเข้าสู่ระบบชื่อ web-1 และตอบ sudo ให้ ข้อมูลเข้าสู่ระบบแต่ละรายการมีกฎของตัวเองได้ในฟิลด์ที่กำหนดเองชื่อ autotype"
+          }
+        }
+      }
+    },
+    "Auto-type rule: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Type-Regel: %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reguła auto-type: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動入力ルール: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动输入规则：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動輸入規則：%@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動輸入規則：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 입력 규칙: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle de saisie automatique : %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla de escritura automática: %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กฎการพิมพ์อัตโนมัติ: %@"
+          }
+        }
+      }
+    },
+    "Auto-type rule: this login is missing a value to type, or it contains a line break": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Type-Regel: Diesem Login fehlt ein einzugebender Wert, oder er enthält einen Zeilenumbruch"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reguła auto-type: w tym loginie brakuje wartości do wpisania lub zawiera ona znak nowego wiersza"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動入力ルール: このログインに入力する値がないか、値に改行が含まれています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动输入规则：此登录缺少要输入的值，或该值包含换行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動輸入規則：此登入缺少要輸入的值，或該值包含換行"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動輸入規則：呢個登入冇要輸入嘅值，或者個值有換行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 입력 규칙: 이 로그인에 입력할 값이 없거나 값에 줄바꿈이 있습니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle de saisie automatique : il manque à cet identifiant une valeur à saisir, ou elle contient un saut de ligne"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla de escritura automática: a este inicio de sesión le falta un valor que escribir, o contiene un salto de línea"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กฎการพิมพ์อัตโนมัติ: ข้อมูลเข้าสู่ระบบนี้ไม่มีค่าที่ต้องพิมพ์ หรือค่ามีการขึ้นบรรทัดใหม่"
+          }
+        }
+      }
+    },
+    "Type %@ into %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ in %2$@ eingeben"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz %1$@ w %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ に %1$@ を入力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %1$@ 输入到 %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %1$@ 輸入到 %2$@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %1$@ 輸入去 %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@에 %1$@ 입력"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisir %1$@ dans %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir %1$@ en %2$@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พิมพ์ %1$@ ลงใน %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

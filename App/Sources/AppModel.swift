@@ -4,6 +4,7 @@ import TriCrypto
 import LocalAuthentication
 import Foundation
 import Observation
+import SSHAgent
 import SwiftUI
 import UserNotifications
 import VaultwardenAPI
@@ -287,10 +288,12 @@ final class AppModel {
     /// True while adding another account from an unlocked vault (login screen can be cancelled).
     var addingAccount = false
     var items: [VaultItem] = [] {
-        didSet { frontTabMatches = nil }
+        didSet { frontTabMatches = nil; titleMatchCache = nil }
     }
     /// Only offsets into the current vault. Never keep a second copy of credentials after lock.
     @ObservationIgnored var frontTabMatches: (host: String, page: URL?, groups: [Set<String>], indices: [Int])?
+    /// The same for the window's title (see WindowTitleRules).
+    @ObservationIgnored var titleMatchCache: (title: String, general: AutoTypeRule?, matches: [WindowTitleMatch])?
     /// Items picked together in the list (⌘-click, ⇧-click, ⌘A) for one action on all of them.
     var multiSelection: Set<String> = []
 
@@ -765,6 +768,7 @@ final class AppModel {
         didSet { if foreground?.host != oldValue?.host { frontTabMatches = nil } }
     }
     @ObservationIgnored var frontTabRead: Task<Void, Never>?
+    @ObservationIgnored var windowTitleRead: Task<Void, Never>?
     /// The last app the user was in other than Triwarden.
     @ObservationIgnored var lastOtherApp: NSRunningApplication?
     /// Snapshots: keep the context they set instead of reading the real front app.

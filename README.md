@@ -97,7 +97,8 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
 - A command palette from anywhere (⇧⌘Space in any app, Triwarden included, or a shortcut you choose) to find any item, jump to a setting, or run any
   command. Called over a browser or an app, it puts that page's (or app's) logins first, and ↵ types the username
   and password in, like KeePass auto-type (⌃↵ username, ⌥↵ password, ⇧ also submits). The menu bar panel shows the
-  page's logins too. A login whose first website is `ssh://root@web-1` is a server: ⌘O connects to it.
+  page's logins too. A login whose first website is `ssh://root@web-1` is a server: ⌘O connects to it. It can also find
+  the login by the window's title and answer `sudo` in a terminal. See [Auto-type by window title](docs/auto-type.md).
 - Global shortcuts you set in Settings › Shortcuts: the palette, fill the page or app you're in (⌥⌘\\ types its
   only login), show the window, copy a new password, lock. Menu shortcuts change in System Settings like any app's.
 - A menu bar panel with the item you need, one-time codes and the generator.

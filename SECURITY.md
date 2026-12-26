@@ -84,7 +84,10 @@ Builds without the App Group entitlement keep separate account files under
   nothing, types only what one request carries into the app that request names (after it comes forward), and
   quits with Triwarden. Typing takes the same Touch ID / re-prompt as copying. Matching a browser tab is off
   by default. When it is on, the palette and the menu bar ask the front browser for its tab's address over
-  Apple Events (macOS asks once per browser), only to put that site's logins first.
+  Apple Events (macOS asks once per browser), only to put that site's logins first. Matching a window's title is off
+  by default too: when it's [on](docs/auto-type.md), the helper reads the title of the window the palette was called
+  over. It's kept in memory only. Since a remote server can set a terminal's title, a match is never typed without ↵ in
+  the palette, and a rule can only type the login's own values.
 - **Browser extension** (off by default; Safari, and Chrome/Edge/Brave and Firefox through `tw` as the native host)
   stores nothing and holds no keys. The page URL comes from the browser, not the page. Suggestions are names
   and usernames for that site only, and only our own bundled binaries may ask for them. Filling needs Touch ID
