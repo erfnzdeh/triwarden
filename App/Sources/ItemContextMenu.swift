@@ -64,6 +64,10 @@ extension AppModel {
                 self.copyPlain(notes)
             })
         }
+        if send.canDownloadFile {
+            rows.append(ActionMenuEntry(title: String(localized: "Download File…"), symbol: "square.and.arrow.down",
+                                        enabled: !sendFileBusy.contains(send.id)) { self.downloadSendFile(send) })
+        }
         if let fileName = send.fileName, !fileName.isEmpty {
             rows.append(ActionMenuEntry(title: String(localized: "Copy File Name"), symbol: "doc") { self.copyPlain(fileName) })
         }
@@ -91,8 +95,7 @@ extension AppModel {
         if let notes = item.notes, !notes.isEmpty {
             rows.append(ActionMenuEntry(title: String(localized: "Copy Notes"), symbol: "note.text") { self.guarded(item) { self.copy(notes, label: String(localized: "Notes")) } })
         }
-        if let address = item.uri ?? item.host, !address.isEmpty,
-           let url = URL(string: address.contains("://") ? address : "https://" + address) {
+        if let url = item.websiteURL {
             rows.append(ActionMenuEntry(title: String(localized: "Open Website"), symbol: "safari", separatorBefore: true) { NSWorkspace.shared.open(url) })
             rows.append(ActionMenuEntry(title: String(localized: "Copy Website"), symbol: "link") { self.copyPlain(url.absoluteString) })
         }

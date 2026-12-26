@@ -26,14 +26,33 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
             return
         }
         guard type == Self.aesCbc256HmacSha256 else { throw .unsupportedEncType(type) }
-        let parts = string[string.index(after: dot)...].split(separator: "|", omittingEmptySubsequences: false)
-        guard parts.count == 3,
-              let iv = Data(base64Encoded: String(parts[0])),
-              let ct = Data(base64Encoded: String(parts[1])),
-              let mac = Data(base64Encoded: String(parts[2])),
-              iv.count == 16, mac.count == 32
+        guard let parts = Self.parts(string[string.index(after: dot)...]), parts.iv.count == 16, parts.mac.count == 32
         else { throw .malformedEncString }
-        self.init(iv: iv, ciphertext: ct, mac: mac)
+        self.init(iv: parts.iv, ciphertext: parts.ciphertext, mac: parts.mac)
+    }
+
+    /// Splits `<b64 iv>|<b64 ciphertext>|<b64 mac>` on its bytes and decodes each part in place. A vault decodes
+    /// thousands of these on every unlock, and splitting by `Character` cost more than the decryption that followed.
+    /// Base64 is ASCII, so a byte split accepts exactly the strings the `Character` split did.
+    private static func parts(_ body: Substring) -> (iv: Data, ciphertext: Data, mac: Data)? {
+        var body = body
+        return body.withUTF8 { bytes -> (iv: Data, ciphertext: Data, mac: Data)? in
+            let separator = UInt8(ascii: "|")
+            guard let first = bytes.firstIndex(of: separator),
+                  let second = bytes[(first + 1)...].firstIndex(of: separator),
+                  !bytes[(second + 1)...].contains(separator)
+            else { return nil }
+            func decode(_ range: Range<Int>) -> Data? {
+                guard let base = bytes.baseAddress, !range.isEmpty else { return Data() }
+                // The bytes are only read, and only for the length of this call.
+                return Data(base64Encoded: Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: base + range.lowerBound),
+                                                count: range.count, deallocator: .none))
+            }
+            guard let iv = decode(0..<first), let ciphertext = decode((first + 1)..<second),
+                  let mac = decode((second + 1)..<bytes.count)
+            else { return nil }
+            return (iv, ciphertext, mac)
+        }
     }
 
     private init(cose: Data) {
@@ -95,16 +114,23 @@ public struct EncString: Sendable, Equatable, CustomStringConvertible {
 
     static func constantTimeEqual(_ a: Data, _ b: Data) -> Bool {
         guard a.count == b.count else { return false }
-        var diff: UInt8 = 0
-        for (x, y) in zip(a, b) { diff |= x ^ y }
-        return diff == 0
+        return a.withUnsafeBytes { x in
+            b.withUnsafeBytes { y in timingsafe_bcmp(x.baseAddress, y.baseAddress, x.count) == 0 }
+        }
     }
 
+    /// HMAC-SHA256 over `iv || ciphertext`. This runs once per encrypted field and the fields are tens of bytes, so
+    /// the cost is in setting up the MAC rather than in hashing; CommonCrypto's context lives on the stack.
     static func hmac(key: Data, iv: Data, ciphertext: Data) -> Data {
-        var h = HMAC<SHA256>(key: SymmetricKey(data: key))
-        h.update(data: iv)
-        h.update(data: ciphertext)
-        return Data(h.finalize())
+        var context = CCHmacContext()
+        // The context holds state derived from the key, so it's wiped before it goes out of scope.
+        defer { withUnsafeMutableBytes(of: &context) { _ = memset_s($0.baseAddress, $0.count, 0, $0.count) } }
+        key.withUnsafeBytes { CCHmacInit(&context, CCHmacAlgorithm(kCCHmacAlgSHA256), $0.baseAddress, $0.count) }
+        iv.withUnsafeBytes { CCHmacUpdate(&context, $0.baseAddress, $0.count) }
+        ciphertext.withUnsafeBytes { CCHmacUpdate(&context, $0.baseAddress, $0.count) }
+        var mac = Data(count: Int(CC_SHA256_DIGEST_LENGTH))
+        mac.withUnsafeMutableBytes { CCHmacFinal(&context, $0.baseAddress) }
+        return mac
     }
 
     static func aesCBC(_ op: CCOperation, key: Data, iv: Data, input: Data) throws(CryptoError) -> Data {

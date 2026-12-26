@@ -294,7 +294,7 @@ final class QuickSearchController {
         // Called from another app: note it (and its page) before we take focus. From our own window there is no
         // detour to return from.
         let fromOwnWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true
-        if fromOwnWindow { model.foreground = nil } else { model.captureForeground() }
+        if fromOwnWindow { model.foreground = nil } else { model.captureForeground(); model.readWindowTitle() }
         let panel = self.panel ?? makePanel()
         self.panel = panel
         // Follow the app's Appearance setting, not just the system's.

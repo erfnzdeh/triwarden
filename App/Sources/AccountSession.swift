@@ -430,6 +430,17 @@ final class AccountSession {
         return created.accessId.flatMap { environment?.sendLink(accessId: $0, keyMaterial: sealed.keyMaterial) }
     }
 
+    /// A file Send's decrypted contents. Owners have no download route of their own: this opens it as a recipient,
+    /// so the server counts a view and checks the password.
+    func sendFileContents(_ send: SendItem, password: String?) async throws -> Data {
+        guard let client, let environment, let fileId = send.fileId else { throw WriteError.offline }
+        let hash = try password.map { try SendCrypto.passwordHash($0, keyMaterial: send.keyMaterial) }
+        // Bitwarden's route takes the access id; Vaultwarden's takes the Send's UUID.
+        let encrypted = try await client.accessSendFile(sendId: environment.isOfficialCloud ? send.accessId : send.id,
+                                                        fileId: fileId, passwordHash: hash)
+        return try EncArrayBuffer.decrypt(encrypted, with: SendCrypto.key(from: send.keyMaterial))
+    }
+
     func deleteSend(_ id: String) async throws {
         guard let client else { throw WriteError.offline }
         try await client.deleteSend(id: id)

@@ -10,6 +10,7 @@ struct SSHApprovalView: View {
     let leadsWithUntilLock: Bool
     let choose: (SSHChoice) -> Void
     @State private var grant: SSHGrant
+    @State private var showsDetails: Bool
 
     init(prompt: SSHPrompt, deadline: ContinuousClock.Instant, pendingCount: Int = 1,
          leadsWithUntilLock: Bool, choose: @escaping (SSHChoice) -> Void) {
@@ -19,11 +20,12 @@ struct SSHApprovalView: View {
         self.leadsWithUntilLock = leadsWithUntilLock
         self.choose = choose
         _grant = State(initialValue: leadsWithUntilLock ? .untilLock : .once)
+        _showsDetails = State(initialValue: prompt.needsReview || prompt.appPath == nil)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FormHeader(symbol: "key", title: "Allow SSH signing?", subtitle: "Review the app and SSH key.")
+            FormHeader(symbol: "key", title: "\(prompt.headline)", subtitle: "Review the app and SSH key.")
                 .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 18)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -32,25 +34,34 @@ struct SSHApprovalView: View {
                             requesterIcon
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(verbatim: prompt.displayName).font(.system(size: 15, weight: .semibold))
-                                Text("via \(prompt.via)").font(.system(size: 12)).foregroundStyle(.secondary)
+                                Text("via \(prompt.toolChain)").font(.system(size: 12)).foregroundStyle(.secondary)
                             }
                             .fixedSize(horizontal: false, vertical: true)
                         }
                         Divider()
                         row("SSH key", prompt.keyName, monospaced: false)
-                        if let path = prompt.appPath { row("Application", path) }
-                        if let path = prompt.path { row("Executable", path) }
                         if prompt.waitingCount > 1 {
                             Text("^[\(prompt.waitingCount) signatures in this request](inflect: true)")
                                 .font(.system(size: 12, weight: .medium))
                         }
+                        if prompt.onceOnly {
+                            warning("macOS couldn't confirm this app's code signature. It may have been updated while open: quit and reopen it. Until then, it can only be allowed once.")
+                        }
+                        if prompt.isUnrecognized {
+                            warning("Triwarden doesn't recognize what this signature is for. Allow it only if you just started it.")
+                        }
+                        if hasDetails { details }
                     }
                     FormCard(title: "Authorization") {
-                        SoftMenu(options: [(.once, String(localized: "Allow Once")),
-                                           (.tenMinutes, String(localized: "Allow for 10 Minutes")),
-                                           (.untilLock, String(localized: "Trust Until Lock")),
-                                           (.always, String(localized: "Always Allow"))],
-                                 selection: $grant, accessibilityLabel: "How long to allow")
+                        if prompt.onceOnly {
+                            Text("Allow Once").font(.system(size: 13, weight: .medium))
+                        } else {
+                            SoftMenu(options: [(.once, String(localized: "Allow Once")),
+                                               (.tenMinutes, String(localized: "Allow for 10 Minutes")),
+                                               (.untilLock, String(localized: "Trust Until Lock")),
+                                               (.always, String(localized: "Always Allow"))],
+                                     selection: $grant, accessibilityLabel: "How long to allow")
+                        }
                         Text(grantDescription).font(.system(size: 12)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         if leadsWithUntilLock {
@@ -88,11 +99,32 @@ struct SSHApprovalView: View {
 
     private var grantDescription: LocalizedStringKey {
         switch grant {
-        case .once: "Also covers signatures from this app and key for the next 15 seconds."
-        case .tenMinutes: "This app and key may sign for 10 minutes, or until the vault locks."
-        case .untilLock: "This app and key may sign until the vault locks."
+        case .once: "Also covers the same request from this app for the next 15 seconds."
+        case .tenMinutes: "This app may use this key on any server and for any signature for 10 minutes, or until the vault locks."
+        case .untilLock: "This app may use this key on any server and for any signature until the vault locks."
         case .always: "This app may use available SSH keys whenever the vault is unlocked, without asking again. This permission survives lock and quit."
         }
+    }
+
+    private var hasDetails: Bool { prompt.appPath != nil || prompt.path != nil || prompt.operation?.hostKeyFingerprint != nil }
+
+    private var details: some View {
+        DisclosureGroup(isExpanded: $showsDetails) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let key = prompt.operation?.hostKeyFingerprint { row("Server key", key) }
+                if let path = prompt.appPath { row("Application", path) }
+                if let path = prompt.path { row("Executable", path) }
+            }
+            .padding(.top, 8)
+        } label: {
+            Text("Details").font(.system(size: 12)).foregroundStyle(.secondary)
+        }
+    }
+
+    private func warning(_ text: LocalizedStringKey) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle")
+            .font(.system(size: 12)).foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var requesterIcon: some View {
