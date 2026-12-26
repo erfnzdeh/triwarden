@@ -13,10 +13,14 @@ public enum AutoTypeProtocol {
             case enter
         }
 
-        public enum Action: Codable, Sendable { case status, askPermission, type }
+        public enum Action: Codable, Sendable {
+            case status, askPermission, type
+            /// The title of the app's focused window, for the auto-type rules (see `AutoTypeRule`).
+            case windowTitle
+        }
 
         public var action: Action
-        /// The app to type into (it's brought forward first).
+        /// The app to type into (it's brought forward first), or whose window title to read.
         public var pid: Int32 = 0
         public var steps: [Step] = []
 
@@ -38,10 +42,13 @@ public enum AutoTypeProtocol {
 
         public var trusted: Bool
         public var failure: Failure?
+        /// The answer to `windowTitle`.
+        public var title: String?
 
-        public init(trusted: Bool, failure: Failure? = nil) {
+        public init(trusted: Bool, failure: Failure? = nil, title: String? = nil) {
             self.trusted = trusted
             self.failure = failure
+            self.title = title
         }
     }
 }

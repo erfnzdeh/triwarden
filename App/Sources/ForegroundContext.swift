@@ -11,8 +11,23 @@ struct ForegroundContext: Equatable {
     var host: String?
     /// The front tab's full address. Memory-only, and available under the same opt-in browser permission as `host`.
     var pageURL: URL?
+    /// The window's title, when an auto-type rule needs it and the helper has answered. Memory-only.
+    var title: String?
+    /// The helper has been asked for the title and hasn't answered yet.
+    var titlePending = false
 
     var isBrowser: Bool { Self.browsers[bundleID] != nil }
+
+    /// Any browser, listed below or not, and websites installed as apps. Apps that open web links count, except terminals
+    /// (iTerm2), which open ssh:// links too.
+    @MainActor var showsWebPages: Bool {
+        if isBrowser || bundleID.hasPrefix("com.apple.Safari.WebApp") { return true }
+        if Self.browsers.keys.contains(where: { bundleID.hasPrefix($0 + ".app.") }) { return true }
+        func opens(_ link: String) -> Bool {
+            NSWorkspace.shared.urlsForApplications(toOpen: URL(string: link)!).contains { Bundle(url: $0)?.bundleIdentifier == bundleID }
+        }
+        return opens("https://example.com") && !opens("ssh://example.com")
+    }
 
     /// Browsers whose front tab we can ask for, and how (see `pageURL`). Each needs its bundle ID in the
     /// `temporary-exception.apple-events` entitlement; macOS asks the user once per browser.
@@ -148,8 +163,13 @@ extension AppModel {
     func fillForeground() {
         guard isUnlocked else { openPalette(); return }
         captureForeground()
+        readWindowTitle()
         let read = frontTabRead
+        let titleRead = windowTitleRead
         Task {
+            await titleRead?.value
+            // Pressed again, or the palette opened meanwhile: that one has its own read.
+            guard titleRead?.isCancelled != true else { return }
             if UserDefaults.standard.bool(forKey: Pref.matchFrontTab),
                let context = foreground, context.isBrowser, context.host == nil {
                 // Wait (briefly) for the browser to say which page it's on.
@@ -159,6 +179,8 @@ extension AppModel {
             }
             guard read?.isCancelled != true, isUnlocked else { return }
             guard let context = foreground else { openPalette(); return }
+            // A title is only a hint: a remote server can set a terminal's. Show which login it named, don't type it.
+            guard titleMatches(in: context).isEmpty else { openPalette(); return }
             let logins = context.items(in: self).filter { $0.password != nil }
             guard logins.count == 1, let item = logins.first else { openPalette(); return }
             fillLogin(item, into: context)

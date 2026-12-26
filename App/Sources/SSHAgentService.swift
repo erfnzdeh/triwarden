@@ -115,7 +115,7 @@ final class SSHAgentService {
         let server = SSHAgentServer(
             socketURL: url,
             list: { [weak self] in await self?.list() ?? [] },
-            authorize: { [weak self] listed, peer in await self?.authorize(listed, peer) })
+            authorize: { [weak self] listed, peer, operation in await self?.authorize(listed, peer, operation) })
         do {
             try server.start()
             if managed {
@@ -171,15 +171,17 @@ final class SSHAgentService {
 
     /// The first ask in this unlock leads with Allow Once. A later ask leads with Trust Until Lock.
     var pendingLeadsWithUntilLock: Bool {
-        guard let pending else { return false }
+        guard let pending, !pending.onceOnly else { return false }
         return SSHApprovalEmphasis.leadsWithUntilLock(priorAsks: accessLog.priorAsks(trustKey: pending.trustKey, since: sessionStarted))
     }
 
     func choose(_ choice: SSHChoice, promptID: UUID) {
-        guard pending?.id == promptID else { return }
+        guard let pending, pending.id == promptID else { return }
+        var choice = choice
+        if pending.onceOnly, case .allow = choice { choice = .allow(.once) }
         if case .allow = choice, authenticating { return }
         hidePrompt()
-        Task { await prompts.resolve(choice, for: promptID) }
+        Task { [choice] in await prompts.resolve(choice, for: promptID) }
     }
 
     /// The menu bar or a notification tap brings the waiting card back, or the unlock screen when the vault is locked.
@@ -282,22 +284,22 @@ final class SSHAgentService {
     }
 
     /// A signature for a listed key. While its account is locked, asks to unlock first; then the usual approval.
-    private func authorize(_ listed: SSHPublicIdentity, _ peer: SSHAgentServer.Peer) async -> SSHPrivateKey? {
+    private func authorize(_ listed: SSHPublicIdentity, _ peer: SSHAgentServer.Peer, _ operation: SSHOperation) async -> SSHPrivateKey? {
         if let identity = live(listed) {
-            return await approve(identity, peer, unlockedAt: nil) ? identity.key : nil
+            return await approve(identity, peer, operation, unlockedAt: nil) ? identity.key : nil
         }
         let requester = SSHProcess.requester(for: peer)
         guard approveOverride == nil, let model, model.accounts.contains(where: { $0.id == listed.accountID }) else {
-            record(requester, key: listed.name, outcome: .locked)
+            record(requester, key: listed.name, operation: operation, outcome: .locked)
             return nil
         }
         switch await waitForUnlock(requester, key: listed) {
         case .unlocked: break
         case .cancelled:
-            record(requester, key: listed.name, outcome: .denied)
+            record(requester, key: listed.name, operation: operation, outcome: .denied)
             return nil
         case .timedOut:
-            record(requester, key: listed.name, outcome: .locked)
+            record(requester, key: listed.name, operation: operation, outcome: .locked)
             return nil
         }
         let unlockedAt = Date.now
@@ -309,10 +311,10 @@ final class SSHAgentService {
             if isUnlocked(listed.accountID) {
                 model.flash(String(localized: "“\(listed.name)” is no longer in the vault, so “\(requester.displayName)” couldn't sign."))
             }
-            record(requester, key: listed.name, outcome: .locked)
+            record(requester, key: listed.name, operation: operation, outcome: .locked)
             return nil
         }
-        return await approve(identity, peer, unlockedAt: unlockedAt) ? identity.key : nil
+        return await approve(identity, peer, operation, unlockedAt: unlockedAt) ? identity.key : nil
     }
 
     /// Shows who is waiting on the unlock screen and waits for that account to unlock, Cancel, or the deadline.
@@ -352,7 +354,7 @@ final class SSHAgentService {
     }
 
     /// `unlockedAt`: the vault was unlocked for this signature, which proves the owner is here.
-    private func approve(_ identity: SSHAgentServer.Identity, _ peer: SSHAgentServer.Peer, unlockedAt: Date?) async -> Bool {
+    private func approve(_ identity: SSHAgentServer.Identity, _ peer: SSHAgentServer.Peer, _ operation: SSHOperation, unlockedAt: Date?) async -> Bool {
         if let approveOverride {
             let allowed = approveOverride(identity.name, peer.processName)
             recent.insert((.now, identity.name, peer.processName, allowed), at: 0)
@@ -361,37 +363,39 @@ final class SSHAgentService {
         }
         let requester = SSHProcess.requester(for: peer)
         guard model?.isUnlocked == true else {
-            record(requester, key: identity.name, outcome: .locked)
+            record(requester, key: identity.name, operation: operation, outcome: .locked)
             return false
         }
         trust.expire(now: .now)
         trustedUntilLock = trust.untilLock
-        if trust.allows(trustKey: requester.trustKey, keyID: identity.id, now: .now) != nil {
-            record(requester, key: identity.name, outcome: .reusedTrust)
+        if trust.allows(trustKey: requester.trustKey, keyID: identity.id, operation: operation, now: .now) != nil {
+            record(requester, key: identity.name, operation: operation, outcome: .reusedTrust)
             model?.noteActivity()
             return true
         }
         if allowlist.contains(requester.trustKey) {
-            record(requester, key: identity.name, outcome: .allowlisted)
+            record(requester, key: identity.name, operation: operation, outcome: .allowlisted)
             model?.noteActivity()
             return true
         }
 
-        let pair = "\(requester.trustKey)|\(identity.id)"
+        // One card never answers for a request it didn't show: another user, server or kind of signature gets its own.
+        let pair = "\(requester.trustKey)|\(identity.id)|\(operation.scopeID)"
         if let existing = inflight[pair] {
             if let id = inflightPrompt[pair] {
                 await prompts.noteJoined(id)
                 await refreshPending()
             }
             let (ok, choice) = await existing.value
-            record(requester, key: identity.name, outcome: Self.outcome(ok: ok, choice: choice))
+            record(requester, key: identity.name, operation: operation, outcome: Self.outcome(ok: ok, choice: choice))
             if ok { model?.noteActivity() }
             return ok
         }
 
         let prompt = SSHPrompt(id: UUID(), trustKey: requester.trustKey, displayName: requester.displayName,
                                via: requester.via, path: requester.peerPath, keyID: identity.id, keyName: identity.name,
-                               appPath: requester.appPath, confirmedByUnlock: unlockedAt != nil)
+                               appPath: requester.appPath, confirmedByUnlock: unlockedAt != nil,
+                               operation: operation, tools: requester.tools, signature: requester.signature)
         let generation = authorizationGeneration
         let task = Task { @MainActor in
             async let choice = self.prompts.ask(prompt)
@@ -400,8 +404,9 @@ final class SSHAgentService {
             SSHApprovalNotifier.arm(prompt)
             let decided = await choice
             SSHApprovalNotifier.cancel(prompt.id)
-            let ok = await self.authenticate(decided, requester: requester, identity: identity, generation: generation,
-                                             unlockedAt: unlockedAt)
+            let ok = await self.authenticate(decided, requester: requester, identity: identity, operation: operation,
+                                             generation: generation, unlockedAt: unlockedAt)
+            if ok { await self.settleCovered() }
             await self.refreshPending()
             return (ok, decided)
         }
@@ -410,13 +415,18 @@ final class SSHAgentService {
         let (ok, choice) = await task.value
         inflight[pair] = nil
         inflightPrompt[pair] = nil
-        record(requester, key: identity.name, outcome: Self.outcome(ok: ok, choice: choice))
+        record(requester, key: identity.name, operation: operation, outcome: Self.outcome(ok: ok, choice: choice))
         if ok { model?.noteActivity() }
         return ok
     }
 
-    private func authenticate(_ choice: SSHChoice, requester: SSHRequester, identity: SSHAgentServer.Identity, generation: UUID,
+    private func authenticate(_ choice: SSHChoice, requester: SSHRequester, identity: SSHAgentServer.Identity,
+                              operation: SSHOperation, generation: UUID,
                               unlockedAt: Date? = nil) async -> Bool {
+        if case .covered = choice {
+            return model?.isUnlocked == true && generation == authorizationGeneration
+                && isCovered(trustKey: requester.trustKey, keyID: identity.id, operation: operation)
+        }
         guard case .allow(let grant) = choice, !authenticating, generation == authorizationGeneration,
               model?.isUnlocked == true else { return false }
         // Unlocking for this very signature already proved the owner. Always Allow still asks: it outlives the unlock.
@@ -428,7 +438,7 @@ final class SSHAgentService {
             let context = LAContext()
             authentication = context
             context.localizedCancelTitle = String(localized: "Deny")
-            let reason = String(localized: "allow “\(requester.displayName)” to sign with the SSH key “\(identity.name)”")
+            let reason = operation.authenticationReason(app: requester.displayName, key: identity.name)
             let ok = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
             guard ok else { return false }
         }
@@ -449,9 +459,22 @@ final class SSHAgentService {
         case .untilLock, .always: nil
         }
         trust.grant(SSHTrust(trustKey: requester.trustKey, keyID: identity.id, displayName: requester.displayName,
-                             keyName: identity.name, until: until))
+                             keyName: identity.name, until: until, operation: grant == .once ? operation : nil))
         trustedUntilLock = trust.untilLock
         return true
+    }
+
+    private func isCovered(trustKey: String, keyID: String, operation: SSHOperation?) -> Bool {
+        allowlist.contains(trustKey) || trust.allows(trustKey: trustKey, keyID: keyID, operation: operation, now: .now) != nil
+    }
+
+    /// "Trust Until Lock" on one card also answers the cards behind it that it covers, so they don't ask again.
+    private func settleCovered() async {
+        let trust = trust, allowlist = allowlist
+        await prompts.settle(.covered) { prompt in
+            allowlist.contains(prompt.trustKey)
+                || trust.allows(trustKey: prompt.trustKey, keyID: prompt.keyID, operation: prompt.operation, now: .now) != nil
+        }
     }
 
     func revokeAllowlist(trustKey: String) {
@@ -479,12 +502,13 @@ final class SSHAgentService {
             hidePrompt()
             return
         }
-        if windowForPrompt != prompt.id, let notch = model?.notchForApprovals {
+        // The notch has no room for the signature warning or for what an unknown request means.
+        if windowForPrompt != prompt.id, !prompt.needsReview, let notch = model?.notchForApprovals {
             approvalPanel.hide()
             let promptID = prompt.id
             notch.present(NotchRequest(id: promptID, kind: .ssh, symbol: "key.fill", title: prompt.displayName,
-                subtitle: String(localized: "wants to sign with \(prompt.keyName)"),
-                detail: [prompt.via, (model?.sessions.count ?? 0) > 1
+                subtitle: prompt.requestPhrase,
+                detail: [prompt.toolChain, prompt.keyName, (model?.sessions.count ?? 0) > 1
                     ? model?.items.first { $0.id == prompt.keyID }.flatMap { item in model?.accounts.first { $0.id == item.accountId }?.email }
                     : nil].compactMap { $0 }.joined(separator: " · "),
                 deadline: Date.now.addingTimeInterval(NotchStatusController.seconds(ContinuousClock.now.duration(to: deadline))),
@@ -523,7 +547,7 @@ final class SSHAgentService {
         }
     }
 
-    private func record(_ requester: SSHRequester, key: String, outcome: SSHAccessOutcome) {
+    private func record(_ requester: SSHRequester, key: String, operation: SSHOperation, outcome: SSHAccessOutcome) {
         let allowed = switch outcome {
         case .allowedOnce, .allowedForTenMinutes, .allowedUntilLock, .allowlisted, .reusedTrust: true
         default: false
@@ -531,7 +555,8 @@ final class SSHAgentService {
         recent.insert((.now, key, requester.displayName, allowed), at: 0)
         if recent.count > 8 { recent.removeLast() }
         accessLog.append(SSHAccessEvent(id: UUID(), date: .now, appName: requester.displayName, via: requester.via,
-                                         path: requester.peerPath, keyName: key, outcome: outcome, trustKey: requester.trustKey))
+                                         path: requester.peerPath, keyName: key, outcome: outcome, trustKey: requester.trustKey,
+                                         operation: operation.record))
         try? accessLog.save(to: accessLogFile)
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
@@ -546,6 +571,7 @@ final class SSHAgentService {
         case .allow(.tenMinutes): return .allowedForTenMinutes
         case .allow(.untilLock): return .allowedUntilLock
         case .allow(.always): return .allowlisted
+        case .covered: return .reusedTrust
         case .deny, .timedOut: return .denied
         }
     }

@@ -11,16 +11,29 @@ public struct ProcessNode: Equatable, Sendable {
     }
 }
 
+/// Whether macOS could confirm the code signature of the running app that asked.
+public enum SSHSignatureState: Equatable, Sendable {
+    case verified
+    /// Nothing to check: no signature, or the sandbox can't read the app (outside /Applications). Its path identifies it.
+    case unknown
+    /// Signed, but the check failed: changed on disk since it opened, by an update or tampering.
+    case invalid
+}
+
 public struct SSHRequester: Equatable, Sendable {
     public var displayName: String
     public var via: String
+    /// The programs between the app and the agent, outermost first ("git", "ssh"). Shells are left out.
+    public var tools: [String]
+    public var signature: SSHSignatureState = .unknown
     public var peerPath: String?
     public var appPath: String?
     public var appPID: Int32?
     public var trustKey: String
-    public init(displayName: String, via: String, peerPath: String?, appPath: String?, appPID: Int32?, trustKey: String) {
+    public init(displayName: String, via: String, peerPath: String?, appPath: String?, appPID: Int32?, trustKey: String, tools: [String]? = nil) {
         self.displayName = displayName
         self.via = via
+        self.tools = tools ?? [via]
         self.peerPath = peerPath
         self.appPath = appPath
         self.appPID = appPID
@@ -35,8 +48,10 @@ public enum SSHRequesterResolver {
         var current = pid
         var appPath: String?
         var appPID: Int32?
+        var names: [String] = []
         for _ in 0..<8 where current > 1 {
             guard let node = lookup(current) else { break }
+            if let path = node.path, isTool(path) { names.append(URL(fileURLWithPath: path).lastPathComponent) }
             if let path = node.path, let bundle = hostBundle(in: path) {
                 appPath = bundle
                 appPID = node.pid
@@ -46,7 +61,20 @@ public enum SSHRequesterResolver {
         }
         let trustKey = appPath.map { "path:\($0)" } ?? peerPath.map { "path:\($0)" } ?? "name:\(peerName)"
         let displayName = appPath.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent } ?? peerName
-        return SSHRequester(displayName: displayName, via: peerName, peerPath: peerPath, appPath: appPath, appPID: appPID, trustKey: trustKey)
+        return SSHRequester(displayName: displayName, via: peerName, peerPath: peerPath, appPath: appPath, appPID: appPID, trustKey: trustKey,
+                            tools: chain(peerName: peerName, names: names))
+    }
+
+    private static let shells: Set<String> = ["login", "sh", "bash", "zsh", "fish", "dash", "tcsh", "csh", "ksh"]
+
+    /// An app's own program lives in `Contents/MacOS`. A tool shipped inside one (Xcode's `git`) is still a tool.
+    private static func isTool(_ path: String) -> Bool { !path.contains(".app/Contents/MacOS/") }
+
+    /// `names` runs from the peer toward the app. The peer always stays, even when it is a shell.
+    private static func chain(peerName: String, names: [String]) -> [String] {
+        var out = [peerName]
+        for name in names.dropFirst(names.first == peerName ? 1 : 0) where !shells.contains(name) && name != out.last { out.append(name) }
+        return out.reversed()
     }
 
     /// The outermost `.app` that is not a helper. Cursor's plugin host lives inside
@@ -66,7 +94,10 @@ public enum SSHRequesterResolver {
 
 public enum SSHTrustKey {
     /// A signed bundle beats a path. An unsigned bundle keeps its own path so a copied app cannot inherit a grant.
-    public static func make(bundleID: String?, teamID: String?, appPath: String?, peerPath: String?, peerName: String) -> String {
+    public static func make(bundleID: String?, teamID: String?, appPath: String?, peerPath: String?, peerName: String,
+                            signature: SSHSignatureState = .verified) -> String {
+        // Never matches permission given to the same app, or the same path, while its identity was known.
+        if signature == .invalid { return "unverified:\(appPath ?? peerPath ?? peerName)" }
         if let bundleID, let teamID, !bundleID.isEmpty, !teamID.isEmpty {
             return "bundle:\(bundleID):\(teamID)"
         }
@@ -77,14 +108,17 @@ public enum SSHTrustKey {
 }
 
 public struct SSHTrust: Equatable, Sendable, Identifiable {
-    public var id: String { "\(trustKey)|\(keyID)" }
+    public var id: String { "\(trustKey)|\(keyID)|\(operation?.scopeID ?? "")" }
     public var trustKey: String
     public var keyID: String
     public var displayName: String
     public var keyName: String
     /// Nil lasts until `reset` (the vault locking).
     public var until: Date?
-    public init(trustKey: String, keyID: String, displayName: String, keyName: String, until: Date?) {
+    /// Allow Once covers only the request that was reviewed. Nil covers everything this app signs with this key.
+    public var operation: SSHOperation?
+    public init(trustKey: String, keyID: String, displayName: String, keyName: String, until: Date?, operation: SSHOperation? = nil) {
+        self.operation = operation
         self.trustKey = trustKey
         self.keyID = keyID
         self.displayName = displayName
@@ -93,12 +127,15 @@ public struct SSHTrust: Equatable, Sendable, Identifiable {
     }
 }
 
-public struct SSHTrustStore {
+public struct SSHTrustStore: Sendable {
     public private(set) var entries: [SSHTrust] = []
     public init() {}
 
-    public func allows(trustKey: String, keyID: String, now: Date) -> SSHTrust? {
-        entries.first { $0.trustKey == trustKey && $0.keyID == keyID && ($0.until.map { $0 > now } ?? true) }
+    public func allows(trustKey: String, keyID: String, operation: SSHOperation? = nil, now: Date) -> SSHTrust? {
+        entries.first {
+            $0.trustKey == trustKey && $0.keyID == keyID && ($0.operation == nil || $0.operation == operation)
+                && ($0.until.map { $0 > now } ?? true)
+        }
     }
 
     public var untilLock: [SSHTrust] { entries.filter { $0.until == nil } }
@@ -122,6 +159,8 @@ public enum SSHChoice: Equatable, Sendable {
     case deny
     case allow(SSHGrant)
     case timedOut
+    /// Permission given to another request, while this one waited, already covers it.
+    case covered
 }
 
 public enum SSHGrant: String, Equatable, Sendable {
@@ -149,8 +188,16 @@ public struct SSHPrompt: Equatable, Sendable, Identifiable {
     public var waitingCount: Int
     /// The vault was just unlocked for this signature, so allowing it needs no second Touch ID or password.
     public var confirmedByUnlock: Bool
+    public var operation: SSHOperation?
+    public var tools: [String]
+    public var signature: SSHSignatureState
+    /// An app whose signature can't be confirmed gets no permission that lasts.
+    public var onceOnly: Bool { signature == .invalid }
     public init(id: UUID, trustKey: String, displayName: String, via: String, path: String?, keyID: String, keyName: String, appPath: String? = nil, waitingCount: Int = 1,
-                confirmedByUnlock: Bool = false) {
+                confirmedByUnlock: Bool = false, operation: SSHOperation? = nil, tools: [String]? = nil, signature: SSHSignatureState = .verified) {
+        self.operation = operation
+        self.tools = tools ?? [via]
+        self.signature = signature
         self.id = id
         self.trustKey = trustKey
         self.displayName = displayName
@@ -209,6 +256,16 @@ public actor SSHApprovalQueue {
         // Resuming inline deadlocks: the waiter re-enters this actor before resolveFront returns.
         let resume = item.resume
         Task.detached { resume.resume(returning: choice) }
+    }
+
+    /// Answers every waiting prompt that `matches`, in front or not. The next one left gets its full time.
+    public func settle(_ choice: SSHChoice, now: ContinuousClock.Instant = .now, where matches: @Sendable (SSHPrompt) -> Bool) {
+        let settled = order.filter { id in waiting[id].map { matches($0.prompt) } ?? false }
+        guard !settled.isEmpty else { return }
+        order.removeAll { settled.contains($0) }
+        let resumes = settled.compactMap { waiting.removeValue(forKey: $0)?.resume }
+        revealFront(now: now)
+        Task.detached { resumes.forEach { $0.resume(returning: choice) } }
     }
 
     /// The vault locked: every prompt still waiting is a denial.
@@ -284,7 +341,11 @@ public struct SSHAccessEvent: Codable, Equatable, Sendable, Identifiable {
     public var keyName: String
     public var outcome: SSHAccessOutcome
     public var trustKey: String
-    public init(id: UUID, date: Date, appName: String, via: String, path: String?, keyName: String, outcome: SSHAccessOutcome, trustKey: String = "") {
+    /// Missing in records from earlier versions and for requests that weren't recognized.
+    public var operation: SSHOperationRecord?
+    public init(id: UUID, date: Date, appName: String, via: String, path: String?, keyName: String, outcome: SSHAccessOutcome, trustKey: String = "",
+                operation: SSHOperationRecord? = nil) {
+        self.operation = operation
         self.id = id
         self.date = date
         self.appName = appName

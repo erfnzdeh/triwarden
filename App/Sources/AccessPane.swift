@@ -254,7 +254,7 @@ struct AccessPane: View {
 
     private var historyList: some View {
         let filtered = events.filter { event in
-            outcome.includes(event.outcome) && matches([event.appName, event.keyName, event.via, event.path ?? ""])
+            outcome.includes(event.outcome) && matches([event.appName, event.keyName, event.via, event.path ?? "", event.operation?.label ?? ""])
         }
         return Group {
             if filtered.isEmpty {
