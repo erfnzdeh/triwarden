@@ -60,14 +60,7 @@ enum VaultDecoder {
         }
     }
     /// Server timestamps, with or without fractional seconds (Vaultwarden sends six digits).
-    static func date(_ string: String?) -> Date? {
-        guard var s = string else { return nil }
-        if let dot = s.firstIndex(of: "."), let end = s[dot...].firstIndex(where: { $0 == "Z" || $0 == "+" || $0 == "-" }) {
-            s.removeSubrange(dot..<end)
-        }
-        if !s.hasSuffix("Z") && !s.contains("+") && s.count == 19 { s += "Z" }
-        return try? Date(s, strategy: .iso8601)
-    }
+    static func date(_ string: String?) -> Date? { string.flatMap(ServerDate.parse) }
 
     /// - Parameter unchanged: items known to be the same as in `data` (after a one-item update); they're kept as they
     ///   are instead of being decrypted again. Reuse counts and folder names are worked out afresh either way.
@@ -278,7 +271,7 @@ enum VaultDecoder {
             }
             return item
         }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        .sortedByName()
         let counts = Dictionary(items.filter { !$0.isDeleted }.compactMap(\.password).map { ($0, 1) }, uniquingKeysWith: +)
         for i in items.indices {
             if let pw = items[i].password { items[i].reuseCount = (counts[pw] ?? 1) - 1 }
@@ -350,8 +343,18 @@ enum VaultDecoder {
                             disabled: send.disabled ?? false,
                             deletionDate: date(send.deletionDate), expirationDate: date(send.expirationDate))
             item.hideEmail = send.hideEmail ?? false
+            item.fileId = send.file?.id
             return item
         }
         .sorted { ($0.deletionDate ?? .distantFuture) < ($1.deletionDate ?? .distantFuture) }
+    }
+}
+
+private extension [VaultItem] {
+    /// In name order, the way the Finder orders names. A `VaultItem` is several hundred bytes of counted references,
+    /// so this sorts positions and copies each item once at the end instead of moving items through every merge.
+    func sortedByName() -> [VaultItem] {
+        let names = map(\.name)
+        return indices.sorted { names[$0].localizedStandardCompare(names[$1]) == .orderedAscending }.map { self[$0] }
     }
 }

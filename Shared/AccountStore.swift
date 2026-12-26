@@ -246,6 +246,9 @@ enum AccountStore {
 
     static var isTouchIDAvailable: Bool { quickUnlockMethod != nil }
 
+    /// For explaining why quick unlock is missing: without a Secure Enclave, neither Touch ID nor the Mac password can open a vault.
+    static var hasSecureEnclave: Bool { SecureEnclave.isAvailable }
+
     static func enableTouchID(userKey: SymmetricKeyPair, _ id: String) throws {
         let method = quickUnlockMethod ?? .touchID
         // Touch ID keeps the strictest rule (a new fingerprint invalidates it). Without it, the enclave key opens with

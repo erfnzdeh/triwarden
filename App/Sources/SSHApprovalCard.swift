@@ -21,10 +21,10 @@ struct SSHApprovalCard: View {
             HStack(alignment: .center, spacing: 10) {
                 icon
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(prompt.displayName) wants to sign")
+                    Text(verbatim: prompt.headline)
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(2)
-                    Text("via \(prompt.via) · \(prompt.keyName)")
+                    Text("via \(prompt.toolChain) · \(prompt.keyName)")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -40,6 +40,14 @@ struct SSHApprovalCard: View {
             if prompt.waitingCount > 1 {
                 Text("^[\(prompt.waitingCount) signatures in this request](inflect: true)")
                     .font(.system(size: 12, weight: .medium))
+            }
+            if prompt.onceOnly {
+                Text("macOS couldn't confirm this app's code signature. It may have been updated while open: quit and reopen it. Until then, it can only be allowed once.")
+                    .font(.system(size: 12)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            if prompt.isUnrecognized {
+                Text("Triwarden doesn't recognize what this signature is for. Allow it only if you just started it.")
+                    .font(.system(size: 12)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             if leadsWithUntilLock {
                 Text("This app has asked to sign before.")
@@ -79,9 +87,11 @@ struct SSHApprovalCard: View {
             Menu {
                 Picker("How long", selection: $grant) {
                     Text("Allow Once").tag(SSHGrant.once)
-                    Text("Allow for 10 Minutes").tag(SSHGrant.tenMinutes)
-                    Text("Trust Until Lock").tag(SSHGrant.untilLock)
-                    Text("Always Allow").tag(SSHGrant.always)
+                    if !prompt.onceOnly {
+                        Text("Allow for 10 Minutes").tag(SSHGrant.tenMinutes)
+                        Text("Trust Until Lock").tag(SSHGrant.untilLock)
+                        Text("Always Allow").tag(SSHGrant.always)
+                    }
                 }
                 .pickerStyle(.inline)
             } label: {

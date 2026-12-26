@@ -129,6 +129,23 @@ func refocus(_ pid: pid_t) {
     log.debug("refocus: \(pid) window \(focused ? "was focused" : "had lost focus", privacy: .public)")
 }
 
+/// The title of the app's focused window (else its main one). Read only when asked, and never logged: titles can hold
+/// host names, file names and page titles.
+func windowTitle(of pid: pid_t) -> String? {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3) // a busy app mustn't hold up the palette
+    var value: CFTypeRef?
+    if AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) != .success || value == nil {
+        AXUIElementCopyAttributeValue(app, kAXMainWindowAttribute as CFString, &value)
+    }
+    guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    let window = value as! AXUIElement
+    AXUIElementSetMessagingTimeout(window, 0.3)
+    var title: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &title) == .success else { return nil }
+    return (title as? String).map { String($0.prefix(1024)) }
+}
+
 func type(_ steps: [AutoTypeProtocol.Request.Step], into pid: pid_t) {
     waitForModifiers()
     let focus = keyboardFocus()
@@ -165,6 +182,10 @@ func handle(_ data: Data, _ peer: FramedSocketServer.Peer) async -> Data {
         // The system prompt, which offers to open Privacy & Security › Accessibility.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) // kAXTrustedCheckOptionPrompt
         return reply()
+    case .windowTitle:
+        guard AXIsProcessTrusted() else { return reply(.permission) }
+        let title = windowTitle(of: request.pid)
+        return (try? encoder.encode(AutoTypeProtocol.Response(trusted: true, title: title))) ?? Data()
     case .type:
         guard AXIsProcessTrusted() else { log.error("type: no Accessibility permission"); return reply(.permission) }
         guard await bringForward(request.pid) else {
