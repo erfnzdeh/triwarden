@@ -56,7 +56,8 @@ enum Snapshot {
             let date: Date = Date.now.addingTimeInterval(-Double(n * 60))
             let via: String = n % 2 == 0 ? "ssh" : "git"
             return SSHAccessEvent(id: UUID(), date: date, appName: "Terminal \(n % 12)", via: via,
-                                  path: "/usr/bin/ssh", keyName: "Development Key \(n % 16)", outcome: outcomes[n % 8])
+                                  path: "/usr/bin/ssh", keyName: "Development Key \(n % 16)", outcome: outcomes[n % 8],
+                                  operation: [SSHOperationRecord(kind: "login", detail: "git"), SSHOperationRecord(kind: "git"), nil][n % 3])
         }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             let views: [(String, AnyView, CGSize)] = [
@@ -183,13 +184,23 @@ enum Snapshot {
             ("compact", .aqua, CGSize(width: 500, height: 460), false, false, 24),
             ("repeat", .darkAqua, CGSize(width: 560, height: 660), true, false, 18),
             ("long", .aqua, CGSize(width: 560, height: 660), false, true, 12),
-            ("urgent", .darkAqua, CGSize(width: 500, height: 460), false, false, 5)
+            ("urgent", .darkAqua, CGSize(width: 500, height: 460), false, false, 5),
+            ("git", .darkAqua, CGSize(width: 560, height: 660), false, false, 50),
+            ("unrecognized", .aqua, CGSize(width: 560, height: 660), false, false, 50),
+            ("unverified", .aqua, CGSize(width: 560, height: 660), false, false, 50)
         ]
         for (name, appearance, size, repeated, long, seconds) in cases {
+            let operation: SSHOperation = switch name {
+            case "git": .git
+            case "unrecognized": .unrecognized(digest: Data([1]))
+            case "long": .login(user: "deploy-documentation-and-support", hostKey: Data([1]))
+            default: .login(user: "git", hostKey: nil)
+            }
             let prompt = SSHPrompt(id: UUID(), trustKey: "synthetic", displayName: long ? "Local development assistant with a long application name" : "Terminal",
                 via: "ssh", path: long ? "/Users/alex/Projects/development-assistant/tools/isolated-environment/bin/ssh" : "/usr/bin/ssh",
                 keyID: "synthetic", keyName: long ? "Development signing key for documentation and customer support projects" : "GitHub · development",
-                appPath: long ? nil : "/System/Applications/Utilities/Terminal.app", waitingCount: repeated ? 3 : 1)
+                appPath: long ? nil : "/System/Applications/Utilities/Terminal.app", waitingCount: repeated ? 3 : 1,
+                operation: operation, tools: name == "git" ? ["git", "ssh-keygen"] : ["git", "ssh"], signature: name == "unverified" ? .invalid : .verified)
             render(SSHApprovalView(prompt: prompt, deadline: .now.advanced(by: .seconds(seconds)),
                                    pendingCount: repeated ? 2 : 1, leadsWithUntilLock: repeated, choose: { _ in })
                 .environment(\.colorScheme, appearance == .darkAqua ? .dark : .light),

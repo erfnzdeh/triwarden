@@ -148863,76 +148863,6 @@
         }
       }
     },
-    "Allow SSH signing?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SSH-Signatur erlauben?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Permitir la firma SSH?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autoriser la signature SSH ?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SSH 署名を許可しますか？"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SSH 서명을 허용하시겠습니까?"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zezwolić na podpis SSH?"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "อนุญาตการลงนาม SSH ไหม"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允許 SSH 簽署？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许 SSH 签名吗？"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要允許 SSH 簽署嗎？"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Дозволити підписування SSH?"
-          }
-        }
-      }
-    },
     "allow the saved development command to use the selected API credentials for 10 minutes": {
       "localizations": {
         "de": {
@@ -149069,76 +148999,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "дозволити збереженій команді розробки використовувати вибрані облікові дані API, доки Triwarden не заблокується"
-          }
-        }
-      }
-    },
-    "Also covers signatures from this app and key for the next 15 seconds.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gilt auch für Signaturen dieser App mit diesem Schlüssel in den nächsten 15 Sekunden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "También cubre las firmas de esta app y clave durante los próximos 15 segundos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S’applique aussi aux signatures de cette app avec cette clé pendant les 15 prochaines secondes."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このアプリとキーによる今後 15 秒間の署名も対象になります。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이후 15초 동안 이 앱과 키의 서명에도 적용됩니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obejmuje też podpisy tej aplikacji i tego klucza przez następne 15 sekund."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ครอบคลุมการลงนามจากแอปและคีย์นี้ในอีก 15 วินาทีข้างหน้าด้วย"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "亦包括呢個 App 同呢條密鑰喺之後 15 秒內嘅簽署。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "也涵盖此 App 和此密钥在接下来 15 秒内的签名。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "也涵蓋此 App 和此金鑰在接下來 15 秒內的簽署。"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Також діє для підписів цієї програми з цим ключем протягом наступних 15 секунд."
           }
         }
       }
@@ -163775,146 +163635,6 @@
         }
       }
     },
-    "This app and key may sign for 10 minutes, or until the vault locks.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese App darf mit diesem Schlüssel 10 Minuten lang signieren oder bis der Tresor sperrt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta app y clave pueden firmar durante 10 minutos o hasta que se bloquee la caja fuerte."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette app peut signer avec cette clé pendant 10 minutes, ou jusqu’au verrouillage du coffre."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このアプリとキーは 10 分間、または保管庫がロックされるまで署名できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 앱과 키는 10분 동안 또는 보관함이 잠길 때까지 서명할 수 있습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta aplikacja może podpisywać tym kluczem przez 10 minut lub do zablokowania sejfu."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "แอปและคีย์นี้ลงนามได้เป็นเวลา 10 นาที หรือจนกว่าห้องนิรภัยจะล็อก"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "呢個 App 同呢條密鑰可以喺 10 分鐘內或者保險庫鎖定之前簽署。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 App 和密钥可在 10 分钟内或保险库锁定前签名。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 App 和金鑰可在 10 分鐘內或保險庫鎖定前簽署。"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ця програма й ключ можуть підписувати протягом 10 хвилин або до блокування сховища."
-          }
-        }
-      }
-    },
-    "This app and key may sign until the vault locks.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese App darf mit diesem Schlüssel signieren, bis der Tresor sperrt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta app y clave pueden firmar hasta que se bloquee la caja fuerte."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette app peut signer avec cette clé jusqu’au verrouillage du coffre."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このアプリとキーは保管庫がロックされるまで署名できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 앱과 키는 보관함이 잠길 때까지 서명할 수 있습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta aplikacja może podpisywać tym kluczem do zablokowania sejfu."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "แอปและคีย์นี้ลงนามได้จนกว่าห้องนิรภัยจะล็อก"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "呢個 App 同呢條密鑰可以喺保險庫鎖定之前簽署。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 App 和密钥可在保险库锁定前签名。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 App 和金鑰可在保險庫鎖定前簽署。"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ця програма й ключ можуть підписувати до блокування сховища."
-          }
-        }
-      }
-    },
     "This app may use available SSH keys whenever the vault is unlocked, without asking again. This permission survives lock and quit.": {
       "localizations": {
         "de": {
@@ -171011,6 +170731,1196 @@
           "stringUnit": {
             "state": "translated",
             "value": "พิมพ์ %1$@ ลงใน %2$@"
+          }
+        }
+      }
+    },
+    "%@ wants to sign in as %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が %2$@ としてサインインしようとしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想要以 %2$@ 身份登录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想要以 %2$@ 身分登入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想以 %2$@ 身分登入"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) %2$@(으)로 로그인하려고 합니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ veut se connecter en tant que %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ quiere iniciar sesión como %2$@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ต้องการลงชื่อเข้าใช้ในชื่อ %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ möchte sich als %2$@ anmelden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ chce zalogować się jako %2$@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ хоче ввійти як %2$@"
+          }
+        }
+      }
+    },
+    "%@ wants to sign a Git commit or tag": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が Git のコミットまたはタグに署名しようとしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想要为 Git 提交或标签签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想要簽署 Git 提交或標籤"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想簽署 Git 提交或標籤"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) Git 커밋 또는 태그에 서명하려고 합니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ veut signer un commit ou un tag Git"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ quiere firmar un commit o una etiqueta de Git"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ต้องการลงนามคอมมิตหรือแท็ก Git"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ möchte einen Git-Commit oder -Tag signieren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ chce podpisać commit lub tag Git"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ хоче підписати коміт або тег Git"
+          }
+        }
+      }
+    },
+    "%@ wants to sign data (%@)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ がデータ（%2$@）に署名しようとしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想要为数据（%2$@）签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想要簽署資料（%2$@）"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 想簽署資料（%2$@）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) 데이터(%2$@)에 서명하려고 합니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ veut signer des données (%2$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ quiere firmar datos (%2$@)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ต้องการลงนามข้อมูล (%2$@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ möchte Daten signieren (%2$@)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ chce podpisać dane (%2$@)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ хоче підписати дані (%2$@)"
+          }
+        }
+      }
+    },
+    "wants to sign in as %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ としてサインインしようとしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要以 %@ 身份登录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要以 %@ 身分登入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想以 %@ 身分登入"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(으)로 로그인하려고 합니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "veut se connecter en tant que %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quiere iniciar sesión como %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ต้องการลงชื่อเข้าใช้ในชื่อ %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "möchte sich als %@ anmelden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chce zalogować się jako %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "хоче ввійти як %@"
+          }
+        }
+      }
+    },
+    "wants to sign a Git commit or tag": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git のコミットまたはタグに署名しようとしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要为 Git 提交或标签签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要簽署 Git 提交或標籤"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想簽署 Git 提交或標籤"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git 커밋 또는 태그에 서명하려고 합니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "veut signer un commit ou un tag Git"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quiere firmar un commit o una etiqueta de Git"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ต้องการลงนามคอมมิตหรือแท็ก Git"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "möchte einen Git-Commit oder -Tag signieren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chce podpisać commit lub tag Git"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "хоче підписати коміт або тег Git"
+          }
+        }
+      }
+    },
+    "wants to sign data (%@)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データ（%@）に署名しようとしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要为数据（%@）签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想要簽署資料（%@）"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想簽署資料（%@）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터(%@)에 서명하려고 합니다"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "veut signer des données (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quiere firmar datos (%@)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ต้องการลงนามข้อมูล (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "möchte Daten signieren (%@)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chce podpisać dane (%@)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "хоче підписати дані (%@)"
+          }
+        }
+      }
+    },
+    "Sign in as %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ としてサインイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 %@ 身份登录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 %@ 身分登入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 %@ 身分登入"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(으)로 로그인"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion en tant que %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio de sesión como %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลงชื่อเข้าใช้ในชื่อ %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung als %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logowanie jako %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вхід як %@"
+          }
+        }
+      }
+    },
+    "Git commit or tag": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git のコミットまたはタグ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git 提交或标签"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git 提交或標籤"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git 提交或標籤"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git 커밋 또는 태그"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit ou tag Git"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit o etiqueta de Git"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คอมมิตหรือแท็ก Git"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git-Commit oder -Tag"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit lub tag Git"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коміт або тег Git"
+          }
+        }
+      }
+    },
+    "Data (%@)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データ（%@）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据（%@）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料（%@）"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料（%@）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터(%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos (%@)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูล (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten (%@)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dane (%@)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дані (%@)"
+          }
+        }
+      }
+    },
+    "Server key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー鍵"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器金鑰"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器密鑰"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서버 키"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé du serveur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave del servidor"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คีย์เซิร์ฟเวอร์"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverschlüssel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klucz serwera"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ сервера"
+          }
+        }
+      }
+    },
+    "Also covers the same request from this app for the next 15 seconds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今後 15 秒間、このアプリからの同じリクエストも対象になります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也涵盖此 App 在接下来 15 秒内的相同请求。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也涵蓋此 App 在接下來 15 秒內的相同請求。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "亦包括呢個 App 喺之後 15 秒內嘅相同請求。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이후 15초 동안 이 앱의 같은 요청에도 적용됩니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’applique aussi à la même demande de cette app pendant les 15 prochaines secondes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También cubre la misma solicitud de esta app durante los próximos 15 segundos."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ครอบคลุมคำขอเดียวกันจากแอปนี้ในอีก 15 วินาทีข้างหน้าด้วย"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt auch für dieselbe Anfrage dieser App in den nächsten 15 Sekunden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obejmuje też to samo żądanie tej aplikacji przez następne 15 sekund."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Також діє для такого самого запиту цієї програми протягом наступних 15 секунд."
+          }
+        }
+      }
+    },
+    "This app may use this key on any server and for any signature for 10 minutes, or until the vault locks.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリは 10 分間、または保管庫がロックされるまで、どのサーバーやどの署名にもこの鍵を使用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 可在 10 分钟内或保险库锁定前，将此密钥用于任何服务器和任何签名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 可在 10 分鐘內或保險庫鎖定前，將此金鑰用於任何伺服器和任何簽署。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呢個 App 可以喺 10 分鐘內或者保險庫鎖定之前，將呢條密鑰用喺任何伺服器同任何簽署。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱은 10분 동안 또는 보관함이 잠길 때까지 모든 서버와 모든 서명에 이 키를 사용할 수 있습니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app peut utiliser cette clé sur n’importe quel serveur et pour toute signature pendant 10 minutes, ou jusqu’au verrouillage du coffre."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app puede usar esta clave en cualquier servidor y para cualquier firma durante 10 minutos o hasta que se bloquee la caja fuerte."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปนี้ใช้คีย์นี้กับเซิร์ฟเวอร์ใดก็ได้และการลงนามใดก็ได้เป็นเวลา 10 นาที หรือจนกว่าห้องนิรภัยจะล็อก"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App darf diesen Schlüssel 10 Minuten lang oder bis der Tresor sperrt auf jedem Server und für jede Signatur verwenden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta aplikacja może używać tego klucza na dowolnym serwerze i do dowolnego podpisu przez 10 minut lub do zablokowania sejfu."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ця програма може використовувати цей ключ на будь-якому сервері й для будь-якого підпису протягом 10 хвилин або до блокування сховища."
+          }
+        }
+      }
+    },
+    "This app may use this key on any server and for any signature until the vault locks.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリは保管庫がロックされるまで、どのサーバーやどの署名にもこの鍵を使用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 可在保险库锁定前，将此密钥用于任何服务器和任何签名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 可在保險庫鎖定前，將此金鑰用於任何伺服器和任何簽署。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呢個 App 可以喺保險庫鎖定之前，將呢條密鑰用喺任何伺服器同任何簽署。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱은 보관함이 잠길 때까지 모든 서버와 모든 서명에 이 키를 사용할 수 있습니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app peut utiliser cette clé sur n’importe quel serveur et pour toute signature jusqu’au verrouillage du coffre."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app puede usar esta clave en cualquier servidor y para cualquier firma hasta que se bloquee la caja fuerte."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปนี้ใช้คีย์นี้กับเซิร์ฟเวอร์ใดก็ได้และการลงนามใดก็ได้จนกว่าห้องนิรภัยจะล็อก"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App darf diesen Schlüssel auf jedem Server und für jede Signatur verwenden, bis der Tresor sperrt."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta aplikacja może używać tego klucza na dowolnym serwerze i do dowolnego podpisu do zablokowania sejfu."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ця програма може використовувати цей ключ на будь-якому сервері й для будь-якого підпису до блокування сховища."
+          }
+        }
+      }
+    },
+    "macOS couldn't confirm this app's code signature. It may have been updated while open: quit and reopen it. Until then, it can only be allowed once.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS はこのアプリのコード署名を確認できませんでした。開いている間にアップデートされた可能性があります。終了して開き直してください。それまでは 1 回ずつしか許可できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 无法确认此 App 的代码签名。它可能在打开时更新过，请退出后重新打开。在此之前只能单次允许。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 無法確認此 App 的程式碼簽章。它可能在開啟時更新過，請結束後重新開啟。在此之前只能單次允許。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 確認唔到呢個 App 嘅程式碼簽章。佢可能喺開住嗰陣更新過，請結束再重新打開。喺此之前只可以逐次允許。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS가 이 앱의 코드 서명을 확인하지 못했습니다. 열려 있는 동안 업데이트되었을 수 있으니 종료한 후 다시 여세요. 그 전까지는 한 번씩만 허용할 수 있습니다."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS n’a pas pu confirmer la signature de code de cette app. Elle a peut-être été mise à jour alors qu’elle était ouverte : quittez-la et rouvrez-la. D’ici là, elle ne peut être autorisée qu’une fois à la fois."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no pudo confirmar la firma de código de esta app. Puede que se haya actualizado mientras estaba abierta: ciérrala y vuelve a abrirla. Hasta entonces, solo se puede permitir una vez."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ยืนยันลายเซ็นโค้ดของแอปนี้ไม่ได้ แอปอาจได้รับการอัปเดตขณะเปิดอยู่ ให้ปิดแล้วเปิดใหม่ ระหว่างนี้จะอนุญาตได้ทีละครั้งเท่านั้น"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS konnte die Codesignatur dieser App nicht bestätigen. Vielleicht wurde sie aktualisiert, während sie geöffnet war: Beende und öffne sie erneut. Bis dahin kann sie nur einmalig erlaubt werden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS nie może potwierdzić podpisu kodu tej aplikacji. Mogła zostać zaktualizowana, gdy była otwarta: zamknij ją i otwórz ponownie. Do tego czasu można zezwalać tylko jednorazowo."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS не вдалося підтвердити підпис коду цієї програми. Можливо, її оновили, поки вона була відкрита: завершіть її роботу й відкрийте знову. До того часу її можна дозволити лише один раз."
+          }
+        }
+      }
+    },
+    "Triwarden doesn't recognize what this signature is for. Allow it only if you just started it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この署名の用途を Triwarden は認識できません。自分で開始した場合のみ許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden 无法识别此签名的用途。仅在你刚刚发起该操作时才允许。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden 無法辨識此簽署的用途。只有在你剛剛發起該操作時才允許。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden 認唔到呢個簽署嘅用途。只有你啱啱發起嗰個操作先好允許。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden가 이 서명의 용도를 인식하지 못했습니다. 방금 직접 시작한 경우에만 허용하세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden ne reconnaît pas l’usage de cette signature. Ne l’autorisez que si vous venez de la lancer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden no reconoce para qué es esta firma. Permítela solo si acabas de iniciarla."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden ไม่รู้จักว่าการลงนามนี้ใช้ทำอะไร อนุญาตเฉพาะเมื่อคุณเพิ่งเริ่มเอง"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden erkennt nicht, wofür diese Signatur ist. Erlaube sie nur, wenn du sie gerade selbst ausgelöst hast."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden nie rozpoznaje, do czego służy ten podpis. Zezwól tylko, jeśli to Ty go właśnie rozpocząłeś(-aś)."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden не розпізнає, для чого цей підпис. Дозволяйте його, лише якщо ви щойно самі розпочали цю дію."
+          }
+        }
+      }
+    },
+    "allow “%@” to sign in as “%@” with the SSH key “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」が SSH 鍵「%3$@」を使って「%2$@」としてサインインすることを許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许“%1$@”使用 SSH 密钥“%3$@”以“%2$@”身份登录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許「%1$@」使用 SSH 金鑰「%3$@」以「%2$@」身分登入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許「%1$@」使用 SSH 密鑰「%3$@」以「%2$@」身分登入"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”이(가) SSH 키 “%3$@”(으)로 “%2$@” 계정에 로그인하도록 허용"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autoriser « %1$@ » à se connecter en tant que « %2$@ » avec la clé SSH « %3$@ »"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "permitir que «%1$@» inicie sesión como «%2$@» con la clave SSH «%3$@»"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อนุญาตให้ “%1$@” ลงชื่อเข้าใช้ในชื่อ “%2$@” ด้วยคีย์ SSH “%3$@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ erlauben, sich mit dem SSH-Schlüssel „%3$@“ als „%2$@“ anzumelden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pozwól „%1$@” zalogować się jako „%2$@” kluczem SSH „%3$@”"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "дозволити «%1$@» увійти як «%2$@» за допомогою ключа SSH «%3$@»"
+          }
+        }
+      }
+    },
+    "allow “%@” to sign a Git commit or tag with the SSH key “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」が SSH 鍵「%2$@」で Git のコミットまたはタグに署名することを許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许“%1$@”使用 SSH 密钥“%2$@”为 Git 提交或标签签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許「%1$@」使用 SSH 金鑰「%2$@」簽署 Git 提交或標籤"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許「%1$@」使用 SSH 密鑰「%2$@」簽署 Git 提交或標籤"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”이(가) SSH 키 “%2$@”(으)로 Git 커밋 또는 태그에 서명하도록 허용"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autoriser « %1$@ » à signer un commit ou un tag Git avec la clé SSH « %2$@ »"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "permitir que «%1$@» firme un commit o una etiqueta de Git con la clave SSH «%2$@»"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อนุญาตให้ “%1$@” ลงนามคอมมิตหรือแท็ก Git ด้วยคีย์ SSH “%2$@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ erlauben, einen Git-Commit oder -Tag mit dem SSH-Schlüssel „%2$@“ zu signieren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pozwól „%1$@” podpisać commit lub tag Git kluczem SSH „%2$@”"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "дозволити «%1$@» підписати коміт або тег Git за допомогою ключа SSH «%2$@»"
           }
         }
       }

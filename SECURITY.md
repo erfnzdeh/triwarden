@@ -54,16 +54,22 @@ Builds without the App Group entitlement keep separate account files under
   switches to a new random name instead, and it keeps its own directory after quitting so the name can't be taken.
 - **SSH agent** (off by default) listens on a `0600` socket in a private `/tmp` directory (the path is recorded in the App Group, because a socket path must fit in 104 bytes). It only lists and
   signs; it never adds, removes or exports keys. A signature request names the app that owns the connecting
-  process (bundle id and Team ID when the signature is readable, otherwise the executable path). The person
+  process (bundle id and Team ID when macOS confirms the running app's signature, the path when it has none or the sandbox can't read the app, as outside /Applications). An app
+  whose signature fails the check (changed on disk since it opened, by an update or otherwise) matches no earlier
+  permission and can only be allowed once. The approval also says what the signature is for, read from the bytes
+  being signed: the remote username of an SSH login, the server's key fingerprint when OpenSSH includes it, a Git
+  commit or tag, or another `ssh-keygen` namespace. Anything else is shown as not recognized. The person
   allows it once, for 10 minutes, until the vault locks, or always for that app. macOS then asks for Touch ID
   or the Mac login password, which Triwarden never receives. Short grants live in memory and are cleared on
   lock. Requests appear in a standalone panel without opening the vault or menu-bar window. Its countdown
   uses the queue's monotonic 60-second decision deadline; close or Escape denies the displayed request.
   Decisions are bound to that request's ID. Device authentication is cancelled on reset or agent stop.
-  Allowing once also covers the same app and key for 15 seconds. Always is an app allowlist in
+  Allowing once also covers the same request (app, key, username, server key when present, and kind of signature) for
+  15 seconds; requests that differ get their own card. Without a server key in the request, logins with the same
+  username to different servers can't be told apart. The longer choices cover everything that app signs with that key. Always is an app allowlist in
   `ssh-allowlist.json`: it survives lock and quit, and while the vault is unlocked those apps sign with no
   further prompt. Every request is appended to `ssh-access-log.json` in the
-  App Group container (newest 200; app, tool, path, key name, outcome; no key material and no signed payload).
+  App Group container (newest 200; app, tool, path, key name, kind of signature with its username or namespace, outcome; no key material and no signed payload).
   Private keys are only available while their account is unlocked. So that `ssh` and `git` can still ask
   while the vault is locked, the agent remembers each key's public key, name and account in
   `agent-public-keys.json` in the App Group container (public keys only; removed when the agent is turned off or the

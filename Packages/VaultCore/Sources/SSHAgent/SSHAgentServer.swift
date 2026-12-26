@@ -26,10 +26,10 @@ public final class SSHAgentServer: Sendable {
     }
 
     /// Lists public keys, which may include keys of a locked vault. A signature asks `authorize` for the private
-    /// key; it may wait for unlock and approval, and returns nil to refuse.
+    /// key, given what the signature is for; it may wait for unlock and approval, and returns nil to refuse.
     public init(socketURL: URL,
                 list: @escaping @Sendable () async -> [SSHPublicIdentity],
-                authorize: @escaping @Sendable (SSHPublicIdentity, Peer) async -> SSHPrivateKey?) {
+                authorize: @escaping @Sendable (SSHPublicIdentity, Peer, SSHOperation) async -> SSHPrivateKey?) {
         server = FramedSocketServer(socketURL: socketURL) { request, peer in
             await Self.handle(request, peer: peer, list: list, authorize: authorize)
         }
@@ -51,7 +51,7 @@ public final class SSHAgentServer: Sendable {
                        approve: @Sendable (Identity, Peer) async -> Bool) async -> Data {
         await handle(request, peer: peer,
                      list: { await identities().map { SSHPublicIdentity(id: $0.id, name: $0.name, publicBlob: $0.key.publicBlob, accountID: "") } },
-                     authorize: { listed, peer in
+                     authorize: { listed, peer, _ in
                          guard let identity = await identities().first(where: { $0.id == listed.id && $0.key.publicBlob == listed.publicBlob }),
                                await approve(identity, peer) else { return nil }
                          return identity.key
@@ -60,7 +60,7 @@ public final class SSHAgentServer: Sendable {
 
     static func handle(_ request: Data, peer: Peer,
                        list: @Sendable () async -> [SSHPublicIdentity],
-                       authorize: @Sendable (SSHPublicIdentity, Peer) async -> SSHPrivateKey?) async -> Data {
+                       authorize: @Sendable (SSHPublicIdentity, Peer, SSHOperation) async -> SSHPrivateKey?) async -> Data {
         var r = SSHReader(request)
         guard let type = try? r.uint8() else { return Data([Message.failure]) }
         switch type {
@@ -76,7 +76,7 @@ public final class SSHAgentServer: Sendable {
             let flags = SSHPrivateKey.SignFlags(rawValue: (try? r.uint32()) ?? 0)
             // The key handed back must be the one asked for: a key edited while waiting does not sign in its place.
             guard let listed = await list().first(where: { $0.publicBlob == blob }),
-                  let key = await authorize(listed, peer), key.publicBlob == blob,
+                  let key = await authorize(listed, peer, SSHOperation(signing: data, keyBlob: blob)), key.publicBlob == blob,
                   let signature = try? key.sign(data, flags: flags) else { return Data([Message.failure]) }
             var w = SSHWriter()
             w.uint8(Message.signResponse)

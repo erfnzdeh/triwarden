@@ -325,7 +325,7 @@ struct CommandPalette: View {
     private var sshRequestSection: Section? {
         guard actionsFor == nil, let prompt = model.sshAgent?.pending, let agent = model.sshAgent else { return nil }
         let q = parsed.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let blob = "\(prompt.displayName) \(prompt.via) \(prompt.keyName) ssh sign request"
+        let blob = "\(prompt.headline) \(prompt.toolChain) \(prompt.keyName) ssh sign request"
         guard q.isEmpty || blob.localizedCaseInsensitiveContains(q) else { return nil }
         let lead = agent.pendingLeadsWithUntilLock ? SSHGrant.untilLock : SSHGrant.once
         var grants: [(SSHGrant, LocalizedStringKey, String, String)] = [
@@ -783,7 +783,7 @@ struct CommandPalette: View {
         case .ssh(let choice):
             guard choice.showsIdentity else { return choice.spokenTitle }
             let p = choice.prompt
-            return "\(String(localized: "\(p.displayName) wants to sign")), \(String(localized: "via \(p.via) · \(p.keyName)")), \(choice.spokenTitle)"
+            return "\(p.headline), \(String(localized: "via \(p.toolChain) · \(p.keyName)")), \(choice.spokenTitle)"
         }
     }
 
@@ -1461,10 +1461,10 @@ private struct SSHPaletteLine: View {
             if choice.showsIdentity {
                 icon
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(choice.prompt.displayName) wants to sign")
+                    Text(verbatim: choice.prompt.headline)
                         .font(.system(size: 14, weight: .medium))
                         .lineLimit(1)
-                    Text("via \(choice.prompt.via) · \(choice.prompt.keyName)")
+                    Text("via \(choice.prompt.toolChain) · \(choice.prompt.keyName)")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

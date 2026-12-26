@@ -1841,7 +1841,7 @@ private struct SSHAccessGroup: Identifiable {
 
     private func matches(_ event: SSHAccessEvent) -> Bool {
         latest.appName == event.appName && latest.via == event.via && latest.keyName == event.keyName
-            && latest.outcome == event.outcome && latest.trustKey == event.trustKey
+            && latest.outcome == event.outcome && latest.trustKey == event.trustKey && latest.operation == event.operation
     }
 }
 
@@ -1869,7 +1869,8 @@ private struct SSHAccessRow: View {
                     Text(verbatim: event.appName)
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
-                    Text("SSH access")
+                    Text(verbatim: event.operation?.label ?? String(localized: "SSH access"))
+                        .lineLimit(1)
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .layoutPriority(1)

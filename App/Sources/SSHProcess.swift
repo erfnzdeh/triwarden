@@ -17,26 +17,33 @@ enum SSHProcess {
         return ProcessNode(pid: Int32(bitPattern: info.pbsi_pid), parent: Int32(bitPattern: info.pbsi_ppid), path: path)
     }
 
-    /// Bundle id and Team ID for a signed process. Unsigned or unreadable processes contribute nothing.
-    static func signature(of pid: pid_t) -> (bundleID: String?, teamID: String?) {
+    /// Bundle id and Team ID of a running process, given only when macOS confirms its signature. The check compares the
+    /// running program with its file, so an app updated while open fails it until it is reopened.
+    static func signature(of pid: pid_t) -> (bundleID: String?, teamID: String?, state: SSHSignatureState) {
         var code: SecCode?
         var staticCode: SecStaticCode?
         var info: CFDictionary?
         let attributes = [kSecGuestAttributePid: pid] as CFDictionary
         guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess, let code,
-              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return (nil, nil, .unknown) }
+        let validity = SecCodeCheckValidity(code, [], nil)
+        // The sandbox can read apps in /Applications, not ones in the home folder or Homebrew: that says nothing about them.
+        let unreadable = [100_000 + EPERM, 100_000 + EACCES].contains(validity)
+        if validity == errSecCSUnsigned || unreadable { return (nil, nil, .unknown) }
+        guard validity == errSecSuccess,
               SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-              let dict = info as? [String: Any] else { return (nil, nil) }
-        return (dict[kSecCodeInfoIdentifier as String] as? String, dict[kSecCodeInfoTeamIdentifier as String] as? String)
+              let dict = info as? [String: Any] else { return (nil, nil, .invalid) }
+        return (dict[kSecCodeInfoIdentifier as String] as? String, dict[kSecCodeInfoTeamIdentifier as String] as? String, .verified)
     }
 
     static func requester(for peer: SSHAgentServer.Peer) -> SSHRequester {
         var who = SSHRequesterResolver.resolve(pid: peer.pid, peerPath: peer.path, peerName: peer.processName, lookup: node)
         if let appPath = who.appPath {
             let signing = who.appPID.map { signature(of: $0) }
+            who.signature = signing?.state ?? .unknown
             let bundleID = Bundle(url: URL(fileURLWithPath: appPath))?.bundleIdentifier ?? signing?.bundleID
             who.trustKey = SSHTrustKey.make(bundleID: bundleID, teamID: signing?.teamID,
-                                            appPath: appPath, peerPath: who.peerPath, peerName: who.via)
+                                            appPath: appPath, peerPath: who.peerPath, peerName: who.via, signature: who.signature)
             who.displayName = bundleDisplayName(appPath) ?? who.displayName
         }
         return who
